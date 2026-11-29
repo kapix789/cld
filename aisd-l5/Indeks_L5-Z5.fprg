@@ -1,0 +1,108 @@
+<?xml version="1.0"?>
+<flowgorithm fileversion="3.0">
+    <attributes>
+        <attribute name="name" value="L5-Z5"/>
+        <attribute name="authors" value="Indeks"/>
+        <attribute name="about" value="Sortowanie bąbelkowe dla zbiorów 20, 50, 100, 150 i 200 elementów - liczba porównań i rząd złożoności."/>
+        <attribute name="saved" value="2026-11-29 06:00:00 PM"/>
+        <attribute name="created" value="SW5kZWtzO1BDOzIwMjYtMTEtMjk7MDY6MDA6MDAgUE07MA=="/>
+        <attribute name="edited" value="SW5kZWtzO1BDOzIwMjYtMTEtMjk7MDY6MDA6MDAgUE07MTsw"/>
+    </attributes>
+    <function name="Main" type="None" variable="">
+        <parameters/>
+        <body>
+            <comment text="dla n=20 liczba operacji porównań = 176&#13;&#10;dla n=50 liczba operacji porównań = 1159&#13;&#10;dla n=100 liczba operacji porównań = 4888&#13;&#10;dla n=150 liczba operacji porównań = 10793&#13;&#10;dla n=200 liczba operacji porównań = 19180&#13;&#10;&#13;&#10;Oszacowany rząd funkcji złożoności sortowania bąbelkowego: O(N^2) - zależność kwadratowa.&#13;&#10;Dwukrotny wzrost n (50 -&gt; 100, 100 -&gt; 200) daje ok. czterokrotny wzrost liczby porównań&#13;&#10;(1159 -&gt; 4888, 4888 -&gt; 19180), a liczba porównań jest bliska n(n-1)/2 (np. 19900 dla n=200)."/>
+            <declare name="j, n, liczbaPorownan" type="Integer" array="False" size=""/>
+            <declare name="nazwa" type="String" array="False" size=""/>
+            <declare name="rozmiary" type="Integer" array="True" size="5"/>
+            <assign variable="rozmiary[0]" expression="20"/>
+            <assign variable="rozmiary[1]" expression="50"/>
+            <assign variable="rozmiary[2]" expression="100"/>
+            <assign variable="rozmiary[3]" expression="150"/>
+            <assign variable="rozmiary[4]" expression="200"/>
+            <for variable="j" start="0" end="Size(rozmiary) - 1" direction="inc" step="1">
+                <assign variable="n" expression="rozmiary[j]"/>
+                <assign variable="nazwa" expression="&quot;dane_&quot; &amp; n &amp; &quot;.txt&quot;"/>
+                <assign variable="liczbaPorownan" expression="liczbaPorownanDlaPliku(nazwa)"/>
+                <output expression="&quot;dla n=&quot; &amp; n &amp; &quot; liczba operacji porównań = &quot; &amp; liczbaPorownan" newline="True"/>
+            </for>
+        </body>
+    </function>
+    <function name="liczbaPorownanDlaPliku" type="Integer" variable="liczbaPorownan">
+        <parameters>
+            <parameter name="nazwa" type="String" array="False"/>
+        </parameters>
+        <body>
+            <declare name="n, liczbaPorownan" type="Integer" array="False" size=""/>
+            <assign variable="n" expression="liczbaLinii(nazwa)"/>
+            <declare name="dane" type="Integer" array="True" size="n"/>
+            <call expression="odczytaj(nazwa, dane)"/>
+            <assign variable="liczbaPorownan" expression="sortuj(dane)"/>
+        </body>
+    </function>
+    <function name="liczbaLinii" type="Integer" variable="n">
+        <parameters>
+            <parameter name="nazwa" type="String" array="False"/>
+        </parameters>
+        <body>
+            <declare name="n" type="Integer" array="False" size=""/>
+            <declare name="linia" type="String" array="False" size=""/>
+            <assign variable="n" expression="0"/>
+            <open expression="nazwa" mode="read"/>
+            <while expression="!EOF()">
+                <read variable="linia"/>
+                <assign variable="n" expression="n + 1"/>
+            </while>
+            <close/>
+        </body>
+    </function>
+    <function name="odczytaj" type="None" variable="">
+        <parameters>
+            <parameter name="nazwa" type="String" array="False"/>
+            <parameter name="t" type="Integer" array="True"/>
+        </parameters>
+        <body>
+            <declare name="i, liczba" type="Integer" array="False" size=""/>
+            <open expression="nazwa" mode="read"/>
+            <for variable="i" start="0" end="Size(t) - 1" direction="inc" step="1">
+                <read variable="liczba"/>
+                <assign variable="t[i]" expression="liczba"/>
+            </for>
+            <close/>
+        </body>
+    </function>
+    <function name="sortuj" type="Integer" variable="liczbaPorownan">
+        <parameters>
+            <parameter name="t" type="Integer" array="True"/>
+        </parameters>
+        <body>
+            <declare name="kres, i, k, temp" type="Integer" array="False" size=""/>
+            <declare name="liczbaPorownan" type="Integer" array="False" size=""/>
+            <assign variable="liczbaPorownan" expression="0"/>
+            <comment text="Krok 1: Kres = n (granica poszukiwania pary elementów do przestawienia)"/>
+            <assign variable="kres" expression="Size(t)"/>
+            <comment text="Krok 5: jeśli k &gt; 1 wykonaj kolejny przebieg (gdy k &lt;= 1 ciąg jest uporządkowany)"/>
+            <while expression="kres &gt; 1">
+                <comment text="Krok 2: i = 1, k = 0 (k - miejsce ostatniej zamiany w przebiegu)"/>
+                <assign variable="i" expression="1"/>
+                <assign variable="k" expression="0"/>
+                <comment text="Krok 3: dopóki i &lt; Kres porównuj sąsiednie elementy"/>
+                <while expression="i &lt; kres">
+                    <assign variable="liczbaPorownan" expression="liczbaPorownan + 1"/>
+                    <if expression="t[i - 1] &gt; t[i]">
+                        <then>
+                            <assign variable="temp" expression="t[i - 1]"/>
+                            <assign variable="t[i - 1]" expression="t[i]"/>
+                            <assign variable="t[i]" expression="temp"/>
+                            <assign variable="k" expression="i"/>
+                        </then>
+                        <else/>
+                    </if>
+                    <assign variable="i" expression="i + 1"/>
+                </while>
+                <comment text="Krok 4: Kres = k"/>
+                <assign variable="kres" expression="k"/>
+            </while>
+        </body>
+    </function>
+</flowgorithm>

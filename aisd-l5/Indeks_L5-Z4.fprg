@@ -1,0 +1,138 @@
+<?xml version="1.0"?>
+<flowgorithm fileversion="3.0">
+    <attributes>
+        <attribute name="name" value="L5-Z4"/>
+        <attribute name="authors" value="Indeks"/>
+        <attribute name="about" value="Analiza sortowania bąbelkowego dla 120 permutacji 5-elementowego zbioru (operacja elementarna: zamiana)."/>
+        <attribute name="saved" value="2026-11-29 06:00:00 PM"/>
+        <attribute name="created" value="SW5kZWtzO1BDOzIwMjYtMTEtMjk7MDY6MDA6MDAgUE07MA=="/>
+        <attribute name="edited" value="SW5kZWtzO1BDOzIwMjYtMTEtMjk7MDY6MDA6MDAgUE07MTsw"/>
+    </attributes>
+    <function name="Main" type="None" variable="">
+        <parameters/>
+        <body>
+            <declare name="LICZBA_PLIKOW, p, numerPesymistyczny" type="Integer" array="False" size=""/>
+            <declare name="nazwa" type="String" array="False" size=""/>
+            <declare name="sredniaZamian" type="Real" array="False" size=""/>
+            <assign variable="LICZBA_PLIKOW" expression="120"/>
+            <declare name="zamiany" type="Integer" array="True" size="LICZBA_PLIKOW"/>
+            <comment text="Dla każdego pliku perm_1.txt ... perm_120.txt: odczyt, sortowanie, zapamiętanie liczby zamian"/>
+            <for variable="p" start="1" end="LICZBA_PLIKOW" direction="inc" step="1">
+                <assign variable="nazwa" expression="&quot;perm_&quot; &amp; p &amp; &quot;.txt&quot;"/>
+                <assign variable="zamiany[p - 1]" expression="liczbaZamianDlaPliku(nazwa)"/>
+            </for>
+            <assign variable="sredniaZamian" expression="srednia(zamiany)"/>
+            <assign variable="numerPesymistyczny" expression="najgorszyPrzypadek(zamiany)"/>
+            <output expression="&quot;Średnia liczba operacji elementarnych (zamian) dla &quot; &amp; LICZBA_PLIKOW &amp; &quot; permutacji (złożoność średnia): &quot; &amp; sredniaZamian" newline="True"/>
+            <output expression="&quot;Największą liczbę zamian (&quot; &amp; zamiany[numerPesymistyczny - 1] &amp; &quot;) wykonano dla permutacji nr &quot; &amp; numerPesymistyczny &amp; &quot; (plik perm_&quot; &amp; numerPesymistyczny &amp; &quot;.txt) - przypadek pesymistyczny&quot;" newline="True"/>
+        </body>
+    </function>
+    <function name="liczbaZamianDlaPliku" type="Integer" variable="liczbaZamian">
+        <parameters>
+            <parameter name="nazwa" type="String" array="False"/>
+        </parameters>
+        <body>
+            <declare name="n, liczbaZamian" type="Integer" array="False" size=""/>
+            <assign variable="n" expression="liczbaLinii(nazwa)"/>
+            <declare name="dane" type="Integer" array="True" size="n"/>
+            <call expression="odczytaj(nazwa, dane)"/>
+            <assign variable="liczbaZamian" expression="sortuj(dane)"/>
+        </body>
+    </function>
+    <function name="srednia" type="Real" variable="wynik">
+        <parameters>
+            <parameter name="t" type="Integer" array="True"/>
+        </parameters>
+        <body>
+            <declare name="i, suma" type="Integer" array="False" size=""/>
+            <declare name="wynik" type="Real" array="False" size=""/>
+            <assign variable="suma" expression="0"/>
+            <for variable="i" start="0" end="Size(t) - 1" direction="inc" step="1">
+                <assign variable="suma" expression="suma + t[i]"/>
+            </for>
+            <assign variable="wynik" expression="ToReal(suma) / Size(t)"/>
+        </body>
+    </function>
+    <function name="najgorszyPrzypadek" type="Integer" variable="numer">
+        <parameters>
+            <parameter name="t" type="Integer" array="True"/>
+        </parameters>
+        <body>
+            <declare name="i, numer" type="Integer" array="False" size=""/>
+            <assign variable="numer" expression="1"/>
+            <for variable="i" start="1" end="Size(t) - 1" direction="inc" step="1">
+                <if expression="t[i] &gt; t[numer - 1]">
+                    <then>
+                        <assign variable="numer" expression="i + 1"/>
+                    </then>
+                    <else/>
+                </if>
+            </for>
+        </body>
+    </function>
+    <function name="liczbaLinii" type="Integer" variable="n">
+        <parameters>
+            <parameter name="nazwa" type="String" array="False"/>
+        </parameters>
+        <body>
+            <declare name="n" type="Integer" array="False" size=""/>
+            <declare name="linia" type="String" array="False" size=""/>
+            <assign variable="n" expression="0"/>
+            <open expression="nazwa" mode="read"/>
+            <while expression="!EOF()">
+                <read variable="linia"/>
+                <assign variable="n" expression="n + 1"/>
+            </while>
+            <close/>
+        </body>
+    </function>
+    <function name="odczytaj" type="None" variable="">
+        <parameters>
+            <parameter name="nazwa" type="String" array="False"/>
+            <parameter name="t" type="Integer" array="True"/>
+        </parameters>
+        <body>
+            <declare name="i, liczba" type="Integer" array="False" size=""/>
+            <open expression="nazwa" mode="read"/>
+            <for variable="i" start="0" end="Size(t) - 1" direction="inc" step="1">
+                <read variable="liczba"/>
+                <assign variable="t[i]" expression="liczba"/>
+            </for>
+            <close/>
+        </body>
+    </function>
+    <function name="sortuj" type="Integer" variable="liczbaZamian">
+        <parameters>
+            <parameter name="t" type="Integer" array="True"/>
+        </parameters>
+        <body>
+            <declare name="kres, i, k, temp" type="Integer" array="False" size=""/>
+            <declare name="liczbaZamian" type="Integer" array="False" size=""/>
+            <assign variable="liczbaZamian" expression="0"/>
+            <comment text="Krok 1: Kres = n (granica poszukiwania pary elementów do przestawienia)"/>
+            <assign variable="kres" expression="Size(t)"/>
+            <comment text="Krok 5: jeśli k &gt; 1 wykonaj kolejny przebieg (gdy k &lt;= 1 ciąg jest uporządkowany)"/>
+            <while expression="kres &gt; 1">
+                <comment text="Krok 2: i = 1, k = 0 (k - miejsce ostatniej zamiany w przebiegu)"/>
+                <assign variable="i" expression="1"/>
+                <assign variable="k" expression="0"/>
+                <comment text="Krok 3: dopóki i &lt; Kres porównuj sąsiednie elementy"/>
+                <while expression="i &lt; kres">
+                    <if expression="t[i - 1] &gt; t[i]">
+                        <then>
+                            <assign variable="temp" expression="t[i - 1]"/>
+                            <assign variable="t[i - 1]" expression="t[i]"/>
+                            <assign variable="t[i]" expression="temp"/>
+                            <assign variable="k" expression="i"/>
+                            <assign variable="liczbaZamian" expression="liczbaZamian + 1"/>
+                        </then>
+                        <else/>
+                    </if>
+                    <assign variable="i" expression="i + 1"/>
+                </while>
+                <comment text="Krok 4: Kres = k"/>
+                <assign variable="kres" expression="k"/>
+            </while>
+        </body>
+    </function>
+</flowgorithm>

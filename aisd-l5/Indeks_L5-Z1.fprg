@@ -1,0 +1,77 @@
+<?xml version="1.0"?>
+<flowgorithm fileversion="3.0">
+    <attributes>
+        <attribute name="name" value="L5-Z1"/>
+        <attribute name="authors" value="Indeks"/>
+        <attribute name="about" value="Sortowanie bąbelkowe 10-elementowej tablicy liczb losowych 1-10."/>
+        <attribute name="saved" value="2026-11-29 06:00:00 PM"/>
+        <attribute name="created" value="SW5kZWtzO1BDOzIwMjYtMTEtMjk7MDY6MDA6MDAgUE07MA=="/>
+        <attribute name="edited" value="SW5kZWtzO1BDOzIwMjYtMTEtMjk7MDY6MDA6MDAgUE07MTsw"/>
+    </attributes>
+    <function name="Main" type="None" variable="">
+        <parameters/>
+        <body>
+            <declare name="liczby" type="Integer" array="True" size="10"/>
+            <call expression="wypelnij(liczby)"/>
+            <output expression="&quot;Przed sortowaniem: &quot;" newline="False"/>
+            <call expression="wyswietl(liczby)"/>
+            <call expression="sortuj(liczby)"/>
+            <output expression="&quot;Po sortowaniu:     &quot;" newline="False"/>
+            <call expression="wyswietl(liczby)"/>
+        </body>
+    </function>
+    <function name="wypelnij" type="None" variable="">
+        <parameters>
+            <parameter name="t" type="Integer" array="True"/>
+        </parameters>
+        <body>
+            <declare name="i" type="Integer" array="False" size=""/>
+            <for variable="i" start="0" end="Size(t) - 1" direction="inc" step="1">
+                <assign variable="t[i]" expression="Random(10) + 1"/>
+            </for>
+        </body>
+    </function>
+    <function name="wyswietl" type="None" variable="">
+        <parameters>
+            <parameter name="t" type="Integer" array="True"/>
+        </parameters>
+        <body>
+            <declare name="i" type="Integer" array="False" size=""/>
+            <for variable="i" start="0" end="Size(t) - 1" direction="inc" step="1">
+                <output expression="t[i] &amp; &quot; &quot;" newline="False"/>
+            </for>
+            <output expression="&quot;&quot;" newline="True"/>
+        </body>
+    </function>
+    <function name="sortuj" type="None" variable="">
+        <parameters>
+            <parameter name="t" type="Integer" array="True"/>
+        </parameters>
+        <body>
+            <declare name="kres, i, k, temp" type="Integer" array="False" size=""/>
+            <comment text="Krok 1: Kres = n (granica poszukiwania pary elementów do przestawienia)"/>
+            <assign variable="kres" expression="Size(t)"/>
+            <comment text="Krok 5: jeśli k &gt; 1 wykonaj kolejny przebieg (gdy k &lt;= 1 ciąg jest uporządkowany)"/>
+            <while expression="kres &gt; 1">
+                <comment text="Krok 2: i = 1, k = 0 (k - miejsce ostatniej zamiany w przebiegu)"/>
+                <assign variable="i" expression="1"/>
+                <assign variable="k" expression="0"/>
+                <comment text="Krok 3: dopóki i &lt; Kres porównuj sąsiednie elementy"/>
+                <while expression="i &lt; kres">
+                    <if expression="t[i - 1] &gt; t[i]">
+                        <then>
+                            <assign variable="temp" expression="t[i - 1]"/>
+                            <assign variable="t[i - 1]" expression="t[i]"/>
+                            <assign variable="t[i]" expression="temp"/>
+                            <assign variable="k" expression="i"/>
+                        </then>
+                        <else/>
+                    </if>
+                    <assign variable="i" expression="i + 1"/>
+                </while>
+                <comment text="Krok 4: Kres = k"/>
+                <assign variable="kres" expression="k"/>
+            </while>
+        </body>
+    </function>
+</flowgorithm>

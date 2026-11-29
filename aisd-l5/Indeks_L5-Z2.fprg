@@ -1,0 +1,101 @@
+<?xml version="1.0"?>
+<flowgorithm fileversion="3.0">
+    <attributes>
+        <attribute name="name" value="L5-Z2"/>
+        <attribute name="authors" value="Indeks"/>
+        <attribute name="about" value="Sortowanie bąbelkowe danych z pliku BS-1.txt."/>
+        <attribute name="saved" value="2026-11-29 06:00:00 PM"/>
+        <attribute name="created" value="SW5kZWtzO1BDOzIwMjYtMTEtMjk7MDY6MDA6MDAgUE07MA=="/>
+        <attribute name="edited" value="SW5kZWtzO1BDOzIwMjYtMTEtMjk7MDY6MDA6MDAgUE07MTsw"/>
+    </attributes>
+    <function name="Main" type="None" variable="">
+        <parameters/>
+        <body>
+            <declare name="nazwa" type="String" array="False" size=""/>
+            <declare name="n" type="Integer" array="False" size=""/>
+            <assign variable="nazwa" expression="&quot;BS-1.txt&quot;"/>
+            <assign variable="n" expression="liczbaLinii(nazwa)"/>
+            <declare name="liczby" type="Integer" array="True" size="n"/>
+            <call expression="odczytaj(nazwa, liczby)"/>
+            <output expression="&quot;Przed sortowaniem:&quot;" newline="True"/>
+            <call expression="wyswietl(liczby)"/>
+            <call expression="sortuj(liczby)"/>
+            <output expression="&quot;Po sortowaniu:&quot;" newline="True"/>
+            <call expression="wyswietl(liczby)"/>
+        </body>
+    </function>
+    <function name="liczbaLinii" type="Integer" variable="n">
+        <parameters>
+            <parameter name="nazwa" type="String" array="False"/>
+        </parameters>
+        <body>
+            <declare name="n" type="Integer" array="False" size=""/>
+            <declare name="linia" type="String" array="False" size=""/>
+            <assign variable="n" expression="0"/>
+            <open expression="nazwa" mode="read"/>
+            <while expression="!EOF()">
+                <read variable="linia"/>
+                <assign variable="n" expression="n + 1"/>
+            </while>
+            <close/>
+        </body>
+    </function>
+    <function name="odczytaj" type="None" variable="">
+        <parameters>
+            <parameter name="nazwa" type="String" array="False"/>
+            <parameter name="t" type="Integer" array="True"/>
+        </parameters>
+        <body>
+            <declare name="i, liczba" type="Integer" array="False" size=""/>
+            <open expression="nazwa" mode="read"/>
+            <for variable="i" start="0" end="Size(t) - 1" direction="inc" step="1">
+                <read variable="liczba"/>
+                <assign variable="t[i]" expression="liczba"/>
+            </for>
+            <close/>
+        </body>
+    </function>
+    <function name="wyswietl" type="None" variable="">
+        <parameters>
+            <parameter name="t" type="Integer" array="True"/>
+        </parameters>
+        <body>
+            <declare name="i" type="Integer" array="False" size=""/>
+            <for variable="i" start="0" end="Size(t) - 1" direction="inc" step="1">
+                <output expression="t[i] &amp; &quot; &quot;" newline="False"/>
+            </for>
+            <output expression="&quot;&quot;" newline="True"/>
+        </body>
+    </function>
+    <function name="sortuj" type="None" variable="">
+        <parameters>
+            <parameter name="t" type="Integer" array="True"/>
+        </parameters>
+        <body>
+            <declare name="kres, i, k, temp" type="Integer" array="False" size=""/>
+            <comment text="Krok 1: Kres = n (granica poszukiwania pary elementów do przestawienia)"/>
+            <assign variable="kres" expression="Size(t)"/>
+            <comment text="Krok 5: jeśli k &gt; 1 wykonaj kolejny przebieg (gdy k &lt;= 1 ciąg jest uporządkowany)"/>
+            <while expression="kres &gt; 1">
+                <comment text="Krok 2: i = 1, k = 0 (k - miejsce ostatniej zamiany w przebiegu)"/>
+                <assign variable="i" expression="1"/>
+                <assign variable="k" expression="0"/>
+                <comment text="Krok 3: dopóki i &lt; Kres porównuj sąsiednie elementy"/>
+                <while expression="i &lt; kres">
+                    <if expression="t[i - 1] &gt; t[i]">
+                        <then>
+                            <assign variable="temp" expression="t[i - 1]"/>
+                            <assign variable="t[i - 1]" expression="t[i]"/>
+                            <assign variable="t[i]" expression="temp"/>
+                            <assign variable="k" expression="i"/>
+                        </then>
+                        <else/>
+                    </if>
+                    <assign variable="i" expression="i + 1"/>
+                </while>
+                <comment text="Krok 4: Kres = k"/>
+                <assign variable="kres" expression="k"/>
+            </while>
+        </body>
+    </function>
+</flowgorithm>
