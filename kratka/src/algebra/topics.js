@@ -446,6 +446,12 @@ function sysTopic(sz,mode,method){return ()=>{
     ans:sysAns(g.Ab,g.names),get sol(){return sysMethodHtml(g.Ab,g.names,method).html},fr:()=>sysFrames(g.Ab,g.names,method),
     hint:{gauss:$t('Macierz rozszerzona [<i>A</i> | <i>B</i>] i eliminacja kolumna po kolumnie.','Augmented matrix [<i>A</i> | <i>B</i>] and elimination column by column.'),mac:$t('<i>X</i> = <i>A</i><sup>−1</sup><i>B</i>: najpierw odwrotność, potem mnożenie.','<i>X</i> = <i>A</i><sup>−1</sup><i>B</i>: first the inverse, then the multiplication.'),cra:$t('<i>W</i> = det <i>A</i>, potem <i>x</i> = <i>W<sub>x</sub></i>/<i>W</i>.','<i>D</i> = det <i>A</i>, then <i>x</i> = <i>D<sub>x</sub></i>/<i>D</i>.')}[method]};
 }}
+function det4zTopic(){
+  const A=genCra4().A,v=detF(A);
+  return {q:$t('Oblicz wyznacznik macierzy 4×4','Compute the determinant of the 4×4 matrix'),body:givenH([['A',A]]),ans:{kind:'num',v,lab:'det <i>A</i>'},
+    get sol(){return detZeroHtml(A,'det <i>A</i>')},fr:()=>detZeroFrames(A,'det <i>A</i>',$t('Wyznacznik','Determinant')),
+    hint:$t('Nie ma zer, więc najpierw je zrób: od wierszy odejmij wielokrotność wiersza, który ma w jakiejś kolumnie 1. Potem rozwiń względem tej kolumny.','There are no zeros, so make some first: subtract multiples of a row that has a 1 in some column. Then expand along that column.')};
+}
 function detTopic(n){return ()=>{
   const A=n===4?genDet4():genDet(n),v=detF(A);
   return {q:$t(`Oblicz wyznacznik macierzy ${n}×${n}`,`Compute the determinant of the ${n}×${n} matrix`),body:givenH([['A',A]]),ans:{kind:'num',v,lab:'det <i>A</i>'},
@@ -463,13 +469,27 @@ function craOneHtml(Ab,names,j){
     +$t('<h3>3. Wzór Cramera</h3>','<h3>3. Cramer’s rule</h3>')
     +`<div class="line res">${v} = <span class="fr"><span>${sub}</span><span><i>${w}</i></span></span> = <span class="fr"><span>${Wj.str()}</span><span>${W.str()}</span></span> = <b>${Wj.div(W).html()}</b></div>`;
 }
-function craOneTopic(){
-  const g=genSys(3,'one'),j=rnd(0,g.names.length-1),nv=g.names.length,A=g.Ab.map(r=>r.slice(0,nv));
+function genCra4(){
+  for(;;){
+    const A=M.make(4,4,()=>F(rich(-3,5,.05)));
+    if(Math.random()<.5){const i=rnd(0,3),j=(i+rnd(1,3))%4;A[j]=A[i].map(x=>Math.random()<.75?x:F(rich(-3,5,.05)))}
+    const W=detF(A);if(W.z||Math.abs(W.n)>40)continue;
+    const x0=[0,1,2,3].map(()=>F(rich(-3,4))),b=A.map(r=>r.reduce((s,a,j)=>s.add(a.mul(x0[j])),F(0)));
+    if(b.some(x=>Math.abs(x.n)>25))continue;
+    const A4=A.map((r,i)=>r.map((x,j)=>j===3?b[i]:x)),P1=zeroPlan(A),P2=zeroPlan(A4);
+    if(!P1||!P2)continue;
+    const big=P=>Math.max(...P.Mi.flat().map(x=>Math.abs(x.n)));
+    if(big(P1)>9||big(P2)>12)continue;
+    return {A,Ab:A.map((r,i)=>[...r,b[i]]),names:['x1','x2','x3','x4']};
+  }
+}
+const craOneTopic=n=>()=>{
+  const g=n===4?genCra4():genSys(3,'one'),j=n===4?3:rnd(0,g.names.length-1),nv=g.names.length,A=g.Ab.map(r=>r.slice(0,nv));
   const Aj=A.map((r,i)=>r.map((x,q)=>q===j?g.Ab[i][nv]:x)),v=nmHtml(g.names[j]);
   return {q:$t(`Korzystając ze wzorów Cramera, wyznacz tylko ${v}`,`Using Cramer’s rule, find only ${v}`),body:`<div class="sysbox">${sysHtml(abRows(g.Ab,nv),g.names)}</div>`,
     ans:{kind:'num',v:detF(Aj).div(detF(A)),lab:v},get sol(){return craOneHtml(g.Ab,g.names,j)},fr:()=>cramerFrames(g.Ab,g.names,j),
-    hint:$t(`Policz <i>W</i> i tylko <i>W</i><sub>${v}</sub>. Wtedy ${v} = <i>W</i><sub>${v}</sub> / <i>W</i>.`,`Compute <i>D</i> and only <i>D</i><sub>${v}</sub>. Then ${v} = <i>D</i><sub>${v}</sub> / <i>D</i>.`)};
-}
+    hint:$t(`Policz <i>W</i> i tylko <i>W</i><sub>${v}</sub>. Wtedy ${v} = <i>W</i><sub>${v}</sub> / <i>W</i>.`,`Compute <i>D</i> and only <i>D</i><sub>${v}</sub>. Then ${v} = <i>D</i><sub>${v}</sub> / <i>D</i>.`)+(n===4?$t(' Przy 4×4 zrób najpierw zera w jednej kolumnie (odejmij od wierszy wielokrotność wiersza z 1), potem rozwiń względem niej.',' For 4×4, first make zeros in one column (subtract multiples of a row with a 1), then expand along it.'):'')};
+};
 
 const linH=(a,b)=>lfHtml({c:[a],k:b},['x']);
 function genDetEq(){
@@ -572,11 +592,13 @@ const TOPICS=[
   {id:'det2',en:'det 2×2',sec:'Wyznaczniki',name:'det 2×2',gen:detTopic(2)},
   {id:'det3',en:'det 3×3',sec:'Wyznaczniki',name:'det 3×3',gen:detTopic(3),det:true},
   {id:'det4',en:'det 4×4 (Laplace)',sec:'Wyznaczniki',name:"det 4×4 (Laplace)",gen:detTopic(4),det:true},
+  {id:'det4z',en:'det 4×4: making zeros first',sec:'Wyznaczniki',name:'det 4×4: najpierw zera',gen:det4zTopic,det:true},
   {id:'detprop',en:'Properties',sec:'Wyznaczniki',name:'Własności',gen:genDetProp},
   {id:'deteq',en:'Equation with a determinant',sec:'Wyznaczniki',name:'Równanie z wyznacznikiem',gen:detEqTopic},
   {id:'cra2',en:'Cramer’s rule 2×2',sec:'Wyznaczniki',name:'Wzory Cramera 2×2',gen:sysTopic(2,'one','cra')},
   {id:'syscra',en:'Cramer’s rule 3×3',sec:'Wyznaczniki',name:'Wzory Cramera 3×3',gen:sysTopic(3,'one','cra'),det:true},
-  {id:'cra1',en:'Cramer: one unknown',sec:'Wyznaczniki',name:'Cramer: jedna niewiadoma',gen:craOneTopic,det:true},
+  {id:'cra1',en:'Cramer: one unknown',sec:'Wyznaczniki',name:'Cramer: jedna niewiadoma',gen:craOneTopic(3),det:true},
+  {id:'cra4',en:'Cramer 4×4: only <i>x</i><sub>4</sub>',sec:'Wyznaczniki',name:'Cramer 4×4: tylko <i>x</i><sub>4</sub>',gen:craOneTopic(4),det:true},
   {id:'rank',en:'Rank of a matrix',sec:'Rząd macierzy',name:'Rząd macierzy',gen:rankTopic},
 ];
 TOPICS.forEach(t=>{if(['Macierz odwrotna','Równania macierzowe','Układy równań','Rząd macierzy'].includes(t.sec))t.noFrac=true});
