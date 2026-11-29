@@ -625,7 +625,7 @@ function sysMethodHtml(Ab,names,method){
     }
   }else if(method==='cra'){
     if(m!==nv)h+=$t(`<div class="warn">Wzory Cramera działają tylko wtedy, gdy równań jest tyle, ile niewiadomych. Tu równań jest ${m}, a niewiadomych ${nv}.</div>`,`<div class="warn">Cramer’s rule only works when there are as many equations as unknowns. Here there are ${m} equations and ${nv} unknowns.</div>`)+gaussPart();
-    else if(nv>3)h+=$t(`<div class="tip">Wzory Cramera dla układu ${nv}×${nv} wymagają wyznaczników ${nv}×${nv} (rozwinięcie Laplace’a), a to bardzo długie liczenie. Tu wygodniej metodą Gaussa.</div>`,`<div class="tip">Cramer’s rule for a ${nv}×${nv} system needs ${nv}×${nv} determinants (Laplace expansion), a very long computation. Gaussian elimination is easier here.</div>`)+gaussPart();
+    else if(nv>4)h+=$t(`<div class="tip">Wzory Cramera dla układu ${nv}×${nv} wymagają wyznaczników ${nv}×${nv} (rozwinięcie Laplace’a), a to bardzo długie liczenie. Tu wygodniej metodą Gaussa.</div>`,`<div class="tip">Cramer’s rule for a ${nv}×${nv} system needs ${nv}×${nv} determinants (Laplace expansion), a very long computation. Gaussian elimination is easier here.</div>`)+gaussPart();
     else{
       const Wd=detF(A);
       const sar=nv===3&&OPT.det!=='laplace';
@@ -907,7 +907,7 @@ const EXPR_FR=[
   (A,B,C)=>{const x=M.mul(A,B),t=M.T(x),y=M.scale(F(2),C),l='('+iAB+')'+sT;return [...mulFrames(A,B,{a:iA,b:iB,c:iAB}).frames,...transFrames(x,iAB,l),...scaleFrames(F(2),C,iC,'2'+iC),...sumFrames(t,y,-1,l,'2'+iC,l+' − 2'+iC)]},
   (A,B,C)=>{const at=M.T(A),x=M.mul(at,B),ct=M.T(C);return [...transFrames(A,iA,iA+sT),...mulFrames(at,B,{a:iA+sT,b:iB,c:iA+sT+iB}).frames,...transFrames(C,iC,iC+sT),...sumFrames(x,ct,-1,iA+sT+iB,iC+sT,iA+sT+iB+' − '+iC+sT)]},
 ];
-const detText=(A,lab)=>A.length===3&&OPT.det==='laplace'?laplaceHtml(A,lab):detLines(A);
+const detText=(A,lab)=>A.length===4?detZeroHtml(A,lab):A.length===3&&OPT.det==='laplace'?laplaceHtml(A,lab):detLines(A);
 function laplaceLine(A){
   const n=A.length;let best=null;
   for(let i=0;i<n;i++){const z=A[i].filter(x=>x.z).length;if(!best||z>best.z)best={row:true,k:i,z}}
@@ -979,8 +979,69 @@ function laplaceFrames(A,lab='det <i>A</i>',sec=$t("Rozwinięcie Laplace'a","Lap
   fr.push({sec,t:`${lab} = ${v.html()}`,x:$t('Dodajemy wszystkie składniki.','Add up all the terms.'),B:[bd(A,{det:true,lab})],C:[{h:`${lab} = ${t.map(o=>fmt(o.v)).join(' + ')||'0'} = <b>${v.html()}</b>`,full:true}],U:[{t:.5,line:0}]});
   return fr;
 }
+// zera robimy odejmowaniem wierszy (det bez zmian): cała kolumna pod/nad liczbą z wiersza p albo cały wiersz z prawie takiego samego wiersza
+function zeroPlan(A){
+  const n=A.length,cands=[];
+  const mk=(ops,r,c,col)=>{
+    const B=A.map((row,i)=>{const o=ops.find(q=>q.i===i);return o?row.map((x,j)=>x.sub(o.k.mul(A[o.p][j]))):row.slice()});
+    const Mi=minorOf(B,r,c),fl=Mi.flat(),mx=Math.max(...fl.map(x=>Math.abs(x.n)));
+    cands.push({ops,r,c,col,a:B[r][c],B,Mi,sc:ops.length*2+ops.reduce((t,o)=>t+Math.abs(o.k.n)-1,0)+Math.max(0,mx-6)*.8-fl.filter(x=>x.z).length*.7+(Math.abs(B[r][c].n)-1)*.5});
+  };
+  for(let p=0;p<n;p++)for(let c=0;c<n;c++){
+    const a=A[p][c];if(a.z)continue;
+    const ops=[];let ok=true;
+    for(let i=0;i<n&&ok;i++){if(i===p||A[i][c].z)continue;const k=A[i][c].div(a);if(k.d!==1)ok=false;else ops.push({i,k,p})}
+    if(ok)mk(ops,p,c,true);
+  }
+  const lone=row=>{const nz=row.map((x,j)=>x.z?-1:j).filter(j=>j>=0);return nz.length===1?nz[0]:-1};
+  for(let i=0;i<n;i++){
+    const c0=lone(A[i]);if(c0>=0){mk([],i,c0,false);continue}
+    for(let p=0;p<n;p++){
+      if(p===i)continue;
+      for(let c=0;c<n;c++){
+        if(A[p][c].z)continue;const k=A[i][c].div(A[p][c]);if(k.d!==1||k.z)continue;
+        const c1=lone(A[i].map((x,j)=>x.sub(k.mul(A[p][j]))));if(c1>=0)mk([{i,k,p}],i,c1,false);
+      }
+    }
+  }
+  return cands.sort((x,y)=>x.sc-y.sc)[0]||null;
+}
+const opH=o=>`${rw(o.i)} ${o.k.n>0?'−':'+'} ${o.k.abs().one?'':o.k.abs().html()}${rw(o.p)}`;
+function zeroWhy(P){
+  const {r,c,col,ops}=P;
+  if(!ops.length)return $t(`W wierszu ${r+1} jest tylko jeden niezerowy element, więc od razu rozwijamy względem niego.`,`Row ${r+1} has a single nonzero entry, so we expand along it right away.`);
+  if(col)return $t(`Robimy zera w kolumnie ${c+1}: od wierszy odejmujemy wielokrotności wiersza ${r+1}. Wyznacznik się przy tym nie zmienia.`,`We make zeros in column ${c+1} by subtracting multiples of row ${r+1}. This does not change the determinant.`);
+  const o=ops[0];
+  return $t(`Wiersze ${o.i+1} i ${o.p+1} są prawie takie same: po odjęciu w wierszu ${o.i+1} zostaje jeden niezerowy element. Wyznacznik się przy tym nie zmienia.`,`Rows ${o.i+1} and ${o.p+1} are almost the same: after subtracting, row ${o.i+1} has a single nonzero entry. This does not change the determinant.`);
+}
+const zeroLine=P=>P.col?$t(`kolumny ${P.c+1}`,`column ${P.c+1}`):$t(`wiersza ${P.r+1}`,`row ${P.r+1}`);
+function detZeroHtml(A,lab){
+  const P=zeroPlan(A);if(!P)return laplaceHtml(A,lab);
+  const {r,c,a,ops,B,Mi}=P,ml=`<i>M</i><sub>${r+1}${c+1}</sub>`,d=detF(Mi),v=detF(A),sg=`(−1)<sup>${r+1}+${c+1}</sup>`;
+  let h=`<p>${zeroWhy(P)}</p>`;
+  if(ops.length)h+=`<div class="line">${ops.map(o=>nw(opH(o))).join(', &nbsp;')}</div><div class="line">${lab} = ${matH(B,{det:true,hl:P.col?c:undefined})}</div>`;
+  h+=$t(`<p>Rozwijamy względem ${zeroLine(P)}: zostaje jeden składnik i jeden wyznacznik 3×3.</p>`,`<p>We expand along ${zeroLine(P)}: one term and one 3×3 determinant remain.</p>`);
+  h+=`<div class="line">${lab} = ${nw(`${sg} · ${fmt(a)} · det ${ml}`)}</div><div class="line">det ${ml} = ${matH(Mi,{det:true})}</div>${detText(Mi,'det '+ml)}`;
+  return h+`<div class="line res">${lab} = ${nw(`${sg} · ${fmt(a)} · ${fmt(d)}`)} = ${v.html()}</div>`;
+}
+function detZeroFrames(A,lab,sec){
+  const P=zeroPlan(A);if(!P)return laplaceFrames(A,lab,sec);
+  const {r,c,a,ops,B,Mi,col}=P,ml=`<i>M</i><sub>${r+1}${c+1}</sub>`,d=detF(Mi),v=detF(A),sg=`(−1)<sup>${r+1}+${c+1}</sup>`,fr=[];
+  if(ops.length){
+    const C=ops.map(o=>nw(opH(o))),src=ops[0].p;
+    fr.push({sec,t:col?$t(`${lab}: zera w kolumnie ${c+1}`,`${lab}: zeros in column ${c+1}`):$t(`${lab}: zera w wierszu ${r+1}`,`${lab}: zeros in row ${r+1}`),x:zeroWhy(P),
+      B:[bd(A,{det:true,lab,hl:{rows:{[src]:'src',...(col?{}:{[r]:'dst'})},cells:col?{[r+','+c]:'piv'}:{}}}),bd(B,{det:true,lab,hl:col?{cols:{[c]:'dst'}}:{rows:{[r]:'dst'}}})],J:['='],C,U:C.map((_,q)=>({t:.6+q*.8,line:q}))});
+  }
+  fr.push({sec,t:$t(`${lab}: rozwijamy względem ${zeroLine(P)}`,`${lab}: expanding along ${zeroLine(P)}`),
+    x:$t(`Został tylko element ${a.html()} (wiersz ${r+1}, kolumna ${c+1}). Pozostałe składniki są zerami, więc zostaje jeden: znak · element · wyznacznik minora ${ml}.`,`Only the entry ${a.html()} (row ${r+1}, column ${c+1}) is left. The other terms are zero, so one remains: sign · entry · determinant of the minor ${ml}.`),
+    B:[bd(B,{det:true,lab,hl:{rows:{[r]:'dim'},cols:{[c]:'dim'},cells:{[r+','+c]:'piv'}}}),bd(Mi,{det:true,lab:ml})],J:['→'],C:[{h:`${lab} = ${sg} · ${fmt(a)} · det ${ml}`,full:true}],U:[{t:.6,line:0}]});
+  fr.push(...detFrames(Mi,'det '+ml,sec,true));
+  fr.push({sec,t:`${lab} = ${v.html()}`,x:$t('Wstawiamy wyznacznik minora.','Put in the determinant of the minor.'),C:[{h:`${lab} = ${sg} · ${fmt(a)} · ${fmt(d)} = <b>${v.html()}</b>`,full:true}],U:[{t:.5,line:0}]});
+  return fr;
+}
 function detFrames(A,lab,sec,detailed){
   const n=A.length,v=detF(A);
+  if(n===4)return detZeroFrames(A,lab,sec);
   if(n===3&&OPT.det==='laplace')return laplaceFrames(A,lab,sec);
   if(n===1)return [{sec,t:`${lab} = ${v.html()}`,x:$t('Wyznacznik macierzy 1×1 to jej jedyny element.','The determinant of a 1×1 matrix is its only entry.'),B:[bd(A,{det:true,lab})]}];
   if(n===2){
@@ -1038,7 +1099,7 @@ function macFrames(Ab,names){
 }
 function cramerFrames(Ab,names,only){
   const nv=names.length,m=Ab.length,A=Ab.map(r=>r.slice(0,nv)),b=Ab.map(r=>r[nv]),bc=b.map(x=>[x]),sec=$t('Wzory Cramera','Cramer’s rule'),fr=[];
-  if(m!==nv||nv>3){fr.push({sec,t:$t('Tu Cramer się nie przyda','Cramer’s rule won’t help here'),x:m!==nv?$t(`Wzory Cramera działają tylko, gdy równań jest tyle, ile niewiadomych. Tu równań jest ${m}, a niewiadomych ${nv}. Liczymy metodą Gaussa.`,`Cramer’s rule only works when there are as many equations as unknowns. Here there are ${m} equations and ${nv} unknowns. We use Gaussian elimination.`):$t(`Dla układu ${nv}×${nv} trzeba by liczyć wyznaczniki ${nv}×${nv} (rozwinięcie Laplace’a), a to bardzo długie liczenie. Wygodniej metodą Gaussa.`,`A ${nv}×${nv} system would need ${nv}×${nv} determinants (Laplace expansion), which takes very long. Gaussian elimination is easier.`),S:sysHtml(abRows(Ab,nv),names)});return fr.concat(sysGaussFrames(Ab,names))}
+  if(m!==nv||nv>4){fr.push({sec,t:$t('Tu Cramer się nie przyda','Cramer’s rule won’t help here'),x:m!==nv?$t(`Wzory Cramera działają tylko, gdy równań jest tyle, ile niewiadomych. Tu równań jest ${m}, a niewiadomych ${nv}. Liczymy metodą Gaussa.`,`Cramer’s rule only works when there are as many equations as unknowns. Here there are ${m} equations and ${nv} unknowns. We use Gaussian elimination.`):$t(`Dla układu ${nv}×${nv} trzeba by liczyć wyznaczniki ${nv}×${nv} (rozwinięcie Laplace’a), a to bardzo długie liczenie. Wygodniej metodą Gaussa.`,`A ${nv}×${nv} system would need ${nv}×${nv} determinants (Laplace expansion), which takes very long. Gaussian elimination is easier.`),S:sysHtml(abRows(Ab,nv),names)});return fr.concat(sysGaussFrames(Ab,names))}
   fr.push({sec,t:$t('Macierz współczynników i wyrazy wolne','Coefficient matrix and constants'),x:$t('Z układu wypisujemy macierz współczynników <i>A</i> i kolumnę wyrazów wolnych <i>B</i>. Najpierw liczymy wyznacznik główny <i>W</i> = det <i>A</i>.','From the system we write the coefficient matrix <i>A</i> and the column of constants <i>B</i>. First we compute the main determinant <i>D</i> = det <i>A</i>.'),S:sysHtml(abRows(Ab,nv),names),B:[bd(A,{lab:'<i>A</i>'}),bd(bc,{lab:'<i>B</i>'})]});
   fr.push(...detFrames(A,$t('<i>W</i>','<i>D</i>'),sec,true));
   const W=detF(A);
