@@ -44,13 +44,13 @@
             <parameter name="t" type="Integer" array="True"/>
         </parameters>
         <body>
-            <declare name="i, suma" type="Integer" array="False" size=""/>
-            <declare name="wynik" type="Real" array="False" size=""/>
+            <declare name="i" type="Integer" array="False" size=""/>
+            <declare name="suma, wynik" type="Real" array="False" size=""/>
             <assign variable="suma" expression="0"/>
             <for variable="i" start="0" end="Size(t) - 1" direction="inc" step="1">
                 <assign variable="suma" expression="suma + t[i]"/>
             </for>
-            <assign variable="wynik" expression="ToReal(suma) / Size(t)"/>
+            <assign variable="wynik" expression="suma / Size(t)"/>
         </body>
     </function>
     <function name="najgorszyPrzypadek" type="Integer" variable="numer">
