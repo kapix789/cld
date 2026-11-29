@@ -1,28 +1,27 @@
 # Dragon Fruit auto-farm macro (Roblox, Windows)
 
-Plants Dragon Fruit on your farming plot over and over:
+Farms Dragon Fruit in one pot, over and over. It reads the line at the bottom of the screen and does what the game asks for:
 
-1. presses **Y** until the bottom line says *Press [H] to Plant **Dragon Fruit***
-2. presses **H** to plant
-3. finds the seed cube on screen and drags it into the middle of the pot
-4. clicks every mound, then presses **Space** to cover
-5. waits 5:20 for the plant to grow
-6. harvests (by default: holds **E**; see [Harvesting](#harvesting))
-7. starts again
+| The game shows | The macro does |
+|---|---|
+| *Press [H] to **Harvest** Dragon Fruit* | **H**, clicks every pink fruit, **Space** (Pick) |
+| *Press [H] to **Plant Dragon Fruit*** | **H**, drags the seed cube into the middle of the pot, clicks every mound, **Space** (Cover) |
+| *Press [H] to Plant* another seed (Apple, …) | **Y** (next seed) until it says Dragon Fruit |
+| nothing (the plant is growing) | waits (5:20 after planting) |
 
-It reads the screen to find the seed cube, so it does not matter where the cube spawns.
+It finds the seed cube, the mounds and the fruits on screen, so it doesn't matter where they appear.
 
 ## Setup (once)
 
 1. Install Python 3.10 or newer from <https://www.python.org/downloads/>. In the installer, tick **Add python.exe to PATH**.
-2. Download this folder (`roblox-dragonfruit-macro`).
+2. Download this folder (`roblox-dragonfruit-macro`). Keep the `templates` folder next to `dragonfruit_macro.py`.
 3. Double-click **`install.bat`**. It installs `mss`, `numpy` and `opencv-python`.
 
 ## In the game
 
 - Play **fullscreen** (F11) or maximised. It was tuned at 1920×1080; other sizes are rescaled.
-- **Turn click-to-move OFF.** You don't need it: your character stays in one place. With it on, a missed click on the ground makes your character walk off the spot.
-- Stand next to a free plot tile so the white placement square is shown and the bottom line reads *Press [H] to Plant … | Hold [G] to Pack Up* (like when you plant by hand).
+- **Turn click-to-move OFF.** You don't need it: your character stays in one place. With it on, a click that misses would make your character walk away.
+- Stand right next to your Dragon Fruit pot, so that pot (not your Rokaka pot) gets the white outline and the bottom line talks about it.
 - Don't move the camera or the character while it runs.
 
 ## Running
@@ -33,53 +32,30 @@ It reads the screen to find the seed cube, so it does not matter where the cube 
 
 If you click out of Roblox, the macro waits until Roblox is the active window again, so it never types into other windows.
 
-## First run: check each part
+## First run: check it
 
-Open a terminal in this folder and run these one at a time (or add the option after `start.bat`):
-
-| Command | What it checks |
+| Command | What it does |
 |---|---|
-| `start.bat --test` | Press **H** in game first so the planting close-up is open, then run this and switch back to Roblox within 3 s. It saves `debug_….png` here: the seed cube should be circled with an arrow into the pot and yellow dots over the soil (the mound clicks). In the world view it prints whether it can read *Dragon Fruit*. |
-| `start.bat --plant-once` | Plants one Dragon Fruit and stops. |
-| `start.bat --harvest` | Runs only the harvest steps. |
-| `start.bat --where` | Shows the mouse position as `("click", x, y)`, for a click-based harvest. |
-
-## Harvesting
-
-I couldn't tell from the screenshots how a grown Dragon Fruit is collected, so the harvest is a short list of steps at the top of `dragonfruit_macro.py`:
-
-```python
-HARVEST_STEPS = [
-    ("hold", "e", 1.5),
-    ("wait", 1.5),
-]
-```
-
-Change it to match the game, for example:
-
-```python
-HARVEST_STEPS = [("hold", "g", 2.5), ("wait", 1.5)]      # pack the pot up with G
-HARVEST_STEPS = [("click", 990, 580), ("wait", 1.5)]     # click the plant (numbers from --where)
-```
-
-If harvesting means packing the pot up, set `HARVEST_ON_FAIL = False`. Otherwise a failed planting attempt could pack up a pot that is still growing.
+| `start.bat --test` | Switch back to Roblox within 3 s. It saves `debug_….png` here and prints what it sees: which screen is open, what the bottom line says, and where the seed / mounds / fruits are. Try it in the normal view, with the planting close-up open, and with the harvest close-up open. |
+| `start.bat --once` | Does one harvest or one planting (whichever the game offers), then stops. |
 
 ## Settings
 
 All settings are at the top of `dragonfruit_macro.py`:
 
 - `GROW_SECONDS`: grow time (5:20 for Dragon Fruit).
-- `CHECK_SEED_NAME`: set to `False` if you would rather select the seed yourself.
-- `SEED_HUE_RANGES`: the seed cube's colour. The default finds red to pink cubes. If `--test` can't find the cube, it prints the colour it sees at the cube; put that hue in here.
+- `TEXT_THRESHOLD`: how sure the text reader must be. `--test` prints the scores.
+- `SEED_HUE_RANGES` and `FRUIT_HUE_RANGES`: colours of the seed cube and the ripe fruit. If one isn't found, `--test` prints the colour it sees. Put that hue in the range.
 - `MOUND_AREA`, `MOUND_COLS`, `MOUND_ROWS`: the click grid for the mounds.
 
 ## Troubleshooting
 
-| Problem | Fix |
+| Message | Fix |
 |---|---|
-| "no Dragon Fruit seed in the seed bar" | You're out of Dragon Fruit seeds, or the prompt line isn't showing (stand on a free tile). Or set `CHECK_SEED_NAME = False`. |
-| "planting close-up did not open" | The tile is taken (harvest it first), you have no pots left, or the seed bar isn't open. |
-| "could not find the seed cube" | Run `--test` with the close-up open and adjust `SEED_HUE_RANGES` using the colour it prints. |
+| "Pressed Y … never saw Dragon Fruit" | You're out of Dragon Fruit seeds, or the text isn't read. Check the `plant` and `dragon fruit` scores with `--test`. |
+| "pressed H but the … close-up did not open" | You're not standing next to the pot, or a menu is in the way. |
+| "could not find the seed cube" | Run `--test` with the planting close-up open, and adjust `SEED_HUE_RANGES` using the colour it prints. |
+| "Waiting for the Harvest/Plant prompt" keeps showing | The plant is still growing, or the bottom line isn't visible (you moved, or a message covers it). |
 | Clicks or drags do nothing | Use fullscreen Roblox, and try running `start.bat` as administrator (right-click it). |
 
 Some Roblox games ban macros, so check the game's rules. Use this at your own risk.

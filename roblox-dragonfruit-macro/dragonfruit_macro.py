@@ -2,14 +2,13 @@
 """
 Dragon Fruit auto-farm macro for the farming plot (Roblox, Windows).
 
-Loop:
-    make sure "Dragon Fruit" is the selected seed (presses Y until it is)
- -> press H to plant
- -> drag the seed cube into the middle of the pot
- -> click every mound, press Space to cover
- -> wait 5:20 for it to grow
- -> harvest (see HARVEST_STEPS)
- -> repeat
+Stand next to your pot and start it. It reads the line at the bottom of the screen
+and does what the game asks for, over and over:
+
+    "Press [H] to Harvest ..."           -> H, click every fruit, Space (Pick)
+    "Press [H] to Plant Dragon Fruit"    -> H, drag the seed into the pot, click every mound, Space (Cover)
+    "Press [H] to Plant <another seed>"  -> Y (next seed) until it says Dragon Fruit
+    nothing (the plant is growing)       -> wait
 
 Hotkeys (work while Roblox is focused):
     F6  start / pause
@@ -17,10 +16,8 @@ Hotkeys (work while Roblox is focused):
 
 Commands:
     python dragonfruit_macro.py              run the macro (press F6 in Roblox to start)
+    python dragonfruit_macro.py --once       do one plant or one harvest, then exit
     python dragonfruit_macro.py --test       after 3 s, screenshot Roblox and save a debug picture
-    python dragonfruit_macro.py --plant-once plant one Dragon Fruit, then exit
-    python dragonfruit_macro.py --harvest    run HARVEST_STEPS once, then exit
-    python dragonfruit_macro.py --where      print the mouse position (for "click" harvest steps)
     python dragonfruit_macro.py --test-image shot.png   check the detection on a saved screenshot
 """
 
@@ -37,54 +34,39 @@ import numpy as np
 # =============================================================================
 
 GROW_SECONDS = 5 * 60 + 20      # Dragon Fruit grows in 5:20
-GROW_BUFFER = 10                # extra seconds to wait before harvesting
 
-PLANT_KEY = "h"                 # "Press [H] to Plant ..."
+ACTION_KEY = "h"                # "Press [H] to Plant / Harvest ..."
 NEXT_SEED_KEY = "y"             # "[Y] Next seed"
-COVER_KEY = "space"             # "Space  Cover"
-CLOSE_KEY = "backspace"         # "Backspace  Close"
+SPACE_KEY = "space"             # "Space Cover" (planting) and "Space Pick" (harvest)
+CLOSE_KEY = "backspace"         # "Backspace Close"
+ROTATE_KEY = "d"                # "D Rotate" (used if a fruit is hidden behind the plant)
 
-# Look for the words "Dragon Fruit" in the "Press [H] to Plant ..." line and press Y
-# until they show up. Set to False if you always pick the seed yourself.
-CHECK_SEED_NAME = True
-SEED_CYCLE_MAX = 14             # how many times to press Y before giving up
-SEED_NAME_THRESHOLD = 0.60      # 0..1, lower = less strict text match
+SEED_CYCLE_MAX = 10             # Y presses before deciding there is no Dragon Fruit seed
+MAX_FAILS_IN_A_ROW = 5          # after this many failed tries the macro pauses (F6 to resume)
 
-# What to do when the fruit is ready. Each step is one of:
-#   ("tap", "e")            press a key
-#   ("hold", "e", 1.5)      hold a key for 1.5 s
-#   ("wait", 1.0)           wait 1 s
-#   ("click", 960, 540)     left-click a spot (get the numbers with --where)
-# Examples:
-#   harvest with the E prompt :  [("hold", "e", 1.5), ("wait", 1.5)]
-#   pack the pot up with G    :  [("hold", "g", 2.5), ("wait", 1.5)]
-#   click the grown plant     :  [("click", 990, 580), ("wait", 1.5)]
-HARVEST_STEPS = [
-    ("hold", "e", 1.5),
-    ("wait", 1.5),
-]
+# How sure the text reader must be (0..1). Lower = less strict.
+TEXT_THRESHOLD = {"harvest": 0.60, "plant": 0.72, "dragon_fruit": 0.60}
 
-# If planting fails (spot taken / no seed), try HARVEST_STEPS before retrying.
-# Turn this off if your harvest step is "pack up" and you do not want a growing pot packed up.
-HARVEST_ON_FAIL = True
-
-MAX_FAILS_IN_A_ROW = 6          # after this many failed tries the macro pauses (F6 to resume)
-RETRY_WAIT = 4.0                # seconds between failed tries
-
-# Seed cube colour in the planting close-up, OpenCV HSV (hue 0-179).
-# Default: red to pink. Run --test and look at the printed colour if the seed is not found.
-SEED_HUE_RANGES = [(0, 9), (145, 179)]
-SEED_SAT_RANGE = (70, 215)      # the orange pot is above 215, so it is ignored
+# Colours, OpenCV HSV (hue 0-179). --test prints the colour it sees if something is not found.
+SEED_HUE_RANGES = [(0, 9), (145, 179)]      # seed cube in the planting close-up: red to pink
+SEED_SAT_RANGE = (70, 215)                  # the orange pot is above 215, so it is ignored
 SEED_MIN_VALUE = 90
-SEED_MIN_AREA = 1200            # pixels at 1080p
+SEED_MIN_AREA = 1200                        # pixels at 1080p
+FRUIT_HUE_RANGES = [(0, 3), (155, 179)]     # ripe Dragon Fruit: pink
+FRUIT_SAT_RANGE = (110, 215)
+FRUIT_MIN_VALUE = 140
+FRUIT_MIN_AREA = 800
 
-# Positions below are in 1920x1080 screen coordinates of the planting close-up.
+# Positions below are in 1920x1080 screen coordinates of the close-ups.
 # They are rescaled automatically for other window sizes.
 POT_DROP_POINT = (960, 618)                 # middle of the pot (the lighter square)
 MOUND_AREA = (830, 528, 1100, 708)          # where the 4 mounds can be (left, top, right, bottom)
 MOUND_COLS, MOUND_ROWS = 6, 4               # click grid over MOUND_AREA
-MOUND_PASSES = 3                            # grid passes before giving up
+MOUND_PASSES = 3
+FRUIT_AREA = (560, 200, 1360, 900)          # where fruits are looked for in the harvest close-up
+HARVEST_ROUNDS = 4
 CLICK_DELAY = 0.05                          # seconds between mound clicks
+FRUIT_CLICK_DELAY = 0.25                    # seconds between fruit clicks
 
 # =============================================================================
 # Internals
@@ -92,12 +74,19 @@ CLICK_DELAY = 0.05                          # seconds between mound clicks
 
 REF_W, REF_H = 1920, 1080
 HERE = os.path.dirname(os.path.abspath(__file__))
-TEMPLATE_PATH = os.path.join(HERE, "templates", "dragon_fruit.png")
+TEMPLATE_DIR = os.path.join(HERE, "templates")
+TEMPLATE_NAMES = ("harvest", "plant", "dragon_fruit")
+TEXT_SCALES = np.arange(0.70, 1.50, 0.02)   # the prompt text is resized to fit its line
 
-# Regions of the planting close-up (1920x1080 coordinates)
-POT_FRONT = (800, 770, 1110, 860)           # front of the pot - bright orange when the close-up is open
-POT_LEFT_RIM = (770, 500, 800, 740)
+# Close-up regions (1920x1080 coordinates). The pot is bright orange in both close-ups,
+# but sits a bit differently, which tells them apart.
+PLANT_FRONT = (800, 770, 1110, 860)
+PLANT_LEFT_RIM = (770, 500, 800, 740)
+HARVEST_FRONT = (830, 800, 1090, 880)
+HARVEST_BOTTOM = (850, 860, 1070, 880)
+CLOSEUP_BOX = (770, 500, 1110, 880)         # union of the four above (fast partial grab)
 POT_BOX = (755, 475, 1175, 875)             # the seed is never searched for inside the pot
+DROP_ZONE = (900, 580, 1020, 655)           # the lighter square shown before the seed is in
 
 
 def log(msg):
@@ -131,18 +120,8 @@ class Geo:
     def to_screen(self, p):
         return (self.left + p[0], self.top + p[1])
 
-    def to_ref(self, x, y):
-        """Window position -> 1920x1080 position (inverse of pt)."""
-        return (int(round(REF_W / 2 + (x - self.w / 2) / self.s)),
-                int(round(REF_H / 2 + (y - self.h / 2) / self.s)))
 
-
-# ----------------------------------------------------------------------------- vision
-
-def _crop(img, r):
-    x0, y0, x1, y1 = r
-    return img[y0:y1, x0:x1]
-
+# ----------------------------------------------------------------------------- vision: close-ups
 
 def _orange_fraction(bgr):
     if bgr.size == 0:
@@ -152,19 +131,38 @@ def _orange_fraction(bgr):
     return float(((h >= 8) & (h <= 18) & (s >= 170) & (v >= 110)).mean())
 
 
-def plant_view_open(img, geo, origin=(0, 0)):
-    """True when the planting close-up (big orange pot in the middle) is on screen.
+def _sub(img, geo, r, origin):
+    x0, y0, x1, y1 = geo.rect(r)
+    return img[max(0, y0 - origin[1]):y1 - origin[1], max(0, x0 - origin[0]):x1 - origin[0]]
+
+
+def current_view(img, geo, origin=(0, 0)):
+    """"plant", "harvest" or None (normal game view).
     `origin` is the window position of img's top-left corner (for partial grabs)."""
-    def sub(r):
-        x0, y0, x1, y1 = geo.rect(r)
-        return img[y0 - origin[1]:y1 - origin[1], x0 - origin[0]:x1 - origin[0]]
-    return _orange_fraction(sub(POT_FRONT)) > 0.6 and _orange_fraction(sub(POT_LEFT_RIM)) > 0.4
+    def frac(r):
+        return _orange_fraction(_sub(img, geo, r, origin))
+    left_rim = frac(PLANT_LEFT_RIM)
+    if frac(PLANT_FRONT) > 0.6 and left_rim > 0.4:
+        return "plant"
+    if frac(HARVEST_FRONT) > 0.6 and frac(HARVEST_BOTTOM) > 0.6 and left_rim < 0.2:
+        return "harvest"
+    return None
 
 
-def plant_view_region(geo):
-    """Smallest window rect that plant_view_open needs (fast partial grab)."""
-    a, b = geo.rect(POT_FRONT), geo.rect(POT_LEFT_RIM)
-    return (min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3]))
+def drop_zone_visible(img, geo):
+    """The lighter square in the middle of the pot - shown until the seed is dropped in."""
+    hsv = cv2.cvtColor(_sub(img, geo, DROP_ZONE, (0, 0)), cv2.COLOR_BGR2HSV)
+    h, s, v = hsv[..., 0], hsv[..., 1], hsv[..., 2]
+    return float(((h >= 18) & (h <= 23) & (s >= 180) & (v >= 78)).mean()) > 0.5
+
+
+def _color_mask(img, hue_ranges, sat_range, min_value):
+    hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
+    h, s, v = hsv[..., 0], hsv[..., 1], hsv[..., 2]
+    hue_ok = np.zeros(h.shape, dtype=bool)
+    for lo, hi in hue_ranges:
+        hue_ok |= (h >= lo) & (h <= hi)
+    return hue_ok & (s >= sat_range[0]) & (s <= sat_range[1]) & (v >= min_value)
 
 
 def _seed_exclusions(geo):
@@ -173,17 +171,13 @@ def _seed_exclusions(geo):
         (0, 0, geo.w, int(110 * s)),                      # quest bar / Roblox top bar
         (0, int(930 * s), geo.w, geo.h),                  # title + buttons at the bottom
         (0, int(470 * s), int(350 * s), int(640 * s)),    # party health bars on the left
+        (int(geo.w - 320 * s), 0, geo.w, int(340 * s)),   # player list on the right
         geo.rect(POT_BOX),                                # the pot itself
     ]
 
 
 def seed_mask(img, geo):
-    hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
-    h, s, v = hsv[..., 0], hsv[..., 1], hsv[..., 2]
-    hue_ok = np.zeros(h.shape, dtype=bool)
-    for lo, hi in SEED_HUE_RANGES:
-        hue_ok |= (h >= lo) & (h <= hi)
-    mask = hue_ok & (s >= SEED_SAT_RANGE[0]) & (s <= SEED_SAT_RANGE[1]) & (v >= SEED_MIN_VALUE)
+    mask = _color_mask(img, SEED_HUE_RANGES, SEED_SAT_RANGE, SEED_MIN_VALUE)
     for x0, y0, x1, y1 in _seed_exclusions(geo):
         mask[y0:y1, x0:x1] = False
     mask = mask.astype(np.uint8) * 255
@@ -205,37 +199,31 @@ def find_seed(img, geo):
     return (int(cx), int(cy))
 
 
-def _gray(bgr):
-    return cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY).astype(np.float32)
+def fruit_mask(img, geo):
+    mask = _color_mask(img, FRUIT_HUE_RANGES, FRUIT_SAT_RANGE, FRUIT_MIN_VALUE)
+    keep = np.zeros(mask.shape, dtype=bool)
+    x0, y0, x1, y1 = geo.rect(FRUIT_AREA)
+    keep[y0:y1, x0:x1] = True
+    mask = (mask & keep).astype(np.uint8) * 255
+    return cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
 
 
-_template = None
-
-
-def load_template():
-    global _template
-    if _template is None and os.path.exists(TEMPLATE_PATH):
-        _template = cv2.imread(TEMPLATE_PATH)
-    return _template
-
-
-def seed_name_score(img, geo):
-    """How well "Dragon Fruit" matches the bottom prompt line (0..1)."""
-    tmpl = load_template()
-    if tmpl is None:
-        return 1.0
-    region = _gray(img[int(geo.h * 0.86):, int(geo.w * 0.2):int(geo.w * 0.8)])
-    best = 0.0
-    for f in (1.0, 0.95, 1.05, 0.9, 1.1):
-        sc = geo.s * f
-        t = _gray(cv2.resize(tmpl, None, fx=sc, fy=sc, interpolation=cv2.INTER_AREA))
-        if t.shape[0] >= region.shape[0] or t.shape[1] >= region.shape[1]:
+def find_fruits(img, geo):
+    """One click point per fruit, deep inside the pink part (stems split fruits in two)."""
+    mask = fruit_mask(img, geo)
+    k = max(3, int(25 * geo.s)) | 1
+    groups = cv2.dilate(mask, np.ones((k, k), np.uint8))
+    n, labels = cv2.connectedComponents(groups, connectivity=8)
+    dist = cv2.distanceTransform(mask, cv2.DIST_L2, 5)
+    pts = []
+    for i in range(1, n):
+        inside = labels == i
+        if int(((mask > 0) & inside).sum()) < FRUIT_MIN_AREA * geo.s * geo.s:
             continue
-        r = cv2.matchTemplate(region, t, cv2.TM_CCOEFF_NORMED)
-        r = np.nan_to_num(r, nan=0.0, posinf=0.0, neginf=0.0)
-        r[r > 1.0001] = 0.0                      # flat areas can give bogus values
-        best = max(best, float(r.max()))
-    return best
+        d = np.where(inside, dist, 0)
+        y, x = np.unravel_index(int(np.argmax(d)), d.shape)
+        pts.append((int(x), int(y)))
+    return pts
 
 
 def mound_points(geo):
@@ -248,6 +236,62 @@ def mound_points(geo):
             xs.reverse()                         # snake order = shorter mouse travel
         pts += [geo.pt(x, y) for x in xs]
     return pts
+
+
+# ----------------------------------------------------------------------------- vision: prompt text
+
+def _gray(bgr):
+    return cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY).astype(np.float32)
+
+
+_template_cache = {}
+
+
+def _templates(geo):
+    key = round(geo.s, 3)
+    if key not in _template_cache:
+        out = {}
+        for name in TEMPLATE_NAMES:
+            path = os.path.join(TEMPLATE_DIR, name + ".png")
+            t = cv2.imread(path)
+            if t is None:
+                sys.exit("Missing %s - keep the templates folder next to this script." % path)
+            out[name] = []
+            for f in TEXT_SCALES:
+                sc = f * geo.s
+                interp = cv2.INTER_AREA if sc < 1 else cv2.INTER_LINEAR
+                out[name].append(_gray(cv2.resize(t, None, fx=sc, fy=sc, interpolation=interp)))
+        _template_cache[key] = out
+    return _template_cache[key]
+
+
+def prompt_scores(img, geo):
+    """How well each word matches the bottom prompt line (0..1)."""
+    region = _gray(img[int(geo.h * 0.86):, int(geo.w * 0.2):int(geo.w * 0.8)])
+    scores = {}
+    for name, temps in _templates(geo).items():
+        best = 0.0
+        for t in temps:
+            if t.shape[0] < 6 or t.shape[0] >= region.shape[0] or t.shape[1] >= region.shape[1]:
+                continue
+            r = cv2.matchTemplate(region, t, cv2.TM_CCOEFF_NORMED)
+            r = np.nan_to_num(r, nan=0.0, posinf=0.0, neginf=0.0)
+            r[r > 1.0001] = 0.0                  # flat areas can give bogus values
+            best = max(best, float(r.max()))
+        scores[name] = best
+    return scores
+
+
+def read_prompt(img, geo):
+    """"harvest", "plant_dragon", "plant_other" or "none", plus the raw scores."""
+    sc = prompt_scores(img, geo)
+    if sc["harvest"] >= TEXT_THRESHOLD["harvest"]:
+        state = "harvest"
+    elif sc["plant"] >= TEXT_THRESHOLD["plant"]:
+        state = "plant_dragon" if sc["dragon_fruit"] >= TEXT_THRESHOLD["dragon_fruit"] else "plant_other"
+    else:
+        state = "none"
+    return state, sc
 
 
 # ----------------------------------------------------------------------------- Windows input
@@ -354,11 +398,6 @@ if IS_WIN:
     def mouse_up():
         _mouse(0, 0, MOUSEEVENTF_LEFTUP)
 
-    def mouse_pos():
-        p = wintypes.POINT()
-        user32.GetCursorPos(ctypes.byref(p))
-        return p.x, p.y
-
     def key_pressed(vk):
         return bool(user32.GetAsyncKeyState(vk) & 0x8000)
 
@@ -436,9 +475,9 @@ class Screen:
                               "width": max(1, x1 - x0), "height": max(1, y1 - y0)})
         return np.ascontiguousarray(np.asarray(shot)[..., :3])
 
-    def plant_view_open(self):
-        r = plant_view_region(self.geo)
-        return plant_view_open(self.grab(r), self.geo, origin=(r[0], r[1]))
+    def view(self):
+        r = self.geo.rect(CLOSEUP_BOX)
+        return current_view(self.grab(r), self.geo, origin=(r[0], r[1]))
 
 
 # ----------------------------------------------------------------------------- control (hotkeys, pause)
@@ -497,113 +536,93 @@ class Control:
 
 # ----------------------------------------------------------------------------- the farm steps
 
-def select_dragon_fruit(ctl, scr):
-    if not CHECK_SEED_NAME or load_template() is None:
-        return True
-    for i in range(SEED_CYCLE_MAX + 1):
-        score = seed_name_score(scr.grab(), scr.geo)
-        if score >= SEED_NAME_THRESHOLD:
-            return True
-        if i == 0:
-            # the line can be hidden for a moment by messages like "You have 2 pots out"
-            ctl.sleep(1.2)
-            if seed_name_score(scr.grab(), scr.geo) >= SEED_NAME_THRESHOLD:
-                return True
-        tap(NEXT_SEED_KEY)
-        ctl.sleep(0.5)
-    return False
-
-
 def click_mounds(ctl, scr):
     pts = mound_points(scr.geo)
     for _ in range(MOUND_PASSES):
         for p in pts:
             ctl.sleep(0)
-            if not scr.plant_view_open():
+            if scr.view() != "plant":
                 return True
             click(*scr.geo.to_screen(p))
             time.sleep(CLICK_DELAY)
-        if not scr.plant_view_open():
+        if scr.view() != "plant":
             return True
-        tap(COVER_KEY)
-        if ctl.wait_for(lambda: not scr.plant_view_open(), 2.0):
+        tap(SPACE_KEY)                                   # Cover
+        if ctl.wait_for(lambda: scr.view() != "plant", 2.0):
             return True
     return False
 
 
-def plant_once(ctl, scr):
-    """Plant one Dragon Fruit. Returns "planted" or a reason why it did not work."""
-    geo = scr.refresh()
-    ctl.sleep(0)
-
-    if scr.plant_view_open():                   # close-up left open from earlier
-        tap(CLOSE_KEY)
-        ctl.sleep(1.0)
-
-    if not select_dragon_fruit(ctl, scr):
-        return "no Dragon Fruit seed in the seed bar"
-
-    tap(PLANT_KEY)
-    if not ctl.wait_for(scr.plant_view_open, 4.0):
-        return "planting close-up did not open (spot taken, nothing selected, or no pots?)"
-    ctl.sleep(0.5)
-
-    seed = ctl.wait_for(lambda: find_seed(scr.grab(), geo), 3.0)
-    if seed is None:
-        tap(CLOSE_KEY)
-        return "could not find the seed cube (run --test while the close-up is open)"
-
-    target = geo.pt(*POT_DROP_POINT)
-    for attempt in range(3):
-        drag(geo.to_screen(seed), geo.to_screen((target[0] + attempt * 8, target[1])))
-        ctl.sleep(0.8)
-        img = scr.grab()
-        if not plant_view_open(img, geo):
-            return "planted"                     # close-up finished on its own
-        again = find_seed(img, geo)
-        if again is None:
-            break
-        seed = again
-    else:
-        tap(CLOSE_KEY)
-        return "the seed did not go into the pot after 3 drags"
-
+def do_plant(ctl, scr):
+    """Planting close-up is open. Returns (ok, reason)."""
+    geo = scr.geo
     ctl.sleep(0.4)
-    if not click_mounds(ctl, scr):
-        tap(CLOSE_KEY)
-        return "mounds were not finished"
-    return "planted"
+    img = scr.grab()
+    seed = find_seed(img, geo)
+    if seed is None and drop_zone_visible(img, geo):
+        seed = ctl.wait_for(lambda: find_seed(scr.grab(), geo), 2.5)
+        if seed is None:
+            tap(CLOSE_KEY)
+            return False, "could not find the seed cube (run --test while the close-up is open)"
 
-
-def harvest(ctl, scr):
-    log("Harvesting...")
-    scr.refresh()
-    for step in HARVEST_STEPS:
-        ctl.sleep(0)
-        kind = step[0]
-        if kind == "tap":
-            tap(step[1])
-        elif kind == "hold":
-            key_down(step[1])
-            try:
-                time.sleep(step[2])
-            finally:
-                key_up(step[1])
-        elif kind == "wait":
-            ctl.sleep(step[1])
-        elif kind == "click":
-            click(*scr.geo.to_screen(scr.geo.pt(step[1], step[2])))
+    if seed is not None:
+        target = geo.pt(*POT_DROP_POINT)
+        for attempt in range(3):
+            drag(geo.to_screen(seed), geo.to_screen((target[0] + attempt * 8, target[1])))
+            ctl.sleep(0.8)
+            img = scr.grab()
+            if current_view(img, geo) != "plant":
+                return True, ""
+            seed = find_seed(img, geo)
+            if seed is None:
+                break
         else:
-            log("Unknown harvest step: %r" % (step,))
+            tap(CLOSE_KEY)
+            return False, "the seed did not go into the pot after 3 drags"
+        ctl.sleep(0.4)
+
+    if click_mounds(ctl, scr):
+        return True, ""
+    tap(CLOSE_KEY)
+    return False, "the mounds were not finished"
+
+
+def do_harvest(ctl, scr):
+    """Harvest close-up is open. Returns (ok, reason)."""
+    geo = scr.geo
+    for rnd in range(HARVEST_ROUNDS):
+        ctl.sleep(0.3)
+        if scr.view() != "harvest":
+            return True, ""
+        for p in find_fruits(scr.grab(), geo):
+            ctl.sleep(0)
+            if scr.view() != "harvest":
+                return True, ""
+            click(*geo.to_screen(p))
+            time.sleep(FRUIT_CLICK_DELAY)
+        ctl.sleep(0.6)
+        if scr.view() != "harvest":
+            return True, ""
+        left = find_fruits(scr.grab(), geo)
+        if left and rnd == 0:
+            continue                                     # click the ones that are left once more
+        tap(SPACE_KEY)                                   # Pick
+        if ctl.wait_for(lambda: scr.view() != "harvest", 2.0):
+            return True, ""
+        if not find_fruits(scr.grab(), geo):
+            tap(ROTATE_KEY)                              # a fruit may be behind the plant
+            ctl.sleep(0.8)
+    tap(CLOSE_KEY)
+    return False, "the harvest close-up did not finish"
 
 
 def wait_grow(ctl, planted_at):
-    end = planted_at + GROW_SECONDS + GROW_BUFFER
+    end = planted_at + GROW_SECONDS
     last_shown = None
     while True:
         left = int(end - time.time())
         if left <= 0:
-            print(flush=True)
+            print("\r" + " " * 40 + "\r", end="", flush=True)
             return
         if left != last_shown:
             print("\r  growing... %d:%02d left   " % (left // 60, left % 60), end="", flush=True)
@@ -612,35 +631,81 @@ def wait_grow(ctl, planted_at):
 
 
 def run(ctl, scr, once=False):
-    fails, planted_at = 0, None
-    log("Ready. Click into Roblox and press F6 to start, F8 to quit.")
-    ctl.sleep(0)
-    while True:
-        result = plant_once(ctl, scr)
-        if result == "planted":
-            fails = 0
-            planted_at = time.time()
-            log("Dragon Fruit planted.")
-            if once:
-                return
-            wait_grow(ctl, planted_at)
-            harvest(ctl, scr)
-            planted_at = None
-            ctl.sleep(1.5)
-            continue
+    planted_at = None
+    fails = 0
+    seed_presses = 0
+    harvests = 0
+    last_note = 0.0
 
+    def fail(reason):
+        nonlocal fails
         fails += 1
-        log("Did not plant: %s (%d/%d)" % (result, fails, MAX_FAILS_IN_A_ROW))
-        if once:
-            return
-        grown = planted_at is None or time.time() - planted_at >= GROW_SECONDS
-        if HARVEST_ON_FAIL and grown:
-            harvest(ctl, scr)
+        log("Problem: %s (%d/%d)" % (reason, fails, MAX_FAILS_IN_A_ROW))
         if fails >= MAX_FAILS_IN_A_ROW:
-            log("Too many failures in a row. Check the game, then press F6 to try again.")
+            log("Too many problems in a row. Check the game, then press F6 to try again.")
             fails = 0
             ctl.pause()
-        ctl.sleep(RETRY_WAIT)
+
+    log("Ready. Stand next to your pot, click into Roblox and press F6. F8 quits.")
+    while True:
+        ctl.sleep(0)
+        geo = scr.refresh()
+        img = scr.grab()
+        view = current_view(img, geo)
+
+        if view == "harvest":
+            ok, why = do_harvest(ctl, scr)
+            if ok:
+                harvests += 1
+                fails, planted_at = 0, None
+                log("Harvested (%d so far)." % harvests)
+                if once:
+                    return
+            else:
+                fail(why)
+            ctl.sleep(1.0)
+            continue
+
+        if view == "plant":
+            ok, why = do_plant(ctl, scr)
+            if ok:
+                fails, seed_presses = 0, 0
+                planted_at = time.time()
+                log("Dragon Fruit planted. Ready in %d:%02d." % divmod(GROW_SECONDS, 60))
+                if once:
+                    return
+            else:
+                fail(why)
+            ctl.sleep(1.0)
+            continue
+
+        if planted_at is not None and time.time() < planted_at + GROW_SECONDS - 3:
+            wait_grow(ctl, planted_at)
+            continue
+
+        state, _ = read_prompt(img, geo)
+        if state in ("harvest", "plant_dragon"):
+            tap(ACTION_KEY)
+            want = "harvest" if state == "harvest" else "plant"
+            if ctl.wait_for(lambda: scr.view() == want, 4.0):
+                continue
+            fail("pressed %s but the %s close-up did not open" % (ACTION_KEY.upper(), want))
+            ctl.sleep(2.0)
+        elif state == "plant_other":
+            if seed_presses >= SEED_CYCLE_MAX:
+                log("Pressed %s %d times and never saw Dragon Fruit - out of seeds?"
+                    % (NEXT_SEED_KEY.upper(), seed_presses))
+                seed_presses = 0
+                ctl.pause()
+                continue
+            tap(NEXT_SEED_KEY)
+            seed_presses += 1
+            ctl.sleep(0.5)
+        else:
+            if time.time() - last_note > 60:
+                log("Waiting for the Harvest/Plant prompt at the bottom of the screen...")
+                last_note = time.time()
+            ctl.sleep(2.0)
 
 
 # ----------------------------------------------------------------------------- debug helpers
@@ -648,34 +713,49 @@ def run(ctl, scr, once=False):
 def analyse(img, geo, out_path):
     """Print what the macro sees in a screenshot and save an annotated copy."""
     dbg = img.copy()
-    view = plant_view_open(img, geo)
-    print("  window size        : %dx%d (scale %.2f)" % (geo.w, geo.h, geo.s))
-    print("  planting close-up  : %s" % ("OPEN" if view else "not open"))
-    score = seed_name_score(img, geo)
-    print("  'Dragon Fruit' text: score %.2f -> %s" % (
-        score, "FOUND" if score >= SEED_NAME_THRESHOLD else "not found"))
-    for r, col in ((POT_FRONT, (0, 165, 255)), (POT_LEFT_RIM, (0, 165, 255)), (POT_BOX, (255, 0, 255))):
+    view = current_view(img, geo)
+    print("  window size : %dx%d (scale %.2f)" % (geo.w, geo.h, geo.s))
+    print("  screen      : %s" % {"plant": "PLANTING close-up", "harvest": "HARVEST close-up",
+                                  None: "normal game view"}[view])
+    if view is None:
+        state, sc = read_prompt(img, geo)
+        print("  prompt text : harvest %.2f  plant %.2f  dragon fruit %.2f  -> %s" % (
+            sc["harvest"], sc["plant"], sc["dragon_fruit"],
+            {"harvest": "HARVEST (press H)", "plant_dragon": "PLANT DRAGON FRUIT (press H)",
+             "plant_other": "plant another seed (press Y)", "none": "nothing to do (growing?)"}[state]))
+    for r in (PLANT_FRONT, PLANT_LEFT_RIM, HARVEST_FRONT, HARVEST_BOTTOM):
         x0, y0, x1, y1 = geo.rect(r)
-        cv2.rectangle(dbg, (x0, y0), (x1, y1), col, 2)
-    for x0, y0, x1, y1 in _seed_exclusions(geo)[:3]:
-        cv2.rectangle(dbg, (x0, y0), (x1 - 1, y1 - 1), (128, 128, 128), 1)
-    if view:
+        cv2.rectangle(dbg, (x0, y0), (x1, y1), (0, 165, 255), 1)
+
+    def shade(mask):
+        dbg[mask > 0] = (dbg[mask > 0] * 0.4 + np.array([255, 255, 0]) * 0.6).astype(np.uint8)
+
+    def colour_at(p):
+        b, g, r = img[p[1], p[0]]
+        h, s, v = cv2.cvtColor(np.uint8([[[b, g, r]]]), cv2.COLOR_BGR2HSV)[0, 0]
+        return "RGB(%d,%d,%d) HSV(%d,%d,%d)" % (r, g, b, h, s, v)
+
+    if view == "plant":
+        shade(seed_mask(img, geo))
         seed = find_seed(img, geo)
         if seed:
-            b, g, r = img[seed[1], seed[0]]
-            h, s, v = cv2.cvtColor(np.uint8([[[b, g, r]]]), cv2.COLOR_BGR2HSV)[0, 0]
-            print("  seed cube          : at %s, colour RGB(%d,%d,%d) HSV(%d,%d,%d)" % (
-                seed, r, g, b, h, s, v))
+            print("  seed cube   : at %s, colour %s" % (seed, colour_at(seed)))
             cv2.circle(dbg, seed, 14, (255, 255, 0), 3)
             cv2.arrowedLine(dbg, seed, geo.pt(*POT_DROP_POINT), (255, 255, 0), 2)
+        elif drop_zone_visible(img, geo):
+            print("  seed cube   : NOT FOUND - check SEED_HUE_RANGES")
         else:
-            print("  seed cube          : not found (normal if it is already in the pot)")
+            print("  seed cube   : already in the pot (mound step)")
         for p in mound_points(geo):
             cv2.circle(dbg, p, 5, (0, 255, 255), -1)
-        mask = seed_mask(img, geo)
-        dbg[mask > 0] = (dbg[mask > 0] * 0.4 + np.array([255, 255, 0]) * 0.6).astype(np.uint8)
+    elif view == "harvest":
+        shade(fruit_mask(img, geo))
+        fruits = find_fruits(img, geo)
+        print("  fruits      : %d found %s" % (len(fruits), fruits))
+        for p in fruits:
+            cv2.circle(dbg, p, 14, (255, 255, 0), 3)
     cv2.imwrite(out_path, dbg)
-    print("  debug picture saved: %s" % out_path)
+    print("  debug image : %s" % out_path)
 
 
 def cmd_test_image(path):
@@ -687,19 +767,11 @@ def cmd_test_image(path):
     analyse(img, geo, os.path.splitext(path)[0] + "_debug.png")
 
 
-def countdown(sec=3):
-    for i in range(sec, 0, -1):
-        print("  switch to Roblox... %d" % i, flush=True)
-        time.sleep(1)
-
-
 def main():
     ap = argparse.ArgumentParser(description="Dragon Fruit auto-farm macro")
+    ap.add_argument("--once", action="store_true", help="do one plant or one harvest, then exit")
     ap.add_argument("--test", action="store_true", help="screenshot Roblox after 3 s and save a debug picture")
     ap.add_argument("--test-image", metavar="FILE", help="analyse a saved screenshot")
-    ap.add_argument("--plant-once", action="store_true", help="plant one Dragon Fruit and exit")
-    ap.add_argument("--harvest", action="store_true", help="run HARVEST_STEPS once and exit")
-    ap.add_argument("--where", action="store_true", help="print the mouse position for 'click' steps")
     args = ap.parse_args()
 
     if args.test_image:
@@ -710,40 +782,19 @@ def main():
 
     scr = Screen()
     if args.test:
-        countdown()
+        for i in (3, 2, 1):
+            print("  switch to Roblox... %d" % i, flush=True)
+            time.sleep(1)
         scr.refresh()
+        img = scr.grab()
         out = os.path.join(HERE, "debug_%s.png" % time.strftime("%H%M%S"))
-        cv2.imwrite(out.replace(".png", "_raw.png"), scr.grab())
-        analyse(scr.grab(), scr.geo, out)
-        return
-    if args.where:
-        print("Move the mouse over Roblox. Ctrl+C to stop.")
-        try:
-            while True:
-                geo = scr.refresh()
-                x, y = mouse_pos()
-                rx, ry = geo.to_ref(x - geo.left, y - geo.top)
-                print("\r  (\"click\", %d, %d)      " % (rx, ry), end="", flush=True)
-                time.sleep(0.2)
-        except KeyboardInterrupt:
-            print()
-        return
-
-    if args.harvest:
-        countdown()
-        ctl = Control(scr, running=True)
-        try:
-            harvest(ctl, scr)
-        except Stop:
-            pass
+        cv2.imwrite(out.replace(".png", "_raw.png"), img)
+        analyse(img, scr.geo, out)
         return
 
     ctl = Control(scr, running=False)
     try:
-        if args.plant_once:
-            countdown()
-            ctl.running = True
-        run(ctl, scr, once=args.plant_once)
+        run(ctl, scr, once=args.once)
     except Stop:
         log("Stopped (F8).")
     except KeyboardInterrupt:
