@@ -2481,7 +2481,7 @@ const EXPR_FR=[
   (A,B,C)=>{const at=M.T(A),x=M.mul(at,B),ct=M.T(C);return [...transFrames(A,iA,iA+sT),...mulFrames(at,B,{a:iA+sT,b:iB,c:iA+sT+iB}).frames,...transFrames(C,iC,iC+sT),...sumFrames(x,ct,-1,iA+sT+iB,iC+sT,iA+sT+iB+' − '+iC+sT)]},
 ];
 const useLap=A=>OPT.det==='laplace'||(OPT.det==='mix'&&laplaceLine(A).z>=A.length-1);
-const detText=(A,lab)=>A.length===4||(A.length===3&&zeroWay(A))?detZeroHtml(A,lab):A.length===3&&useLap(A)?laplaceHtml(A,lab):(A.length===3&&OPT.det==='mix'?$t('<p class="mute">Żaden wiersz ani kolumna nie ma dwóch zer, więc liczymy Sarrusem.</p>','<p class="mute">No row or column has two zeros, so we use Sarrus’ rule.</p>'):'')+detLines(A);
+const detText=(A,lab)=>A.length===4?cornerHtml(A,lab):A.length===3&&useLap(A)?laplaceHtml(A,lab):A.length===3&&OPT.det==='mix'&&cornerOK3(A)?cornerHtml(A,lab):(A.length===3&&OPT.det==='mix'?$t('<p class="mute">Nie ma ani dwóch zer w jednej linii, ani wygodnej jedynki, więc liczymy Sarrusem.</p>','<p class="mute">There are neither two zeros in a line nor a handy 1, so we use Sarrus’ rule.</p>'):'')+detLines(A);
 function laplaceLine(A){
   const n=A.length;let best=null;
   for(let i=0;i<n;i++){const z=A[i].filter(x=>x.z).length;if(!best||z>best.z)best={row:true,k:i,z}}
@@ -2553,114 +2553,103 @@ function laplaceFrames(A,lab='det <i>A</i>',sec=$t("Rozwinięcie Laplace'a","Lap
   fr.push({sec,t:`${lab} = ${v.html()}`,x:$t('Dodajemy wszystkie składniki.','Add up all the terms.'),B:[bd(A,{det:true,lab})],C:[{h:`${lab} = ${t.map(o=>fmt(o.v)).join(' + ')||'0'} = <b>${v.html()}</b>`,full:true}],U:[{t:.5,line:0}]});
   return fr;
 }
-// odejmowanie wierszy nie zmienia det: zerujemy kolumnę wielokrotnościami wiersza p albo cały wiersz prawie takim samym wierszem
-function zeroRows(A){
-  const n=A.length,cands=[];
-  const mk=(ops,r,c,col)=>{
-    const B=A.map((row,i)=>{const o=ops.find(q=>q.i===i);return o?row.map((x,j)=>x.sub(o.k.mul(A[o.p][j]))):row.slice()});
-    const Mi=minorOf(B,r,c),fl=Mi.flat(),mx=Math.max(...fl.map(x=>Math.abs(x.n)));
-    cands.push({ops,r,c,col,B,sc:ops.length*2+ops.reduce((t,o)=>t+Math.abs(o.k.n)-1,0)+Math.max(0,mx-6)*.8-fl.filter(x=>x.z).length*.7+(Math.abs(B[r][c].n)-1)*.5});
-  };
-  for(let p=0;p<n;p++)for(let c=0;c<n;c++){
-    const a=A[p][c];if(a.z)continue;
-    const ops=[];let ok=true;
-    for(let i=0;i<n&&ok;i++){if(i===p||A[i][c].z)continue;const k=A[i][c].div(a);if(k.d!==1)ok=false;else ops.push({i,k,p})}
-    if(ok)mk(ops,p,c,true);
-  }
-  const lone=row=>{const nz=row.map((x,j)=>x.z?-1:j).filter(j=>j>=0);return nz.length===1?nz[0]:-1};
-  for(let i=0;i<n;i++){
-    const c0=lone(A[i]);if(c0>=0){mk([],i,c0,false);continue}
-    for(let p=0;p<n;p++){
-      if(p===i)continue;
-      for(let c=0;c<n;c++){
-        if(A[p][c].z)continue;const k=A[i][c].div(A[p][c]);if(k.d!==1||k.z)continue;
-        const c1=lone(A[i].map((x,j)=>x.sub(k.mul(A[p][j]))));if(c1>=0)mk([{i,k,p}],i,c1,false);
-      }
-    }
-  }
-  return cands.sort((x,y)=>(x.ops.length?1:0)-(y.ops.length?1:0)||x.sc-y.sc)[0]||null;
-}
-// to samo na kolumnach: plan dla macierzy transponowanej
-function zeroDirect(A){
-  const fin=(P,T)=>{if(!P)return null;const B=T?M.T(P.B):P.B,r=T?P.c:P.r,c=T?P.r:P.c;return {...P,T,B,r,c,col:T?!P.col:P.col,a:B[r][c],Mi:minorOf(B,r,c),sc:P.sc+(T?.3:0)}};
-  return [fin(zeroRows(A),false),fin(zeroRows(M.T(A)),true)].filter(Boolean).sort((x,y)=>(x.ops.length?1:0)-(y.ops.length?1:0)||x.sc-y.sc)[0]||null;
-}
-// gdy nic się nie dzieli: jedno odejmowanie (zwykle robi jedynkę), potem zerowanie
-function zeroPlan(A,pre){
-  let best=zeroDirect(A);
-  if(!pre||best)return best;
+// jedynka w lewym górnym rogu, zera pod nią: det = znak · róg · wyznacznik o 1 mniejszy
+function cornerPlan(A){
   const n=A.length;
-  for(const T of [false,true])for(let i=0;i<n;i++)for(let p=0;p<n;p++)for(const k of [1,-1,2,-2]){
-    if(i===p)continue;
-    const X=T?M.T(A):A,X1=X.map((row,q)=>q===i?row.map((x,j)=>x.sub(F(k).mul(X[p][j]))):row.slice()),A1=T?M.T(X1):X1,P=zeroDirect(A1);
-    if(P&&(!best||P.sc+3<best.sc))best={...P,sc:P.sc+3,pre:{i,k:F(k),p,T},A1};
-  }
+  for(let i=0;i<n;i++){const nz=A[i].map((x,j)=>x.z?-1:j).filter(j=>j>=0);if(nz.length===1)return {lone:true,r:i,c:nz[0],col:false}}
+  for(let j=0;j<n;j++){const nz=A.map((r,i)=>r[j].z?-1:i).filter(i=>i>=0);if(nz.length===1)return {lone:true,r:nz[0],c:j,col:true}}
+  let best=null;
+  const tryAll=(X,pre)=>{
+    for(let r=0;r<n;r++)for(let c=0;c<n;c++){
+      const p=X[r][c];if(p.z||!X.every(row=>row[c].div(p).d===1))continue;
+      let Y=X.map(row=>row.slice()),s=1;const swaps=[];
+      if(r){[Y[0],Y[r]]=[Y[r],Y[0]];s=-s;swaps.push({row:true,j:r})}
+      if(c){Y=Y.map(row=>{const z=row.slice();[z[0],z[c]]=[z[c],z[0]];return z});s=-s;swaps.push({row:false,j:c})}
+      const ops=[];for(let i=1;i<n;i++)if(!Y[i][0].z)ops.push({i,k:Y[i][0].div(p),p:0});
+      const B=Y.map((row,i)=>{const o=ops.find(q=>q.i===i);return o?row.map((x,j)=>x.sub(o.k.mul(Y[0][j]))):row.slice()});
+      const Mi=B.slice(1).map(row=>row.slice(1));
+      const sc=(Math.abs(p.n)===1?0:4)+swaps.length*1.2+ops.length*.5+ops.reduce((t,o)=>t+Math.abs(o.k.n)-1,0)*.3+Math.max(0,big(Mi)-9)*.4+(pre?3:0);
+      if(!best||sc<best.sc)best={pre,X,Y,swaps,s,p,ops,B,Mi,sc};
+    }
+  };
+  tryAll(A,null);
+  if(!best||Math.abs(best.p.n)!==1)
+    for(let i=0;i<n;i++)for(let q=0;q<n;q++)for(const k of [1,-1,2,-2,3,-3]){
+      if(i===q)continue;
+      const X=A.map((row,t)=>t===i?row.map((x,j)=>x.sub(F(k).mul(A[q][j]))):row.slice());
+      if(X[i].some(x=>x.d===1&&Math.abs(x.n)===1))tryAll(X,{i,k:F(k),p:q});
+    }
   return best;
 }
 const big=X=>Math.max(...X.flat().map(x=>Math.abs(x.n)));
-// zerowanie, gdy daje mniej liczenia: 4×4 jeden minor 3×3 zamiast kilku, 3×3 w trybie Mix jeden 2×2 zamiast Sarrusa
-function zeroWay(A){
-  const n=A.length;
-  if(n===3){
-    if(OPT.det!=='mix'||laplaceLine(A).z>=2)return null;
-    const P=zeroPlan(A,false);
-    return P&&P.ops.length<=2&&P.ops.every(o=>Math.abs(o.k.n)<=2)&&big(P.Mi)<=12?P:null;
+const cornerOK3=A=>{const P=cornerPlan(A);return !!P&&!P.lone&&!P.pre&&Math.abs(P.p.n)===1&&big(P.Mi)<=40};
+const prim=l=>l.endsWith('′')?l.slice(0,-1)+'″':l+'′';
+const coefH=f=>f.one?'':f.eq(F(-1))?'−':`${fmt(f)} · `;
+const opH=o=>`${rw(o.i)} ${o.k.n>0?'−':'+'} ${o.k.abs().one?'':o.k.abs().html()}${rw(o.p)}`;
+const swapH=w=>w.row?`${rw(0)} ↔ ${rw(w.j)}`:`${$t('k','C')}<sub>1</sub> ↔ ${$t('k','C')}<sub>${w.j+1}</sub>`;
+// reszta pierwszego wiersza kolumnami: pod rogiem są zera, więc mniejszy wyznacznik się nie zmienia
+const rowZero=P=>P.B[0].slice(1).every(x=>x.div(P.p).d===1)?P.B.map((row,i)=>i?row.slice():row.map((x,j)=>j?F(0):x)):null;
+const cornerTxt={
+  goal:P=>Math.abs(P.p.n)===1?$t('Sprowadzamy wyznacznik do postaci z jedynką w lewym górnym rogu i zerami pod nią. Wtedy wyznacznik to ta jedynka razy wyznacznik o rozmiar mniejszy.','We bring the determinant to a form with a 1 in the top left corner and zeros below it. Then the determinant is that 1 times a determinant one size smaller.'):$t(`Nie da się zrobić jedynki, więc w rogu stawiamy ${P.p.html()}: przez tę liczbę dzielą się wszystkie liczby w jej kolumnie, więc zerowanie idzie bez ułamków.`,`No 1 can be made, so ${P.p.html()} goes in the corner: it divides every number in its column, so the zeros come without fractions.`),
+  pre:P=>$t(`Nigdzie nie ma jedynki, więc najpierw ją robimy: ${opH(P.pre)}. Odejmowanie wierszy nie zmienia wyznacznika.`,`There is no 1 anywhere, so we make one first: ${opH(P.pre)}. Subtracting rows does not change the determinant.`),
+  swap:P=>$t(`Przestawiamy ${P.p.html()} do lewego górnego rogu: ${P.swaps.map(swapH).join(', ')}. Każda zamiana dwóch wierszy albo dwóch kolumn zmienia znak wyznacznika${P.swaps.length===2?', więc dwie zamiany dają znak bez zmian':''}.`,`We move ${P.p.html()} to the top left corner: ${P.swaps.map(swapH).join(', ')}. Each swap of two rows or two columns changes the sign of the determinant${P.swaps.length===2?', so two swaps leave it unchanged':''}.`),
+  ops:P=>$t(`Pod rogiem robimy zera: od każdego wiersza odejmujemy pierwszy wiersz razy liczbę, która stoi w tym wierszu w pierwszej kolumnie${Math.abs(P.p.n)===1?'':` (podzieloną przez ${P.p.html()})`}. Wyznacznik się nie zmienia.`,`We make zeros below the corner: from each row subtract the first row times the number that row has in the first column${Math.abs(P.p.n)===1?'':` (divided by ${P.p.html()})`}. The determinant does not change.`),
+  row:()=>$t('Tak samo kolumnami zerujemy resztę pierwszego wiersza. Pod rogiem są już zera, więc reszta macierzy się nie zmienia.','In the same way, columns clear the rest of the first row. There are already zeros below the corner, so the rest of the matrix does not change.'),
+  cut:(P,nl)=>$t(`W pierwszej kolumnie został tylko róg, więc wyznacznik to ${P.p.html()} razy wyznacznik bez pierwszego wiersza i pierwszej kolumny (${nl}).`,`Only the corner is left in the first column, so the determinant is ${P.p.html()} times the determinant without the first row and column (${nl}).`),
+  lone:P=>$t(`W ${P.col?`kolumnie ${P.c+1}`:`wierszu ${P.r+1}`} jest tylko jeden niezerowy element, więc od razu rozwijamy względem ${P.col?'niej':'niego'}: znak · element · wyznacznik bez jego wiersza i kolumny.`,`${P.col?`Column ${P.c+1}`:`Row ${P.r+1}`} has a single nonzero entry, so we expand along it right away: sign · entry · the determinant without its row and column.`),
+};
+const subText=(X,l)=>X.length===2?detLines(X):detText(X,l);
+function cornerHtml(A,lab){
+  const P=cornerPlan(A),n=A.length,v=detF(A);
+  if(!P)return n===3?detLines(A):laplaceHtml(A,lab);
+  const nl=prim(lab);
+  if(P.lone){
+    const {r,c}=P,Mi=minorOf(A,r,c),a=A[r][c],sg=`(−1)<sup>${r+1}+${c+1}</sup>`;
+    return `<p>${cornerTxt.lone(P)}</p><div class="line">${lab} = ${nw(`${sg} · ${fmt(a)} · ${nl}`)}</div><div class="line">${nl} = ${matH(Mi,{det:true})}</div>${subText(Mi,nl)}<div class="line res">${lab} = ${nw(`${sg} · ${fmt(a)} · ${fmt(detF(Mi))}`)} = ${v.html()}</div>`;
   }
-  if(n!==4)return null;
-  const P=zeroPlan(A,true),t=laplaceTerms(A).t.length,cost=P?P.ops.length+(P.pre?1:0):0;
-  return P&&(!cost||1+.4*cost<t)&&big(P.Mi)<=(t>=3?45:20)?P:null;
+  const {s,p,ops,B,Mi}=P,f=F(s).mul(p),neg=s<0?'−':'',R=rowZero(P)||B;
+  let h=`<p>${cornerTxt.goal(P)}</p>`;
+  if(P.pre)h+=`<p>${cornerTxt.pre(P)}</p><div class="line">${lab} = ${matH(P.X,{det:true})}</div>`;
+  if(P.swaps.length)h+=`<p>${cornerTxt.swap(P)}</p><div class="line">${lab} = ${neg}${matH(P.Y,{det:true})}</div>`;
+  if(ops.length)h+=`<p>${cornerTxt.ops(P)}</p><div class="line">${ops.map(o=>nw(opH(o))).join(', &nbsp;')}</div>`;
+  h+=`<div class="line">${lab} = ${neg}${matH(R,{det:true})} = ${nw(`${coefH(f)}${nl}`)}</div>`;
+  h+=`<p>${cornerTxt.cut(P,nl)}</p><div class="line">${nl} = ${matH(Mi,{det:true})}</div>${subText(Mi,nl)}`;
+  return h+`<div class="line res">${lab} = ${nw(`${coefH(f)}${fmt(detF(Mi))}`)} = ${v.html()}</div>`;
 }
-const lnH=(i,T)=>T?`${$t('k','C')}<sub>${i+1}</sub>`:rw(i);
-const opH=(o,T)=>`${lnH(o.i,T)} ${o.k.n>0?'−':'+'} ${o.k.abs().one?'':o.k.abs().html()}${lnH(o.p,T)}`;
-function zeroWhy(P){
-  const {r,c,col,ops,T}=P,nc=$t(' Wyznacznik się przy tym nie zmienia.',' This does not change the determinant.');
-  if(!ops.length)return col?$t(`W kolumnie ${c+1} jest tylko jeden niezerowy element, więc od razu rozwijamy względem niej.`,`Column ${c+1} has a single nonzero entry, so we expand along it right away.`):$t(`W wierszu ${r+1} jest tylko jeden niezerowy element, więc od razu rozwijamy względem niego.`,`Row ${r+1} has a single nonzero entry, so we expand along it right away.`);
-  const o=ops[0];
-  if(!T&&col)return $t(`Robimy zera w kolumnie ${c+1}: od wierszy odejmujemy wielokrotności wiersza ${r+1}.`,`We make zeros in column ${c+1} by subtracting multiples of row ${r+1}.`)+nc;
-  if(T&&!col)return $t(`Robimy zera w wierszu ${r+1}: od kolumn odejmujemy wielokrotności kolumny ${c+1}.`,`We make zeros in row ${r+1} by subtracting multiples of column ${c+1}.`)+nc;
-  if(!T)return $t(`Wiersze ${o.i+1} i ${o.p+1} są prawie takie same: po odjęciu w wierszu ${o.i+1} zostaje jeden niezerowy element.`,`Rows ${o.i+1} and ${o.p+1} are almost the same: after subtracting, row ${o.i+1} has a single nonzero entry.`)+nc;
-  return $t(`Kolumny ${o.i+1} i ${o.p+1} są prawie takie same: po odjęciu w kolumnie ${o.i+1} zostaje jeden niezerowy element.`,`Columns ${o.i+1} and ${o.p+1} are almost the same: after subtracting, column ${o.i+1} has a single nonzero entry.`)+nc;
-}
-const preWhy=P=>$t(`Żadna liczba nie dzieli pozostałych w swojej linii, więc najpierw jedno odejmowanie, po którym zerowanie idzie bez ułamków: ${opH(P.pre,P.pre.T)}.`,`No entry divides the others in its line, so first one subtraction that lets us clear a line without fractions: ${opH(P.pre,P.pre.T)}.`)+$t(' Wyznacznik się nie zmienia.',' The determinant does not change.');
-const zeroLine=P=>P.col?$t(`kolumny ${P.c+1}`,`column ${P.c+1}`):$t(`wiersza ${P.r+1}`,`row ${P.r+1}`);
-function detZeroHtml(A,lab,N='M'){
-  const P=zeroWay(A);if(!P)return A.length===3?detLines(A):laplaceHtml(A,lab);
-  const {r,c,a,ops,B,Mi,T}=P,n=A.length,ml=`<i>${N}</i><sub>${r+1}${c+1}</sub>`,d=detF(Mi),v=detF(A),sg=`(−1)<sup>${r+1}+${c+1}</sup>`;
-  let h='';
-  if(P.pre)h+=`<p>${preWhy(P)}</p><div class="line">${lab} = ${matH(P.A1,{det:true})}</div>`;
-  h+=`<p>${zeroWhy(P)}</p>`;
-  if(ops.length)h+=`<div class="line">${ops.map(o=>nw(opH(o,T))).join(', &nbsp;')}</div><div class="line">${lab} = ${matH(B,{det:true,hl:P.col?c:undefined})}</div>`;
-  h+=$t(`<p>Rozwijamy względem ${zeroLine(P)}: zostaje jeden składnik i jeden wyznacznik ${n-1}×${n-1}.</p>`,`<p>We expand along ${zeroLine(P)}: one term and one ${n-1}×${n-1} determinant remain.</p>`);
-  h+=`<div class="line">${lab} = ${nw(`${sg} · ${fmt(a)} · det ${ml}`)}</div><div class="line">det ${ml} = ${matH(Mi,{det:true})}</div>${n===4?(zeroWay(Mi)?detZeroHtml(Mi,'det '+ml,'N'):detText(Mi,'det '+ml)):detLines(Mi)}`;
-  return h+`<div class="line res">${lab} = ${nw(`${sg} · ${fmt(a)} · ${fmt(d)}`)} = ${v.html()}</div>`;
-}
-function detZeroFrames(A,lab,sec,pre=''){
-  const P=zeroWay(A);if(!P)return A.length===3?detFrames(A,lab,sec,true):laplaceFrames(A,lab,sec,pre);
-  const {r,c,a,ops,B,Mi,T,col}=P,ml=`<i>${pre?'N':'M'}</i><sub>${r+1}${c+1}</sub>`,d=detF(Mi),v=detF(A),sg=`(−1)<sup>${r+1}+${c+1}</sup>`,fr=[];
-  const ln=(t,i,cls)=>t?{cols:{[i]:cls}}:{rows:{[i]:cls}};
-  if(P.pre){
-    const q=P.pre;
-    fr.push({sec,t:pre+$t(`${lab}: najpierw jedno odejmowanie`,`${lab}: one subtraction first`),x:preWhy(P),
-      B:[bd(A,{det:true,lab,hl:ln(q.T,q.p,'src')}),bd(P.A1,{det:true,lab,hl:ln(q.T,q.i,'dst')})],J:['='],C:[nw(opH(q,q.T))],U:[{t:.6,line:0}]});
+function cornerFrames(A,lab,sec){
+  const P=cornerPlan(A),n=A.length,v=detF(A),fr=[];
+  if(!P)return laplaceFrames(A,lab,sec);
+  const nl=prim(lab),sub=X=>X.length===2?detFrames(X,nl,sec):detFrames(X,nl,sec,true);
+  if(P.lone){
+    const {r,c}=P,Mi=minorOf(A,r,c),a=A[r][c],sg=`(−1)<sup>${r+1}+${c+1}</sup>`;
+    fr.push({sec,t:$t(`${lab}: rozwijamy względem ${P.col?`kolumny ${c+1}`:`wiersza ${r+1}`}`,`${lab}: expanding along ${P.col?`column ${c+1}`:`row ${r+1}`}`),x:cornerTxt.lone(P),
+      B:[bd(A,{det:true,lab,hl:{rows:{[r]:'dim'},cols:{[c]:'dim'},cells:{[r+','+c]:'piv'}}}),bd(Mi,{det:true,lab:nl})],J:['→'],C:[{h:`${lab} = ${sg} · ${fmt(a)} · ${nl}`,full:true}],U:[{t:.6,line:0}]});
+    fr.push(...sub(Mi));
+    fr.push({sec,t:`${lab} = ${v.html()}`,x:$t('Wstawiamy mniejszy wyznacznik.','Put in the smaller determinant.'),C:[{h:`${lab} = ${sg} · ${fmt(a)} · ${fmt(detF(Mi))} = <b>${v.html()}</b>`,full:true}],U:[{t:.5,line:0}]});
+    return fr;
   }
-  const A0=P.pre?P.A1:A;
-  if(ops.length){
-    const C=ops.map(o=>nw(opH(o,T))),piv=(!T&&col)||(T&&!col);
-    fr.push({sec,t:pre+(col?$t(`${lab}: zera w kolumnie ${c+1}`,`${lab}: zeros in column ${c+1}`):$t(`${lab}: zera w wierszu ${r+1}`,`${lab}: zeros in row ${r+1}`)),x:zeroWhy(P),
-      B:[bd(A0,{det:true,lab,hl:{...ln(T,ops[0].p,'src'),cells:piv?{[r+','+c]:'piv'}:{}}}),bd(B,{det:true,lab,hl:col?{cols:{[c]:'dst'}}:{rows:{[r]:'dst'}}})],J:['='],C,U:C.map((_,q)=>({t:.6+q*.8,line:q}))});
+  const {s,p,ops,B,Mi,X,Y}=P,f=F(s).mul(p),neg=s<0?'−':'',R=rowZero(P),goal=cornerTxt.goal(P)+' ';
+  let first=true;const g=()=>{const t=first?goal:'';first=false;return t};
+  if(P.pre){const q=P.pre;fr.push({sec,t:$t(`${lab}: najpierw robimy jedynkę`,`${lab}: making a 1 first`),x:g()+cornerTxt.pre(P),B:[bd(A,{det:true,lab,hl:{rows:{[q.p]:'src'}}}),bd(X,{det:true,hl:{rows:{[q.i]:'dst'}}})],J:['='],C:[nw(opH(q))],U:[{t:.6,line:0}]})}
+  if(P.swaps.length){
+    const rs=P.swaps.find(w=>w.row),cs=P.swaps.find(w=>!w.row);
+    fr.push({sec,t:$t(`${lab}: ${p.html()} do rogu`,`${lab}: ${p.html()} to the corner`),x:g()+cornerTxt.swap(P),
+      B:[bd(X,{det:true,lab:P.pre?'':lab,hl:{rows:rs?{0:'src',[rs.j]:'src'}:{},cols:cs?{0:'src',[cs.j]:'src'}:{},cells:{}}}),bd(Y,{det:true,hl:{cells:{'0,0':'piv'}}})],J:[s<0?'= −':'='],C:P.swaps.map(swapH),U:P.swaps.map((_,q)=>({t:.6+q*.8,line:q}))});
   }
-  fr.push({sec,t:pre+$t(`${lab}: rozwijamy względem ${zeroLine(P)}`,`${lab}: expanding along ${zeroLine(P)}`),
-    x:$t(`Został tylko element ${a.html()} (wiersz ${r+1}, kolumna ${c+1}). Pozostałe składniki są zerami, więc zostaje jeden: znak · element · wyznacznik minora ${ml}.`,`Only the entry ${a.html()} (row ${r+1}, column ${c+1}) is left. The other terms are zero, so one remains: sign · entry · determinant of the minor ${ml}.`),
-    B:[bd(B,{det:true,lab,hl:{rows:{[r]:'dim'},cols:{[c]:'dim'},cells:{[r+','+c]:'piv'}}}),bd(Mi,{det:true,lab:ml})],J:['→'],C:[{h:`${lab} = ${sg} · ${fmt(a)} · det ${ml}`,full:true}],U:[{t:.6,line:0}]});
-  fr.push(...(Mi.length===3?(useLap(Mi)?laplaceFrames(Mi,'det '+ml,sec,ml+' · '):detZeroFrames(Mi,'det '+ml,sec,ml+' · ')):detFrames(Mi,'det '+ml,sec,true)));
-  fr.push({sec,t:pre+`${lab} = ${v.html()}`,x:$t('Wstawiamy wyznacznik minora.','Put in the determinant of the minor.'),C:[{h:`${lab} = ${sg} · ${fmt(a)} · ${fmt(d)} = <b>${v.html()}</b>`,full:true}],U:[{t:.5,line:0}]});
+  if(ops.length){const C=ops.map(o=>nw(opH(o)));fr.push({sec,t:$t(`${lab}: zera pod rogiem`,`${lab}: zeros below the corner`),x:g()+cornerTxt.ops(P),
+    B:[bd(Y,{det:true,hl:{rows:{0:'src'},cells:{'0,0':'piv'}}}),bd(B,{det:true,hl:{cols:{0:'dst'}}})],J:['='],C,U:C.map((_,q)=>({t:.6+q*.8,line:q}))})}
+  if(R&&B[0].slice(1).some(x=>!x.z))fr.push({sec,t:$t(`${lab}: zera w pierwszym wierszu`,`${lab}: zeros in the first row`),x:g()+cornerTxt.row(),B:[bd(B,{det:true}),bd(R,{det:true,hl:{rows:{0:'dst'}}})],J:['=']});
+  fr.push({sec,t:$t(`${lab}: zostaje wyznacznik ${n-1}×${n-1}`,`${lab}: a ${n-1}×${n-1} determinant remains`),x:g()+cornerTxt.cut(P,nl),
+    B:[bd(R||B,{det:true,hl:{rows:{0:'dim'},cols:{0:'dim'},cells:{'0,0':'piv'}}}),bd(Mi,{det:true,lab:nl})],J:['→'],C:[{h:`${lab} = ${coefH(f)}${nl}`,full:true}],U:[{t:.6,line:0}]});
+  fr.push(...sub(Mi));
+  fr.push({sec,t:`${lab} = ${v.html()}`,x:$t('Wstawiamy mniejszy wyznacznik.','Put in the smaller determinant.'),C:[{h:`${lab} = ${coefH(f)}${fmt(detF(Mi))} = <b>${v.html()}</b>`,full:true}],U:[{t:.5,line:0}]});
   return fr;
 }
 function detFrames(A,lab,sec,detailed){
   const n=A.length,v=detF(A);
-  if(n===4)return detZeroFrames(A,lab,sec);
+  if(n===4)return cornerFrames(A,lab,sec);
   if(n===3&&useLap(A))return laplaceFrames(A,lab,sec);
-  if(n===3&&zeroWay(A))return detZeroFrames(A,lab,sec);
+  if(n===3&&OPT.det==='mix'&&cornerOK3(A))return cornerFrames(A,lab,sec);
   if(n===1)return [{sec,t:`${lab} = ${v.html()}`,x:$t('Wyznacznik macierzy 1×1 to jej jedyny element.','The determinant of a 1×1 matrix is its only entry.'),B:[bd(A,{det:true,lab})]}];
   if(n===2){
     const p=A[0][0].mul(A[1][1]),q=A[0][1].mul(A[1][0]);
@@ -2674,7 +2663,7 @@ function detFrames(A,lab,sec,detailed){
   const fin={h:`${lab} = ${P.map(d=>fmt(val(d))).join(' + ')} − ${N.map(d=>fmt(val(d))).join(' − ')} = <b>${v.html()}</b>`,full:true};
   const base=hl=>bd(E,{det:true,lab,dimCols:[3,4],hl});
   if(detailed){
-    const fr=[{sec,t:$t(`${lab} metodą Sarrusa`,`Computing ${lab} by Sarrus’ rule`),x:(OPT.det==='mix'?$t('Żaden wiersz ani kolumna nie ma dwóch zer, więc liczymy Sarrusem. ','No row or column has two zeros, so we use Sarrus’ rule. '):'')+$t('Obok dopisujemy dwie pierwsze kolumny (wyszarzone). Potem mnożymy trzy liczby na każdej przekątnej: trzy przekątne w prawo w dół bierzemy z plusem, trzy w lewo w dół z minusem.','Copy the first two columns next to the matrix (greyed out). Then multiply the three numbers on each diagonal: the three diagonals going down to the right get a plus, the three going down to the left a minus.'),B:[base()]}];
+    const fr=[{sec,t:$t(`${lab} metodą Sarrusa`,`Computing ${lab} by Sarrus’ rule`),x:(OPT.det==='mix'?$t('Nie ma ani dwóch zer w jednej linii, ani wygodnej jedynki, więc liczymy Sarrusem. ','There are neither two zeros in a line nor a handy 1, so we use Sarrus’ rule. '):'')+$t('Obok dopisujemy dwie pierwsze kolumny (wyszarzone). Potem mnożymy trzy liczby na każdej przekątnej: trzy przekątne w prawo w dół bierzemy z plusem, trzy w lewo w dół z minusem.','Copy the first two columns next to the matrix (greyed out). Then multiply the three numbers on each diagonal: the three diagonals going down to the right get a plus, the three going down to the left a minus.'),B:[base()]}];
     dg.forEach(([c,d],k)=>fr.push({sec,t:$t(`${c==='pos'?'Przekątna z plusem':'Przekątna z minusem'} ${k%3+1} z 3`,`${c==='pos'?'Plus diagonal':'Minus diagonal'} ${k%3+1} of 3`),x:c==='pos'?$t('Mnożymy trzy liczby na przekątnej w prawo w dół; ten iloczyn <b>dodajemy</b>.','Multiply the three numbers on the diagonal going down to the right; this product is <b>added</b>.'):$t('Mnożymy trzy liczby na przekątnej w lewo w dół; ten iloczyn <b>odejmujemy</b>.','Multiply the three numbers on the diagonal going down to the left; this product is <b>subtracted</b>.'),
       B:[base({cells:Object.fromEntries(d.map(([i,j])=>[i+','+j,c]))})],C:lines.slice(0,k+1),U:[{t:.5,line:k}]}));
     fr.push({sec,t:`${lab} = ${v.html()}`,x:$t('Dodajemy iloczyny z plusem i odejmujemy iloczyny z minusem.','Add the plus products and subtract the minus products.'),B:[base()],C:[...lines,fin],U:[{t:.6,line:6}]});
@@ -3430,7 +3419,7 @@ const ST_TITLE_FR={add:['Dodawanie ułamków','Adding fractions'],mul:['Mnożeni
 function stDet(A,lab,sec,detailed=true){
   const n=A.length;
   if(n<=3)return detFrames(A,lab,sec,detailed&&n===3);
-  if(n===4)return detZeroFrames(A,lab,sec);
+  if(n===4)return cornerFrames(A,lab,sec);
   // Laplace wzdłuż linii z największą liczbą zer
   let best={z:-1};
   for(let i=0;i<n;i++){const z=A[i].filter(x=>x.z).length;if(z>best.z)best={z,row:true,k:i}}
@@ -4316,15 +4305,15 @@ function sysTopic(sz,mode,method){return ()=>{
 function det4zTopic(){
   const A=genCra4().A,v=detF(A);
   return {q:$t('Oblicz wyznacznik macierzy 4×4','Compute the determinant of the 4×4 matrix'),body:givenH([['A',A]]),ans:{kind:'num',v,lab:'det <i>A</i>'},
-    get sol(){return detZeroHtml(A,'det <i>A</i>')},fr:()=>detZeroFrames(A,'det <i>A</i>',$t('Wyznacznik','Determinant')),
-    hint:$t('Nie ma zer, więc najpierw je zrób: od wierszy odejmij wielokrotność wiersza, który ma w jakiejś kolumnie 1. Potem rozwiń względem tej kolumny.','There are no zeros, so make some first: subtract multiples of a row that has a 1 in some column. Then expand along that column.')};
+    get sol(){return cornerHtml(A,'det <i>A</i>')},fr:()=>cornerFrames(A,'det <i>A</i>',$t('Wyznacznik','Determinant')),
+    hint:$t('Zrób jedynkę w lewym górnym rogu (zamiana wierszy albo jedno odejmowanie), wyzeruj kolumnę pod nią i zostanie 1 · wyznacznik 3×3.','Get a 1 into the top left corner (swap rows or subtract once), clear the column below it, and 1 · a 3×3 determinant remains.')};
 }
 function detTopic(n){return ()=>{
   const A=n===4?genDet4():genDet(n),v=detF(A);
   return {q:$t(`Oblicz wyznacznik macierzy ${n}×${n}`,`Compute the determinant of the ${n}×${n} matrix`),body:givenH([['A',A]]),ans:{kind:'num',v,lab:'det <i>A</i>'},
-    get sol(){return n===4?detZeroHtml(A,'det <i>A</i>'):`<div class="line">det <i>A</i> = ${matH(A,{det:true})}</div>${detText(A,'det <i>A</i>')}`},
-    fr:()=>n===4?detZeroFrames(A,'det <i>A</i>',$t('Wyznacznik','Determinant')):detFrames(A,'det <i>A</i>',$t('Wyznacznik','Determinant'),true),
-    get hint(){return n===2?'<i>ad</i> − <i>bc</i>.':n===4?$t('Najpierw zrób zera odejmowaniem wierszy (wyznacznik się nie zmienia), potem rozwiń względem linii, w której został jeden niezerowy element.','First make zeros by subtracting rows (the determinant does not change), then expand along the line with a single nonzero entry left.'):n===3&&!useLap(A)?$t('Sarrus: dopisz dwie pierwsze kolumny; trzy przekątne z plusem, trzy z minusem.','Sarrus: copy the first two columns; three diagonals with a plus, three with a minus.'):$t("Rozwinięcie Laplace'a względem wiersza lub kolumny z największą liczbą zer.","Laplace expansion along the row or column with the most zeros.")}};
+    get sol(){return n===4?cornerHtml(A,'det <i>A</i>'):`<div class="line">det <i>A</i> = ${matH(A,{det:true})}</div>${detText(A,'det <i>A</i>')}`},
+    fr:()=>n===4?cornerFrames(A,'det <i>A</i>',$t('Wyznacznik','Determinant')):detFrames(A,'det <i>A</i>',$t('Wyznacznik','Determinant'),true),
+    get hint(){return n===2?'<i>ad</i> − <i>bc</i>.':n===4?$t('Zrób jedynkę w lewym górnym rogu (zamiana wierszy albo jedno odejmowanie), wyzeruj kolumnę pod nią i zostanie 1 · wyznacznik 3×3.','Get a 1 into the top left corner (swap rows or subtract once), clear the column below it, and 1 · a 3×3 determinant remains.'):n===3&&!useLap(A)?$t('Sarrus: dopisz dwie pierwsze kolumny; trzy przekątne z plusem, trzy z minusem.','Sarrus: copy the first two columns; three diagonals with a plus, three with a minus.'):$t("Rozwinięcie Laplace'a względem wiersza lub kolumny z największą liczbą zer.","Laplace expansion along the row or column with the most zeros.")}};
 }}
 function craOneHtml(Ab,names,j){
   const nv=names.length,A=Ab.map(r=>r.slice(0,nv)),b=Ab.map(r=>r[nv]),Aj=A.map((r,i)=>r.map((x,q)=>q===j?b[i]:x));
@@ -4343,10 +4332,8 @@ function genCra4(){
     const W=detF(A);if(W.z||Math.abs(W.n)>40)continue;
     const x0=[0,1,2,3].map(()=>F(rich(-3,4))),b=A.map(r=>r.reduce((s,a,j)=>s.add(a.mul(x0[j])),F(0)));
     if(b.some(x=>Math.abs(x.n)>25))continue;
-    const A4=A.map((r,i)=>r.map((x,j)=>j===3?b[i]:x)),P1=zeroPlan(A),P2=zeroPlan(A4);
-    if(!P1||!P2)continue;
-    const big=P=>Math.max(...P.Mi.flat().map(x=>Math.abs(x.n)));
-    if(big(P1)>9||big(P2)>12)continue;
+    const A4=A.map((r,i)=>r.map((x,j)=>j===3?b[i]:x)),P1=cornerPlan(A),P2=cornerPlan(A4);
+    if(!P1||!P2||P1.lone||P2.lone||Math.abs(P1.p.n)!==1||Math.abs(P2.p.n)!==1||big(P1.Mi)>9||big(P2.Mi)>12)continue;
     return {A,Ab:A.map((r,i)=>[...r,b[i]]),names:['x1','x2','x3','x4']};
   }
 }
@@ -4355,7 +4342,7 @@ const craOneTopic=n=>()=>{
   const Aj=A.map((r,i)=>r.map((x,q)=>q===j?g.Ab[i][nv]:x)),v=nmHtml(g.names[j]);
   return {q:$t(`Korzystając ze wzorów Cramera, wyznacz tylko ${v}`,`Using Cramer’s rule, find only ${v}`),body:`<div class="sysbox">${sysHtml(abRows(g.Ab,nv),g.names)}</div>`,
     ans:{kind:'num',v:detF(Aj).div(detF(A)),lab:v},get sol(){return craOneHtml(g.Ab,g.names,j)},fr:()=>cramerFrames(g.Ab,g.names,j),
-    hint:$t(`Policz <i>W</i> i tylko <i>W</i><sub>${v}</sub>. Wtedy ${v} = <i>W</i><sub>${v}</sub> / <i>W</i>.`,`Compute <i>D</i> and only <i>D</i><sub>${v}</sub>. Then ${v} = <i>D</i><sub>${v}</sub> / <i>D</i>.`)+(n===4?$t(' Przy 4×4 zrób najpierw zera w jednej kolumnie (odejmij od wierszy wielokrotność wiersza z 1), potem rozwiń względem niej.',' For 4×4, first make zeros in one column (subtract multiples of a row with a 1), then expand along it.'):'')};
+    hint:$t(`Policz <i>W</i> i tylko <i>W</i><sub>${v}</sub>. Wtedy ${v} = <i>W</i><sub>${v}</sub> / <i>W</i>.`,`Compute <i>D</i> and only <i>D</i><sub>${v}</sub>. Then ${v} = <i>D</i><sub>${v}</sub> / <i>D</i>.`)+(n===4?$t(' Przy 4×4: jedynka w lewym górnym rogu, zera pod nią i zostaje wyznacznik 3×3.',' For 4×4: a 1 in the top left corner, zeros below it, and a 3×3 determinant remains.'):'')};
 };
 
 const linH=(a,b)=>lfHtml({c:[a],k:b},['x']);
