@@ -449,15 +449,15 @@ function sysTopic(sz,mode,method){return ()=>{
 function det4zTopic(){
   const A=genCra4().A,v=detF(A);
   return {q:$t('Oblicz wyznacznik macierzy 4×4','Compute the determinant of the 4×4 matrix'),body:givenH([['A',A]]),ans:{kind:'num',v,lab:'det <i>A</i>'},
-    get sol(){return detZeroHtml(A,'det <i>A</i>')},fr:()=>detZeroFrames(A,'det <i>A</i>',$t('Wyznacznik','Determinant')),
-    hint:$t('Nie ma zer, więc najpierw je zrób: od wierszy odejmij wielokrotność wiersza, który ma w jakiejś kolumnie 1. Potem rozwiń względem tej kolumny.','There are no zeros, so make some first: subtract multiples of a row that has a 1 in some column. Then expand along that column.')};
+    get sol(){return cornerHtml(A,'det <i>A</i>')},fr:()=>cornerFrames(A,'det <i>A</i>',$t('Wyznacznik','Determinant')),
+    hint:$t('Zrób jedynkę w lewym górnym rogu (zamiana wierszy albo jedno odejmowanie), wyzeruj kolumnę pod nią i zostanie 1 · wyznacznik 3×3.','Get a 1 into the top left corner (swap rows or subtract once), clear the column below it, and 1 · a 3×3 determinant remains.')};
 }
 function detTopic(n){return ()=>{
   const A=n===4?genDet4():genDet(n),v=detF(A);
   return {q:$t(`Oblicz wyznacznik macierzy ${n}×${n}`,`Compute the determinant of the ${n}×${n} matrix`),body:givenH([['A',A]]),ans:{kind:'num',v,lab:'det <i>A</i>'},
-    get sol(){return n===4?detZeroHtml(A,'det <i>A</i>'):`<div class="line">det <i>A</i> = ${matH(A,{det:true})}</div>${detText(A,'det <i>A</i>')}`},
-    fr:()=>n===4?detZeroFrames(A,'det <i>A</i>',$t('Wyznacznik','Determinant')):detFrames(A,'det <i>A</i>',$t('Wyznacznik','Determinant'),true),
-    get hint(){return n===2?'<i>ad</i> − <i>bc</i>.':n===4?$t('Najpierw zrób zera odejmowaniem wierszy (wyznacznik się nie zmienia), potem rozwiń względem linii, w której został jeden niezerowy element.','First make zeros by subtracting rows (the determinant does not change), then expand along the line with a single nonzero entry left.'):n===3&&!useLap(A)?$t('Sarrus: dopisz dwie pierwsze kolumny; trzy przekątne z plusem, trzy z minusem.','Sarrus: copy the first two columns; three diagonals with a plus, three with a minus.'):$t("Rozwinięcie Laplace'a względem wiersza lub kolumny z największą liczbą zer.","Laplace expansion along the row or column with the most zeros.")}};
+    get sol(){return n===4?cornerHtml(A,'det <i>A</i>'):`<div class="line">det <i>A</i> = ${matH(A,{det:true})}</div>${detText(A,'det <i>A</i>')}`},
+    fr:()=>n===4?cornerFrames(A,'det <i>A</i>',$t('Wyznacznik','Determinant')):detFrames(A,'det <i>A</i>',$t('Wyznacznik','Determinant'),true),
+    get hint(){return n===2?'<i>ad</i> − <i>bc</i>.':n===4?$t('Zrób jedynkę w lewym górnym rogu (zamiana wierszy albo jedno odejmowanie), wyzeruj kolumnę pod nią i zostanie 1 · wyznacznik 3×3.','Get a 1 into the top left corner (swap rows or subtract once), clear the column below it, and 1 · a 3×3 determinant remains.'):n===3&&!useLap(A)?$t('Sarrus: dopisz dwie pierwsze kolumny; trzy przekątne z plusem, trzy z minusem.','Sarrus: copy the first two columns; three diagonals with a plus, three with a minus.'):$t("Rozwinięcie Laplace'a względem wiersza lub kolumny z największą liczbą zer.","Laplace expansion along the row or column with the most zeros.")}};
 }}
 function craOneHtml(Ab,names,j){
   const nv=names.length,A=Ab.map(r=>r.slice(0,nv)),b=Ab.map(r=>r[nv]),Aj=A.map((r,i)=>r.map((x,q)=>q===j?b[i]:x));
@@ -476,10 +476,8 @@ function genCra4(){
     const W=detF(A);if(W.z||Math.abs(W.n)>40)continue;
     const x0=[0,1,2,3].map(()=>F(rich(-3,4))),b=A.map(r=>r.reduce((s,a,j)=>s.add(a.mul(x0[j])),F(0)));
     if(b.some(x=>Math.abs(x.n)>25))continue;
-    const A4=A.map((r,i)=>r.map((x,j)=>j===3?b[i]:x)),P1=zeroPlan(A),P2=zeroPlan(A4);
-    if(!P1||!P2)continue;
-    const big=P=>Math.max(...P.Mi.flat().map(x=>Math.abs(x.n)));
-    if(big(P1)>9||big(P2)>12)continue;
+    const A4=A.map((r,i)=>r.map((x,j)=>j===3?b[i]:x)),P1=cornerPlan(A),P2=cornerPlan(A4);
+    if(!P1||!P2||P1.lone||P2.lone||Math.abs(P1.p.n)!==1||Math.abs(P2.p.n)!==1||big(P1.Mi)>9||big(P2.Mi)>12)continue;
     return {A,Ab:A.map((r,i)=>[...r,b[i]]),names:['x1','x2','x3','x4']};
   }
 }
@@ -488,7 +486,7 @@ const craOneTopic=n=>()=>{
   const Aj=A.map((r,i)=>r.map((x,q)=>q===j?g.Ab[i][nv]:x)),v=nmHtml(g.names[j]);
   return {q:$t(`Korzystając ze wzorów Cramera, wyznacz tylko ${v}`,`Using Cramer’s rule, find only ${v}`),body:`<div class="sysbox">${sysHtml(abRows(g.Ab,nv),g.names)}</div>`,
     ans:{kind:'num',v:detF(Aj).div(detF(A)),lab:v},get sol(){return craOneHtml(g.Ab,g.names,j)},fr:()=>cramerFrames(g.Ab,g.names,j),
-    hint:$t(`Policz <i>W</i> i tylko <i>W</i><sub>${v}</sub>. Wtedy ${v} = <i>W</i><sub>${v}</sub> / <i>W</i>.`,`Compute <i>D</i> and only <i>D</i><sub>${v}</sub>. Then ${v} = <i>D</i><sub>${v}</sub> / <i>D</i>.`)+(n===4?$t(' Przy 4×4 zrób najpierw zera w jednej kolumnie (odejmij od wierszy wielokrotność wiersza z 1), potem rozwiń względem niej.',' For 4×4, first make zeros in one column (subtract multiples of a row with a 1), then expand along it.'):'')};
+    hint:$t(`Policz <i>W</i> i tylko <i>W</i><sub>${v}</sub>. Wtedy ${v} = <i>W</i><sub>${v}</sub> / <i>W</i>.`,`Compute <i>D</i> and only <i>D</i><sub>${v}</sub>. Then ${v} = <i>D</i><sub>${v}</sub> / <i>D</i>.`)+(n===4?$t(' Przy 4×4: jedynka w lewym górnym rogu, zera pod nią i zostaje wyznacznik 3×3.',' For 4×4: a 1 in the top left corner, zeros below it, and a 3×3 determinant remains.'):'')};
 };
 
 const linH=(a,b)=>lfHtml({c:[a],k:b},['x']);

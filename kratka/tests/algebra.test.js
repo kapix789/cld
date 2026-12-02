@@ -1,5 +1,5 @@
 const E=require('./load')(['handCost','OPT','elimPlan','planFrac','planGroups','richUni','rnd','gaussFrames','LANG','F','M','rref','sysSolution','genExamSys','sysAns','checkGeneral','genSys','sysFrames','sysMethodHtml','parseSystem','linSolve','numbersSolve','solve','genNum','genLin','NT','numFrames','genTask','genEq','symFrames',
-  'TOPICS','zeroWay','zeroPlan','useLap','detZeroHtml','detZeroFrames','SECTIONS','SUBJECTS','ansCheck','ansHtml','ansShow','inpShow','checkChain','chainReport','parseChain','mulReport','EX_CHAIN','detF','laplaceTerms','genParam','polyFromDet','polyAt','paramAt','rankOf','genRank','checkAnswer','rP','unimod2']);
+  'TOPICS','cornerPlan','cornerHtml','cornerFrames','useLap','SECTIONS','SUBJECTS','ansCheck','ansHtml','ansShow','inpShow','checkChain','chainReport','parseChain','mulReport','EX_CHAIN','detF','laplaceTerms','genParam','polyFromDet','polyAt','paramAt','rankOf','genRank','checkAnswer','rP','unimod2']);
 const {F,M}=E;let fails=0,checks=0;
 const ok=(c,m)=>{checks++;if(!c){fails++;if(fails<25)console.log('✗',m)}};
 const mat=a=>M.ints(a);
@@ -146,9 +146,17 @@ E.LANG.cur='pl';
 
 E.OPT.det='mix';
 {
-  const A=M.ints([[5,4,0,7],[0,3,0,2],[2,3,5,4],[0,7,0,2]]),P=E.zeroWay(A);
-  ok(P&&!P.ops.length&&P.c===2&&P.a.eq(F(5)),'4×4 z kolumną z trzema zerami: od razu Laplace po tej kolumnie');
-  ok(P&&E.useLap(P.Mi)&&E.detF(A).eq(F(-200)),'minor z dwoma zerami w kolumnie: Laplace, det = −200');
+  const A=M.ints([[5,4,0,7],[0,3,0,2],[2,3,5,4],[0,7,0,2]]),P=E.cornerPlan(A);
+  ok(P&&P.lone&&P.c===2,'4×4 z kolumną z trzema zerami: od razu rozwinięcie po tej kolumnie');
+  ok(P&&E.useLap(M.ints([[5,4,7],[0,3,2],[0,7,2]]))&&E.detF(A).eq(F(-200)),'minor z dwoma zerami w kolumnie: Laplace, det = −200');
+  const C=M.ints([[2,3,1,4],[1,2,3,5],[4,1,2,3],[3,5,4,2]]),Q=E.cornerPlan(C);
+  ok(Q&&!Q.lone&&Q.p.one&&Q.B.slice(1).every(r=>r[0].z),'jedynka w rogu i zera pod nią');
+  ok(Q&&F(Q.s).mul(Q.p).mul(E.detF(Q.Mi)).eq(E.detF(C)),'det = znak · róg · wyznacznik 3×3');
+  for(let t=0;t<300;t++){
+    const R=M.make(4,4,()=>F(E.rnd(-4,5))),S=E.cornerPlan(R);if(!S||S.lone)continue;
+    ok(E.detF(S.X).eq(E.detF(R))&&F(S.s).mul(E.detF(S.Y)).eq(E.detF(R))&&F(S.s).mul(S.p).mul(E.detF(S.Mi)).eq(E.detF(R)),'plan z jedynką w rogu zgadza się z det');
+    ok(S.Y[0][0].eq(S.p)&&S.B.slice(1).every(r=>r[0].z),'róg na miejscu i zera pod nim');
+  }
   ok(!E.useLap(M.ints([[2,3,4],[-2,-3,1],[3,2,7]]))&&E.detF(M.ints([[2,3,4],[-2,-3,1],[3,2,7]])).eq(F(25)),'3×3 bez dwóch zer w linii: Sarrus');
   ok(!E.useLap(M.ints([[-3,3,3],[4,-4,0],[2,5,-2]])),'jedno zero to za mało na Laplace w trybie Mix');
 }
