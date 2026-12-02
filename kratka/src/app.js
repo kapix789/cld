@@ -7,7 +7,7 @@ const store={
 {const v=store.get('kratka-lang',store.get('algebra-lang'));if(v==='pl'||v==='en')LANG.cur=v}
 if(store.get('kratka-bez-ulamkow',store.get('algebra-bez-ulamkow'))==='0')OPT.noFrac=false;
 if(store.get('kratka-g')==='10')OPT.g=10;
-{const d=store.get('kratka-wyznacznik');if(d==='sarrus'||d==='laplace')OPT.det=d}
+{const d=store.get('kratka-wyznacznik');if(['sarrus','laplace','mix'].includes(d))OPT.det=d}
 document.documentElement.dataset.lang=LANG.cur;document.documentElement.lang=LANG.cur;
 
 const HOOKS={start:[],lang:[],noFrac:[],g:[],view:[]};
@@ -476,7 +476,7 @@ function solRefresh(){
 function setNoFrac(v){OPT.noFrac=!!v;store.set('kratka-bez-ulamkow',OPT.noFrac?'1':'0');syncNoFrac();solRefresh()}
 function setDet(v){
   if(v===OPT.det)return;
-  OPT.det=v==='laplace'?'laplace':'sarrus';store.set('kratka-wyznacznik',OPT.det);syncDet();solRefresh();
+  OPT.det=['sarrus','laplace','mix'].includes(v)?v:'mix';store.set('kratka-wyznacznik',OPT.det);syncDet();solRefresh();
 }
 document.addEventListener('change',e=>{if(e.target.matches&&e.target.matches('[data-nofrac]'))setNoFrac(e.target.checked)});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-det]');if(b)setDet(b.dataset.det)});
