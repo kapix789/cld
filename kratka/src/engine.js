@@ -907,8 +907,8 @@ const EXPR_FR=[
   (A,B,C)=>{const x=M.mul(A,B),t=M.T(x),y=M.scale(F(2),C),l='('+iAB+')'+sT;return [...mulFrames(A,B,{a:iA,b:iB,c:iAB}).frames,...transFrames(x,iAB,l),...scaleFrames(F(2),C,iC,'2'+iC),...sumFrames(t,y,-1,l,'2'+iC,l+' − 2'+iC)]},
   (A,B,C)=>{const at=M.T(A),x=M.mul(at,B),ct=M.T(C);return [...transFrames(A,iA,iA+sT),...mulFrames(at,B,{a:iA+sT,b:iB,c:iA+sT+iB}).frames,...transFrames(C,iC,iC+sT),...sumFrames(x,ct,-1,iA+sT+iB,iC+sT,iA+sT+iB+' − '+iC+sT)]},
 ];
-const useLap=A=>OPT.det==='laplace'||(OPT.det==='mix'&&laplaceLine(A).z>0);
-const detText=(A,lab)=>A.length===4?detZeroHtml(A,lab):A.length===3&&useLap(A)?laplaceHtml(A,lab):(A.length===3&&OPT.det==='mix'?$t('<p class="mute">Nie ma zer, więc liczymy Sarrusem.</p>','<p class="mute">There are no zeros, so we use Sarrus’ rule.</p>'):'')+detLines(A);
+const useLap=A=>OPT.det==='laplace'||(OPT.det==='mix'&&laplaceLine(A).z>=A.length-1);
+const detText=(A,lab)=>A.length===4?detZeroHtml(A,lab):A.length===3&&useLap(A)?laplaceHtml(A,lab):(A.length===3&&OPT.det==='mix'?$t('<p class="mute">Żaden wiersz ani kolumna nie ma dwóch zer, więc liczymy Sarrusem.</p>','<p class="mute">No row or column has two zeros, so we use Sarrus’ rule.</p>'):'')+detLines(A);
 function laplaceLine(A){
   const n=A.length;let best=null;
   for(let i=0;i<n;i++){const z=A[i].filter(x=>x.z).length;if(!best||z>best.z)best={row:true,k:i,z}}
@@ -1005,7 +1005,7 @@ function zeroPlan(A){
       }
     }
   }
-  return cands.sort((x,y)=>x.sc-y.sc)[0]||null;
+  return cands.sort((x,y)=>(x.ops.length?1:0)-(y.ops.length?1:0)||x.sc-y.sc)[0]||null;
 }
 const opH=o=>`${rw(o.i)} ${o.k.n>0?'−':'+'} ${o.k.abs().one?'':o.k.abs().html()}${rw(o.p)}`;
 function zeroWhy(P){
@@ -1041,7 +1041,7 @@ function detZeroFrames(A,lab,sec){
   fr.push({sec,t:$t(`${lab}: rozwijamy względem ${zeroLine(P)}`,`${lab}: expanding along ${zeroLine(P)}`),
     x:$t(`Został tylko element ${a.html()} (wiersz ${r+1}, kolumna ${c+1}). Pozostałe składniki są zerami, więc zostaje jeden: znak · element · wyznacznik minora ${ml}.`,`Only the entry ${a.html()} (row ${r+1}, column ${c+1}) is left. The other terms are zero, so one remains: sign · entry · determinant of the minor ${ml}.`),
     B:[bd(B,{det:true,lab,hl:{rows:{[r]:'dim'},cols:{[c]:'dim'},cells:{[r+','+c]:'piv'}}}),bd(Mi,{det:true,lab:ml})],J:['→'],C:[{h:`${lab} = ${sg} · ${fmt(a)} · det ${ml}`,full:true}],U:[{t:.6,line:0}]});
-  fr.push(...detFrames(Mi,'det '+ml,sec,true));
+  fr.push(...(useLap(Mi)?laplaceFrames(Mi,'det '+ml,sec,ml+' · '):detFrames(Mi,'det '+ml,sec,true)));
   fr.push({sec,t:`${lab} = ${v.html()}`,x:$t('Wstawiamy wyznacznik minora.','Put in the determinant of the minor.'),C:[{h:`${lab} = ${sg} · ${fmt(a)} · ${fmt(d)} = <b>${v.html()}</b>`,full:true}],U:[{t:.5,line:0}]});
   return fr;
 }
@@ -1062,7 +1062,7 @@ function detFrames(A,lab,sec,detailed){
   const fin={h:`${lab} = ${P.map(d=>fmt(val(d))).join(' + ')} − ${N.map(d=>fmt(val(d))).join(' − ')} = <b>${v.html()}</b>`,full:true};
   const base=hl=>bd(E,{det:true,lab,dimCols:[3,4],hl});
   if(detailed){
-    const fr=[{sec,t:$t(`${lab} metodą Sarrusa`,`Computing ${lab} by Sarrus’ rule`),x:(OPT.det==='mix'?$t('Nie ma zer, więc liczymy Sarrusem. ','There are no zeros, so we use Sarrus’ rule. '):'')+$t('Obok dopisujemy dwie pierwsze kolumny (wyszarzone). Potem mnożymy trzy liczby na każdej przekątnej: trzy przekątne w prawo w dół bierzemy z plusem, trzy w lewo w dół z minusem.','Copy the first two columns next to the matrix (greyed out). Then multiply the three numbers on each diagonal: the three diagonals going down to the right get a plus, the three going down to the left a minus.'),B:[base()]}];
+    const fr=[{sec,t:$t(`${lab} metodą Sarrusa`,`Computing ${lab} by Sarrus’ rule`),x:(OPT.det==='mix'?$t('Żaden wiersz ani kolumna nie ma dwóch zer, więc liczymy Sarrusem. ','No row or column has two zeros, so we use Sarrus’ rule. '):'')+$t('Obok dopisujemy dwie pierwsze kolumny (wyszarzone). Potem mnożymy trzy liczby na każdej przekątnej: trzy przekątne w prawo w dół bierzemy z plusem, trzy w lewo w dół z minusem.','Copy the first two columns next to the matrix (greyed out). Then multiply the three numbers on each diagonal: the three diagonals going down to the right get a plus, the three going down to the left a minus.'),B:[base()]}];
     dg.forEach(([c,d],k)=>fr.push({sec,t:$t(`${c==='pos'?'Przekątna z plusem':'Przekątna z minusem'} ${k%3+1} z 3`,`${c==='pos'?'Plus diagonal':'Minus diagonal'} ${k%3+1} of 3`),x:c==='pos'?$t('Mnożymy trzy liczby na przekątnej w prawo w dół; ten iloczyn <b>dodajemy</b>.','Multiply the three numbers on the diagonal going down to the right; this product is <b>added</b>.'):$t('Mnożymy trzy liczby na przekątnej w lewo w dół; ten iloczyn <b>odejmujemy</b>.','Multiply the three numbers on the diagonal going down to the left; this product is <b>subtracted</b>.'),
       B:[base({cells:Object.fromEntries(d.map(([i,j])=>[i+','+j,c]))})],C:lines.slice(0,k+1),U:[{t:.5,line:k}]}));
     fr.push({sec,t:`${lab} = ${v.html()}`,x:$t('Dodajemy iloczyny z plusem i odejmujemy iloczyny z minusem.','Add the plus products and subtract the minus products.'),B:[base()],C:[...lines,fin],U:[{t:.6,line:6}]});
