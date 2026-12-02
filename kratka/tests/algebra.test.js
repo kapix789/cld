@@ -1,5 +1,5 @@
 const E=require('./load')(['handCost','OPT','elimPlan','planFrac','planGroups','richUni','rnd','gaussFrames','LANG','F','M','rref','sysSolution','genExamSys','sysAns','checkGeneral','genSys','sysFrames','sysMethodHtml','parseSystem','linSolve','numbersSolve','solve','genNum','genLin','NT','numFrames','genTask','genEq','symFrames',
-  'TOPICS','det4Way','useLap','SECTIONS','SUBJECTS','ansCheck','ansHtml','ansShow','inpShow','checkChain','chainReport','parseChain','mulReport','EX_CHAIN','detF','laplaceTerms','genParam','polyFromDet','polyAt','paramAt','rankOf','genRank','checkAnswer','rP','unimod2']);
+  'TOPICS','zeroWay','zeroPlan','useLap','detZeroHtml','detZeroFrames','SECTIONS','SUBJECTS','ansCheck','ansHtml','ansShow','inpShow','checkChain','chainReport','parseChain','mulReport','EX_CHAIN','detF','laplaceTerms','genParam','polyFromDet','polyAt','paramAt','rankOf','genRank','checkAnswer','rP','unimod2']);
 const {F,M}=E;let fails=0,checks=0;
 const ok=(c,m)=>{checks++;if(!c){fails++;if(fails<25)console.log('✗',m)}};
 const mat=a=>M.ints(a);
@@ -146,7 +146,7 @@ E.LANG.cur='pl';
 
 E.OPT.det='mix';
 {
-  const A=M.ints([[5,4,0,7],[0,3,0,2],[2,3,5,4],[0,7,0,2]]),P=E.det4Way(A);
+  const A=M.ints([[5,4,0,7],[0,3,0,2],[2,3,5,4],[0,7,0,2]]),P=E.zeroWay(A);
   ok(P&&!P.ops.length&&P.c===2&&P.a.eq(F(5)),'4×4 z kolumną z trzema zerami: od razu Laplace po tej kolumnie');
   ok(P&&E.useLap(P.Mi)&&E.detF(A).eq(F(-200)),'minor z dwoma zerami w kolumnie: Laplace, det = −200');
   ok(!E.useLap(M.ints([[2,3,4],[-2,-3,1],[3,2,7]]))&&E.detF(M.ints([[2,3,4],[-2,-3,1],[3,2,7]])).eq(F(25)),'3×3 bez dwóch zer w linii: Sarrus');
