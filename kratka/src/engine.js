@@ -628,7 +628,7 @@ function sysMethodHtml(Ab,names,method){
     else if(nv>4)h+=$t(`<div class="tip">Wzory Cramera dla układu ${nv}×${nv} wymagają wyznaczników ${nv}×${nv} (rozwinięcie Laplace’a), a to bardzo długie liczenie. Tu wygodniej metodą Gaussa.</div>`,`<div class="tip">Cramer’s rule for a ${nv}×${nv} system needs ${nv}×${nv} determinants (Laplace expansion), a very long computation. Gaussian elimination is easier here.</div>`)+gaussPart();
     else{
       const Wd=detF(A);
-      const sar=nv===3&&OPT.det!=='laplace';
+      const sar=nv===3&&!useLap(A);
       h+=$t(`<h3>1. Wyznacznik główny</h3>${sar?'<p class="mute">Sarrus: trzy iloczyny po przekątnych „w prawo w dół” z plusem, trzy „w lewo w dół” z minusem.</p>':''}<div class="line"><i>W</i> = ${matH(A,{det:true})}</div>${detText(A,'<i>W</i>')}`,`<h3>1. The main determinant</h3>${sar?'<p class="mute">Sarrus: three diagonal products going “down to the right” with a plus, three going “down to the left” with a minus.</p>':''}<div class="line"><i>D</i> = ${matH(A,{det:true})}</div>${detText(A,'<i>D</i>')}`);
       if(Wd.z)h+=$t(`<div class="warn"><i>W</i> = 0, więc wzory Cramera nie działają. Układ jest sprzeczny albo ma nieskończenie wiele rozwiązań; rozstrzyga metoda Gaussa.</div>`,`<div class="warn"><i>D</i> = 0, so Cramer’s rule does not work. The system is inconsistent or has infinitely many solutions; Gaussian elimination decides.</div>`)+gaussPart();
       else{
@@ -907,7 +907,8 @@ const EXPR_FR=[
   (A,B,C)=>{const x=M.mul(A,B),t=M.T(x),y=M.scale(F(2),C),l='('+iAB+')'+sT;return [...mulFrames(A,B,{a:iA,b:iB,c:iAB}).frames,...transFrames(x,iAB,l),...scaleFrames(F(2),C,iC,'2'+iC),...sumFrames(t,y,-1,l,'2'+iC,l+' − 2'+iC)]},
   (A,B,C)=>{const at=M.T(A),x=M.mul(at,B),ct=M.T(C);return [...transFrames(A,iA,iA+sT),...mulFrames(at,B,{a:iA+sT,b:iB,c:iA+sT+iB}).frames,...transFrames(C,iC,iC+sT),...sumFrames(x,ct,-1,iA+sT+iB,iC+sT,iA+sT+iB+' − '+iC+sT)]},
 ];
-const detText=(A,lab)=>A.length===4?detZeroHtml(A,lab):A.length===3&&OPT.det==='laplace'?laplaceHtml(A,lab):detLines(A);
+const useLap=A=>OPT.det==='laplace'||(OPT.det==='mix'&&laplaceLine(A).z>0);
+const detText=(A,lab)=>A.length===4?detZeroHtml(A,lab):A.length===3&&useLap(A)?laplaceHtml(A,lab):(A.length===3&&OPT.det==='mix'?$t('<p class="mute">Nie ma zer, więc liczymy Sarrusem.</p>','<p class="mute">There are no zeros, so we use Sarrus’ rule.</p>'):'')+detLines(A);
 function laplaceLine(A){
   const n=A.length;let best=null;
   for(let i=0;i<n;i++){const z=A[i].filter(x=>x.z).length;if(!best||z>best.z)best={row:true,k:i,z}}
@@ -927,7 +928,7 @@ function laplaceTerms(A){
 const sgH=o=>`(−1)<sup>${o.i+1}+${o.j+1}</sup>`;
 const nw=s=>`<span class="nw">${s}</span>`;
 const lapTerm=o=>nw(`${sgH(o)} · ${fmt(o.a)} · ${fmt(o.dm)}`);
-const lapInner=o=>o.Mi.length===3&&OPT.det==='laplace'?laplaceTerms(o.Mi).t:null;
+const lapInner=o=>o.Mi.length===3&&useLap(o.Mi)?laplaceTerms(o.Mi).t:null;
 function lapWhy(L,nt){
   if(!L.z)return $t('Nie ma zer, więc rozwijamy względem pierwszego wiersza.','There are no zeros, so we expand along the first row.');
   const w=L.row?$t(`wiersza ${L.k+1}`,`row ${L.k+1}`):$t(`kolumny ${L.k+1}`,`column ${L.k+1}`);
@@ -1015,8 +1016,13 @@ function zeroWhy(P){
   return $t(`Wiersze ${o.i+1} i ${o.p+1} są prawie takie same: po odjęciu w wierszu ${o.i+1} zostaje jeden niezerowy element. Wyznacznik się przy tym nie zmienia.`,`Rows ${o.i+1} and ${o.p+1} are almost the same: after subtracting, row ${o.i+1} has a single nonzero entry. This does not change the determinant.`);
 }
 const zeroLine=P=>P.col?$t(`kolumny ${P.c+1}`,`column ${P.c+1}`):$t(`wiersza ${P.r+1}`,`row ${P.r+1}`);
+// zerowanie, gdy daje mniej liczenia niż sam Laplace (jeden minor 3×3 zamiast kilku)
+function det4Way(A){
+  const P=zeroPlan(A),n=laplaceTerms(A).t.length;
+  return P&&(!P.ops.length||1+.4*P.ops.length<n)&&Math.max(...P.Mi.flat().map(x=>Math.abs(x.n)))<=15?P:null;
+}
 function detZeroHtml(A,lab){
-  const P=zeroPlan(A);if(!P)return laplaceHtml(A,lab);
+  const P=det4Way(A);if(!P)return laplaceHtml(A,lab);
   const {r,c,a,ops,B,Mi}=P,ml=`<i>M</i><sub>${r+1}${c+1}</sub>`,d=detF(Mi),v=detF(A),sg=`(−1)<sup>${r+1}+${c+1}</sup>`;
   let h=`<p>${zeroWhy(P)}</p>`;
   if(ops.length)h+=`<div class="line">${ops.map(o=>nw(opH(o))).join(', &nbsp;')}</div><div class="line">${lab} = ${matH(B,{det:true,hl:P.col?c:undefined})}</div>`;
@@ -1025,7 +1031,7 @@ function detZeroHtml(A,lab){
   return h+`<div class="line res">${lab} = ${nw(`${sg} · ${fmt(a)} · ${fmt(d)}`)} = ${v.html()}</div>`;
 }
 function detZeroFrames(A,lab,sec){
-  const P=zeroPlan(A);if(!P)return laplaceFrames(A,lab,sec);
+  const P=det4Way(A);if(!P)return laplaceFrames(A,lab,sec);
   const {r,c,a,ops,B,Mi,col}=P,ml=`<i>M</i><sub>${r+1}${c+1}</sub>`,d=detF(Mi),v=detF(A),sg=`(−1)<sup>${r+1}+${c+1}</sup>`,fr=[];
   if(ops.length){
     const C=ops.map(o=>nw(opH(o))),src=ops[0].p;
@@ -1042,7 +1048,7 @@ function detZeroFrames(A,lab,sec){
 function detFrames(A,lab,sec,detailed){
   const n=A.length,v=detF(A);
   if(n===4)return detZeroFrames(A,lab,sec);
-  if(n===3&&OPT.det==='laplace')return laplaceFrames(A,lab,sec);
+  if(n===3&&useLap(A))return laplaceFrames(A,lab,sec);
   if(n===1)return [{sec,t:`${lab} = ${v.html()}`,x:$t('Wyznacznik macierzy 1×1 to jej jedyny element.','The determinant of a 1×1 matrix is its only entry.'),B:[bd(A,{det:true,lab})]}];
   if(n===2){
     const p=A[0][0].mul(A[1][1]),q=A[0][1].mul(A[1][0]);
@@ -1056,14 +1062,14 @@ function detFrames(A,lab,sec,detailed){
   const fin={h:`${lab} = ${P.map(d=>fmt(val(d))).join(' + ')} − ${N.map(d=>fmt(val(d))).join(' − ')} = <b>${v.html()}</b>`,full:true};
   const base=hl=>bd(E,{det:true,lab,dimCols:[3,4],hl});
   if(detailed){
-    const fr=[{sec,t:$t(`${lab} metodą Sarrusa`,`Computing ${lab} by Sarrus’ rule`),x:$t('Obok dopisujemy dwie pierwsze kolumny (wyszarzone). Potem mnożymy trzy liczby na każdej przekątnej: trzy przekątne w prawo w dół bierzemy z plusem, trzy w lewo w dół z minusem.','Copy the first two columns next to the matrix (greyed out). Then multiply the three numbers on each diagonal: the three diagonals going down to the right get a plus, the three going down to the left a minus.'),B:[base()]}];
+    const fr=[{sec,t:$t(`${lab} metodą Sarrusa`,`Computing ${lab} by Sarrus’ rule`),x:(OPT.det==='mix'?$t('Nie ma zer, więc liczymy Sarrusem. ','There are no zeros, so we use Sarrus’ rule. '):'')+$t('Obok dopisujemy dwie pierwsze kolumny (wyszarzone). Potem mnożymy trzy liczby na każdej przekątnej: trzy przekątne w prawo w dół bierzemy z plusem, trzy w lewo w dół z minusem.','Copy the first two columns next to the matrix (greyed out). Then multiply the three numbers on each diagonal: the three diagonals going down to the right get a plus, the three going down to the left a minus.'),B:[base()]}];
     dg.forEach(([c,d],k)=>fr.push({sec,t:$t(`${c==='pos'?'Przekątna z plusem':'Przekątna z minusem'} ${k%3+1} z 3`,`${c==='pos'?'Plus diagonal':'Minus diagonal'} ${k%3+1} of 3`),x:c==='pos'?$t('Mnożymy trzy liczby na przekątnej w prawo w dół; ten iloczyn <b>dodajemy</b>.','Multiply the three numbers on the diagonal going down to the right; this product is <b>added</b>.'):$t('Mnożymy trzy liczby na przekątnej w lewo w dół; ten iloczyn <b>odejmujemy</b>.','Multiply the three numbers on the diagonal going down to the left; this product is <b>subtracted</b>.'),
       B:[base({cells:Object.fromEntries(d.map(([i,j])=>[i+','+j,c]))})],C:lines.slice(0,k+1),U:[{t:.5,line:k}]}));
     fr.push({sec,t:`${lab} = ${v.html()}`,x:$t('Dodajemy iloczyny z plusem i odejmujemy iloczyny z minusem.','Add the plus products and subtract the minus products.'),B:[base()],C:[...lines,fin],U:[{t:.6,line:6}]});
     return fr;
   }
   const U=[];dg.forEach(([c,d],k)=>{const t=.4+k*1.1;d.forEach(([i,j])=>U.push({t,b:0,i,j,add:c}));U.push({t:t+.2,line:k},{t:t+1,b:0,clear:true})});U.push({t:.4+6*1.1,line:6});
-  return [{sec,t:$t(`${lab} (Sarrus)`,`Computing ${lab} (Sarrus)`),x:$t('Tak samo jak wyznacznik główny: trzy przekątne z plusem, trzy z minusem.','Same as the main determinant: three diagonals with a plus, three with a minus.'),B:[base()],C:[...lines,fin],U}];
+  return [{sec,t:$t(`${lab} (Sarrus)`,`Computing ${lab} (Sarrus)`),x:$t('Sarrus: trzy przekątne z plusem, trzy z minusem.','Sarrus’ rule: three diagonals with a plus, three with a minus.'),B:[base()],C:[...lines,fin],U}];
 }
 function sysCheckFrame(Ab,names,vals){
   const nv=names.length,C=[],U=[];

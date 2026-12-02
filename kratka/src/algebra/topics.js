@@ -455,9 +455,9 @@ function det4zTopic(){
 function detTopic(n){return ()=>{
   const A=n===4?genDet4():genDet(n),v=detF(A);
   return {q:$t(`Oblicz wyznacznik macierzy ${n}×${n}`,`Compute the determinant of the ${n}×${n} matrix`),body:givenH([['A',A]]),ans:{kind:'num',v,lab:'det <i>A</i>'},
-    get sol(){return n===4?laplaceHtml(A):`<div class="line">det <i>A</i> = ${matH(A,{det:true})}</div>${detText(A,'det <i>A</i>')}`},
-    fr:()=>n===4?laplaceFrames(A):detFrames(A,'det <i>A</i>',$t('Wyznacznik','Determinant'),true),
-    get hint(){return n===2?'<i>ad</i> − <i>bc</i>.':n===3&&OPT.det!=='laplace'?$t('Sarrus: dopisz dwie pierwsze kolumny; trzy przekątne z plusem, trzy z minusem.','Sarrus: copy the first two columns; three diagonals with a plus, three with a minus.'):$t("Rozwinięcie Laplace'a względem wiersza lub kolumny z największą liczbą zer.","Laplace expansion along the row or column with the most zeros.")}};
+    get sol(){return n===4?detZeroHtml(A,'det <i>A</i>'):`<div class="line">det <i>A</i> = ${matH(A,{det:true})}</div>${detText(A,'det <i>A</i>')}`},
+    fr:()=>n===4?detZeroFrames(A,'det <i>A</i>',$t('Wyznacznik','Determinant')):detFrames(A,'det <i>A</i>',$t('Wyznacznik','Determinant'),true),
+    get hint(){return n===2?'<i>ad</i> − <i>bc</i>.':n===4?$t('Najpierw zrób zera odejmowaniem wierszy (wyznacznik się nie zmienia), potem rozwiń względem linii, w której został jeden niezerowy element.','First make zeros by subtracting rows (the determinant does not change), then expand along the line with a single nonzero entry left.'):n===3&&!useLap(A)?$t('Sarrus: dopisz dwie pierwsze kolumny; trzy przekątne z plusem, trzy z minusem.','Sarrus: copy the first two columns; three diagonals with a plus, three with a minus.'):$t("Rozwinięcie Laplace'a względem wiersza lub kolumny z największą liczbą zer.","Laplace expansion along the row or column with the most zeros.")}};
 }}
 function craOneHtml(Ab,names,j){
   const nv=names.length,A=Ab.map(r=>r.slice(0,nv)),b=Ab.map(r=>r[nv]),Aj=A.map((r,i)=>r.map((x,q)=>q===j?b[i]:x));
@@ -591,8 +591,8 @@ const TOPICS=[
   {id:'param',en:'With parameter <i>a</i>',sec:'Układy równań',name:'Z parametrem <i>a</i>',gen:paramTopic},
   {id:'det2',en:'det 2×2',sec:'Wyznaczniki',name:'det 2×2',gen:detTopic(2)},
   {id:'det3',en:'det 3×3',sec:'Wyznaczniki',name:'det 3×3',gen:detTopic(3),det:true},
-  {id:'det4',en:'det 4×4 (Laplace)',sec:'Wyznaczniki',name:"det 4×4 (Laplace)",gen:detTopic(4),det:true},
-  {id:'det4z',en:'det 4×4: making zeros first',sec:'Wyznaczniki',name:'det 4×4: najpierw zera',gen:det4zTopic,det:true},
+  {id:'det4',en:'det 4×4',sec:'Wyznaczniki',name:'det 4×4',gen:detTopic(4),det:true},
+  {id:'det4z',en:'det 4×4 without zeros',sec:'Wyznaczniki',name:'det 4×4 bez zer',gen:det4zTopic,det:true},
   {id:'detprop',en:'Properties',sec:'Wyznaczniki',name:'Własności',gen:genDetProp},
   {id:'deteq',en:'Equation with a determinant',sec:'Wyznaczniki',name:'Równanie z wyznacznikiem',gen:detEqTopic},
   {id:'cra2',en:'Cramer’s rule 2×2',sec:'Wyznaczniki',name:'Wzory Cramera 2×2',gen:sysTopic(2,'one','cra')},
@@ -608,5 +608,5 @@ addSubject({
   secEn:{'Działania':'Operations','Macierz odwrotna':'Inverse matrix','Równania macierzowe':'Matrix equations','Układy równań':'Systems of equations','Wyznaczniki':'Determinants','Rząd macierzy':'Rank'},
   sheet:{name:'Ściąga',en:'Cheat sheet'},
   tools:[{id:'liczby',name:'<i>X</i> na liczbach',en:'<i>X</i> with numbers'},{id:'rownania',name:'<i>X</i> na literach',en:'<i>X</i> symbolically'},{id:'uklady',name:'Układy równań',en:'Systems of equations'},{id:'blad',name:'Znajdź błąd',en:'Find my mistake'}],
-  opts:t=>(t&&t.sec==='Wyznaczniki'?'':`<label class="chk" for="nfCw"><input type="checkbox" id="nfCw" data-nofrac${OPT.noFrac?' checked':''}> <span>${$t('Rozwiązania bez ułamków, jeśli się da','Solutions without fractions where possible')}</span></label>`)+(t&&t.det?`<span class="lbl" id="detL">${$t('Wyznacznik 3×3','3×3 determinant')}</span><div class="seg small" role="group" aria-labelledby="detL">${[['sarrus','Sarrus'],['laplace','Laplace']].map(([k,n])=>`<button type="button" data-det="${k}"${OPT.det===k?' class="on" aria-pressed="true"':' aria-pressed="false"'}>${n}</button>`).join('')}</div>`:'')
+  opts:t=>(t&&t.sec==='Wyznaczniki'?'':`<label class="chk" for="nfCw"><input type="checkbox" id="nfCw" data-nofrac${OPT.noFrac?' checked':''}> <span>${$t('Rozwiązania bez ułamków, jeśli się da','Solutions without fractions where possible')}</span></label>`)+(t&&t.det?`<span class="lbl" id="detL">${$t('Wyznacznik 3×3','3×3 determinant')}</span><div class="seg small" role="group" aria-labelledby="detL">${[['sarrus','Sarrus'],['laplace','Laplace'],['mix','Mix']].map(([k,n])=>`<button type="button" data-det="${k}"${OPT.det===k?' class="on" aria-pressed="true"':' aria-pressed="false"'}>${n}</button>`).join('')}</div>`:'')
 });
