@@ -148,4 +148,38 @@ test('separable repairGaps matches 2D box closing exactly for radius 1 and 2',()
   assert.deepEqual(E.repairGaps(m,tw,th,r),refClose(m,tw,th,r),`${tw}x${th} r=${r}`);
  }
 });
+test('inpaintRGBA erases bright text on a gradient background without disturbing unmasked pixels',()=>{
+ const tw=120,th=80,rgba=new Uint8ClampedArray(tw*th*4),mask=new Uint8Array(tw*th);
+ const bg=(x,y)=>[Math.round(20+x*1.2),Math.round(30+y*0.8),50];
+ for(let y=0;y<th;y++)for(let x=0;x<tw;x++){
+  const [r,g,b]=bg(x,y),p=(y*tw+x)*4;
+  rgba[p]=r;rgba[p+1]=g;rgba[p+2]=b;rgba[p+3]=255;
+ }
+ // Stamp bright white copyright strip across bottom and mask it out.
+ for(let y=58;y<70;y++)for(let x=15;x<105;x++){
+  const p=(y*tw+x)*4;
+  if(y>=60&&y<68&&x%4!==0){rgba[p]=255;rgba[p+1]=255;rgba[p+2]=255;}
+  mask[y*tw+x]=1;
+ }
+ const before=new Uint8ClampedArray(rgba);
+ E.inpaintRGBA(rgba,tw,th,mask);
+ let maxErr=0;
+ for(let y=0;y<th;y++)for(let x=0;x<tw;x++){
+  const p=(y*tw+x)*4;
+  if(!mask[y*tw+x]){
+   assert.equal(rgba[p],before[p]);assert.equal(rgba[p+1],before[p+1]);assert.equal(rgba[p+2],before[p+2]);
+  }else{
+   const [er,eg,eb]=bg(x,y);
+   maxErr=Math.max(maxErr,Math.abs(rgba[p]-er),Math.abs(rgba[p+1]-eg),Math.abs(rgba[p+2]-eb));
+  }
+ }
+ assert.ok(maxErr<=12,`inpainted gradient error ${maxErr} should stay close to true background`);
+ // Edge cases: empty mask and full-image mask should safely return unchanged.
+ const untouched=new Uint8ClampedArray(rgba);
+ E.inpaintRGBA(rgba,tw,th,new Uint8Array(tw*th));
+ assert.deepEqual(rgba,untouched);
+ E.inpaintRGBA(rgba,tw,th,new Uint8Array(tw*th).fill(1));
+ assert.deepEqual(rgba,untouched);
+});
+
 
