@@ -195,6 +195,35 @@ test('Building Gadgets 2 split slices reassemble cleanly into the exact full 3D 
     for (const [k, v] of full.blocks.entries()) assert.equal(combined.get(k), v);
 });
 
+test('bg2Splits grows shallow strips to fill the budget and keeps tall 2x3 maps to <=2 parts per map', () => {
+    // Synthetic 128x128 map whose top 90 rows are flat (height 1) and bottom 38 rows span height 33.
+    const w = 128, h = 128;
+    const heights = new Int16Array(w * h);
+    const northHeights = new Int16Array(w);
+    for (let z = 90; z < h; z++) {
+        for (let x = 0; x < w; x++) heights[z * w + x] = z - 90 < 32 ? (z - 90) : 32;
+    }
+    const synthetic = { w, h, heights, northHeights, supportKey: 'none' };
+    // Under a 100k cap, the old shrink-only loop cut Part 1 to depth 23 because of the tall bottom.
+    // Greedy-grow must keep all 90 flat rows (plus several tall rows) inside Part 1.
+    const shallowSplits = M.bg2Splits(synthetic, 100000);
+    assert.ok(shallowSplits[0].depth >= 91, `Part 1 should include all 90 flat rows + north row, got depth ${shallowSplits[0].depth}`);
+    assert.ok(shallowSplits.every(sl => sl.volume <= 100000));
+
+    // Under default BG2_MAX_PASTE_VOLUME (450k), a worst-case 2x3 map with full height 33
+    // needs at most 2 parts per 128x128 map (<=12 parts total, down from ~34).
+    const bigW = 256, bigH = 384;
+    const bigHeights = new Int16Array(bigW * bigH);
+    const bigNorth = new Int16Array(bigW);
+    for (let z = 0; z < bigH; z++) {
+        for (let x = 0; x < bigW; x++) bigHeights[z * bigW + x] = (x + z) % 33;
+    }
+    const bigSplits = M.bg2Splits({ w: bigW, h: bigH, heights: bigHeights, northHeights: bigNorth, supportKey: 'none' });
+    assert.equal(M.BG2_MAX_PASTE_VOLUME, 450000);
+    assert.ok(bigSplits.length <= 12, `2x3 height-33 map should need <=12 parts, got ${bigSplits.length}`);
+    assert.ok(bigSplits.every(sl => sl.volume <= M.BG2_MAX_PASTE_VOLUME));
+});
+
 test('Vanilla Structure (.nbt) and Litematica (.litematic) binary NBT round-trip every voxel exactly', () => {
     const w = 37, h = 29, gray = makeScene(w, h); // prime dims exercise bit-packing across 64-bit long boundaries
     const s = E.settings({ mode: 'mapart', mapLayout: 'staircase', mapShading: 'grayscale', mapPalette: 'snow_stone', mapSupport: 'glass', mapMaxHeight: 16, planName: 'test-map' });

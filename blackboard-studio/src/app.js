@@ -301,13 +301,13 @@ function renderMaterialList(container,m){
 }
 function updateMapExportsUI(){
  if(!result||!result.map)return;
- const m=result.map;
- mapSlices=M.bg2Splits(m,100000);
+ const m=result.map, maxVol=M.BG2_MAX_PASTE_VOLUME;
+ mapSlices=M.bg2Splits(m,maxVol);
  const sel=$('bg2SliceSelect');sel.replaceChildren();
  const fullVol=m.w*m.structureHeight*(m.h+1);
  const fullOpt=document.createElement('option');
  fullOpt.value='all';
- fullOpt.textContent=`Whole build · ${m.w}×${m.structureHeight}×${m.h+1}`+(fullVol>100000?' (large — consider sections below)':'');
+ fullOpt.textContent=`Whole build · ${m.w}×${m.structureHeight}×${m.h+1}`+(fullVol>maxVol?' (large — consider sections below)':'');
  sel.append(fullOpt);
  mapSlices.forEach((sl,idx)=>{
   const opt=document.createElement('option');
@@ -315,7 +315,7 @@ function updateMapExportsUI(){
   opt.textContent=`${sl.label} · ${sl.width}×${sl.height}×${sl.depth} · paste at X:${sl.offsetX}, Y:${sl.offsetY}, Z:${sl.offsetZ}`;
   sel.append(opt);
  });
- if(fullVol>100000&&mapSlices.length>0)sel.value='0';
+ if(fullVol>maxVol&&mapSlices.length>0)sel.value='0';
  updateSliceHint();
  renderMaterialList($('mapMaterialList'),m);
  renderMaterialList($('liveMaterialList'),m);
@@ -328,13 +328,13 @@ function selectedSlice(){
 }
 function updateSliceHint(){
  if(!result||!result.map)return;
- const m=result.map, sl=selectedSlice();
+ const m=result.map, sl=selectedSlice(), maxVol=M.BG2_MAX_PASTE_VOLUME;
  if(!sl){
   const vol=m.w*m.structureHeight*(m.h+1);
-  $('bg2SliceHint').classList.toggle('warning',vol>100000);
-  $('bg2SliceHint').textContent=`Bounding box: ${m.w}×${m.structureHeight}×${m.h+1} (${vol.toLocaleString()} cells). Paste at X:0, Y:0, Z:0.`+(vol>100000?' Exceeds BG2’s 100k copy limit — use a section above if paste is rejected.':'');
+  $('bg2SliceHint').classList.toggle('warning',vol>maxVol);
+  $('bg2SliceHint').textContent=`Bounding box: ${m.w}×${m.structureHeight}×${m.h+1} (${vol.toLocaleString()} cells). Paste at X:0, Y:0, Z:0.`+(vol>maxVol?' Exceeds Minecraft’s 2 MB NBT paste packet limit (~450k cells) — use a section above.':'');
  }else{
-  $('bg2SliceHint').classList.toggle('warning',sl.volume>100000);
+  $('bg2SliceHint').classList.toggle('warning',sl.volume>maxVol);
   $('bg2SliceHint').textContent=`${sl.label}: ${sl.width}×${sl.height}×${sl.depth} (${sl.volume.toLocaleString()} cells). Paste relative to build origin at X:${sl.offsetX}, Y:${sl.offsetY}, Z:${sl.offsetZ}.`;
  }
 }
