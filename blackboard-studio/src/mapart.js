@@ -380,36 +380,24 @@ function requiredItemKey(blockId) {
 }
 
 /**
- * Compute Building Gadgets 2 paste-safe slices (per 128x128 map, subdivided along Z if a 3D
- * staircased map exceeds maxVolume positions). Each slice reports exact world offsets (X, Y, Z).
+ * Safe cell budget for Building Gadgets 2 Template Manager paste.
+ * BG2's 100k cap only applies to in-world Copy/Cut; Template Manager paste sends a packed
+ * IntArrayTag (`statelist`, 4 bytes/cell, air included) over Minecraft's 2 MB COMPOUND_TAG
+ * packet limit (2,097,152 bytes), so 450k cells (~1.8 MB) leaves comfortable headroom.
  */
-function bg2Splits(mapData, maxVolume = 100000) {
+const BG2_MAX_PASTE_VOLUME = 450000;
+
+/**
+ * Compute Building Gadgets 2 Template Manager paste-safe slices (per 128x128 map, subdivided
+ * along Z only if a 3D staircased map exceeds maxVolume bounding-box cells). Each slice grows
+ * greedily to the deepest Z-run whose tight vertical bounds fit within maxVolume.
+ */
+function bg2Splits(mapData, maxVolume = BG2_MAX_PASTE_VOLUME) {
     const { w, h, heights, northHeights, supportKey } = mapData;
     const yShift = supportKey !== 'none' ? 1 : 0;
     const mapsX = Math.max(1, Math.ceil(w / 128));
     const mapsZ = Math.max(1, Math.ceil(h / 128));
     const slices = [];
-
-    function sliceHeightBounds(x0, z0, x1, z1) {
-        let minY = Infinity, maxY = -Infinity;
-        for (let z = z0; z < z1; z++) {
-            const row = z * w;
-            for (let x = x0; x < x1; x++) {
-                const top = heights[row + x] + yShift;
-                const bot = heights[row + x];
-                if (bot < minY) minY = bot;
-                if (top > maxY) maxY = top;
-            }
-        }
-        if (z0 === 0) {
-            for (let x = x0; x < x1; x++) {
-                const ny = northHeights[x] + yShift;
-                if (ny < minY) minY = ny;
-                if (ny > maxY) maxY = ny;
-            }
-        }
-        return { minY, maxY, height: maxY - minY + 1 };
-    }
 
     for (let mz = 0; mz < mapsZ; mz++) {
         for (let mx = 0; mx < mapsX; mx++) {
@@ -418,28 +406,47 @@ function bg2Splits(mapData, maxVolume = 100000) {
             const sw = x1 - x0;
             let zCur = mapZ0, part = 0;
             while (zCur < mapZ1) {
-                let zEnd = mapZ1;
-                let bounds = sliceHeightBounds(x0, zCur, x1, zEnd);
-                let depth = (zEnd - zCur) + (zCur === 0 ? 1 : 0);
-                while (sw * bounds.height * depth > maxVolume && zEnd - zCur > 1) {
-                    const targetDepth = Math.max(1, Math.floor(maxVolume / (sw * Math.max(1, bounds.height))));
-                    const nextEnd = Math.min(zEnd - 1, zCur + Math.max(1, targetDepth - (zCur === 0 ? 1 : 0)));
-                    zEnd = Math.max(zCur + 1, nextEnd);
-                    bounds = sliceHeightBounds(x0, zCur, x1, zEnd);
-                    depth = (zEnd - zCur) + (zCur === 0 ? 1 : 0);
+                const hasNorth = zCur === 0;
+                let minY = Infinity, maxY = -Infinity;
+                if (hasNorth) {
+                    for (let x = x0; x < x1; x++) {
+                        const ny = northHeights[x] + yShift;
+                        if (ny < minY) minY = ny;
+                        if (ny > maxY) maxY = ny;
+                    }
                 }
+                let zEnd = zCur;
+                while (zEnd < mapZ1) {
+                    const row = zEnd * w;
+                    let nextMinY = minY, nextMaxY = maxY;
+                    for (let x = x0; x < x1; x++) {
+                        const bot = heights[row + x];
+                        const top = bot + yShift;
+                        if (bot < nextMinY) nextMinY = bot;
+                        if (top > nextMaxY) nextMaxY = top;
+                    }
+                    const nextEnd = zEnd + 1;
+                    const nextDepth = (nextEnd - zCur) + (hasNorth ? 1 : 0);
+                    const nextHeight = nextMaxY - nextMinY + 1;
+                    if (nextEnd > zCur + 1 && sw * nextHeight * nextDepth > maxVolume) break;
+                    minY = nextMinY;
+                    maxY = nextMaxY;
+                    zEnd = nextEnd;
+                }
+                const height = maxY - minY + 1;
+                const depth = (zEnd - zCur) + (hasNorth ? 1 : 0);
                 part++;
                 const multiPart = zCur > mapZ0 || zEnd < mapZ1;
                 slices.push({
                     mx, mz, part, multiPart,
                     x0, z0: zCur, x1, z1: zEnd,
                     width: sw,
-                    height: bounds.height,
+                    height,
                     depth,
-                    volume: sw * bounds.height * depth,
+                    volume: sw * height * depth,
                     offsetX: x0,
-                    offsetY: bounds.minY,
-                    offsetZ: zCur === 0 ? 0 : zCur + 1,
+                    offsetY: minY,
+                    offsetZ: hasNorth ? 0 : zCur + 1,
                     label: multiPart ? `Map ${mx},${mz} · Part ${part}` : `Map ${mx},${mz}`
                 });
                 zCur = zEnd;
@@ -802,7 +809,7 @@ function materialText(mapData, s) {
     return lines.join('\n');
 }
 
-const api = { PALETTES, SHADE_MULT, NORTH_BLOCK, SUPPORT_BLOCKS, shadeLuma, toneEntries, build, bg2Splits, buildingGadgets, nbtStructure, litematic, gzip, formatStacks, materialText };
+const api = { PALETTES, SHADE_MULT, NORTH_BLOCK, SUPPORT_BLOCKS, BG2_MAX_PASTE_VOLUME, shadeLuma, toneEntries, build, bg2Splits, buildingGadgets, nbtStructure, litematic, gzip, formatStacks, materialText };
 root.BlackboardMapArt = api;
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
