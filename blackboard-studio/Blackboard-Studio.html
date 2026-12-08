@@ -2397,7 +2397,7 @@ function metric(mask,gray,w,h,goal='balanced',outline){
  if(goal==='outline')return outlineScore(mask,outline||outlineTarget(gray,w,h),w,h);
 
  let tone=0,edge=0,edges=0,isolated=0,filled=0;
- for(const block of [4,8]){
+ for(const block of [2,4,8]){
   const cols=Math.ceil(w/block),rows=Math.ceil(h/block),a=new Float32Array(cols*rows),b=new Float32Array(cols*rows);
   let error=0;
   for(let cy=0;cy<rows;cy++)for(let cx=0;cx<cols;cx++){
@@ -2405,12 +2405,13 @@ function metric(mask,gray,w,h,goal='balanced',outline){
    for(let y=cy*block;y<Math.min(h,(cy+1)*block);y++)for(let x=cx*block;x<Math.min(w,(cx+1)*block);x++){const i=y*w+x;ink+=mask[i];dark+=1-gray[i]/255;n++;}
    const i=cy*cols+cx;a[i]=ink/n;b[i]=dark/n;error+=Math.abs(a[i]-b[i]);
   }
-  tone+=error/a.length/2;
+  tone+=error/a.length/3;
   for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){const i=y*cols+x;for(const j of [x+1<cols?i+1:-1,y+1<rows?i+cols:-1])if(j>=0){edge+=Math.abs((a[i]-a[j])-(b[i]-b[j]));edges++;}}
  }
- for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;if(mask[i]){filled++;if(!mask[i-1]&&!mask[i+1]&&!mask[i-w]&&!mask[i+w])isolated++;}}
+ // 8-connected speck check so thin diagonal strokes (e.g. Crosshatch/Pencil) are not misclassified as noise.
+ for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;if(mask[i]){filled++;if(!mask[i-1]&&!mask[i+1]&&!mask[i-w]&&!mask[i+w]&&!mask[i-w-1]&&!mask[i-w+1]&&!mask[i+w-1]&&!mask[i+w+1])isolated++;}}
  const noise=filled?isolated/filled:0,structure=edge/Math.max(1,edges);
- const weights=goal==='tone'?[.8,.18,.02]:goal==='clean'?[.35,.30,.35]:[.62,.33,.05];
+ const weights=goal==='tone'?[.8,.18,.02]:goal==='clean'?[.45,.30,.25]:[.62,.33,.05];
  return Math.max(0,Math.min(1,1-tone*weights[0]-structure*weights[1]-noise*weights[2]));
 }
 function signature(s){return JSON.stringify([s.preset,s.labVals[s.preset],s.gamma,s.contrast,s.sharpness,s.denoise,s.localContrast,s.whiteProtect,s.threshold,s.extra,s.lineWeight,s.minComponent,s.gapRadius,s.holeFill,s.detailboost,s.mixOn,s.mixOn?[s.mixPreset,s.labVals[s.mixPreset],s.mixMethod,s.mixRatio,s.mixThresholdB,s.mixExtraB]:null]);}
