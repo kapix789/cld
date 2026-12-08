@@ -30,3 +30,13 @@ test('outline reference is the same structure at preview and full size',()=>{
  let same=0,total=0;for(let i=0;i<small.edges.length;i++)if(small.edges[i]||large.edges[i]){total++;if(small.edges[i]&&large.edges[i])same++;}
  assert.ok(same/total>.8,`only ${same}/${total} reference cells agree`);
 });
+test('metric treats diagonal hatching as connected strokes rather than noise so fine patterns beat chunky 30px bars',()=>{
+ const g=new Uint8ClampedArray(160*80).fill(190);
+ const fine=E.settings({preset:'crosshatch',labVals:{crosshatch:[3,2,230]}}), coarse=E.settings({preset:'crosshatch',labVals:{crosshatch:[30,2,230]}});
+ const mf=E.process(g,160,80,fine), mc=E.process(g,160,80,coarse);
+ for(const goal of ['balanced','tone','clean']){
+  const sf=S.metric(mf,S.reference(g,fine),160,80,goal), sc=S.metric(mc,S.reference(g,coarse),160,80,goal);
+  assert.ok(sf>sc,`${goal}: fine (${sf.toFixed(3)}) should beat coarse (${sc.toFixed(3)})`);
+ }
+});
+
