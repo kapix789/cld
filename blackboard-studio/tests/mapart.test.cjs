@@ -195,7 +195,7 @@ test('Building Gadgets 2 split slices reassemble cleanly into the exact full 3D 
     for (const [k, v] of full.blocks.entries()) assert.equal(combined.get(k), v);
 });
 
-test('bg2Splits grows shallow strips to fill the budget and keeps tall 2x3 maps to <=2 parts per map', () => {
+test('bg2Splits picks minimum-part continuous tiling and keeps tall 2x3 maps to <=7 parts', () => {
     // Synthetic 128x128 map whose top 90 rows are flat (height 1) and bottom 38 rows span height 33.
     const w = 128, h = 128;
     const heights = new Int16Array(w * h);
@@ -204,14 +204,12 @@ test('bg2Splits grows shallow strips to fill the budget and keeps tall 2x3 maps 
         for (let x = 0; x < w; x++) heights[z * w + x] = z - 90 < 32 ? (z - 90) : 32;
     }
     const synthetic = { w, h, heights, northHeights, supportKey: 'none' };
-    // Under a 100k cap, the old shrink-only loop cut Part 1 to depth 23 because of the tall bottom.
-    // Greedy-grow must keep all 90 flat rows (plus several tall rows) inside Part 1.
     const shallowSplits = M.bg2Splits(synthetic, 100000);
     assert.ok(shallowSplits[0].depth >= 91, `Part 1 should include all 90 flat rows + north row, got depth ${shallowSplits[0].depth}`);
     assert.ok(shallowSplits.every(sl => sl.volume <= 100000));
 
-    // Under default BG2_MAX_PASTE_VOLUME (450k), a worst-case 2x3 map with full height 33
-    // needs at most 2 parts per 128x128 map (<=12 parts total, down from ~34).
+    // Under default BG2_MAX_PASTE_VOLUME (500k), a worst-case 2x3 map with full height 33
+    // uses continuous full-width Z-strips (<=7 parts total, down from 12 per-map and ~34 originally).
     const bigW = 256, bigH = 384;
     const bigHeights = new Int16Array(bigW * bigH);
     const bigNorth = new Int16Array(bigW);
@@ -219,9 +217,69 @@ test('bg2Splits grows shallow strips to fill the budget and keeps tall 2x3 maps 
         for (let x = 0; x < bigW; x++) bigHeights[z * bigW + x] = (x + z) % 33;
     }
     const bigSplits = M.bg2Splits({ w: bigW, h: bigH, heights: bigHeights, northHeights: bigNorth, supportKey: 'none' });
-    assert.equal(M.BG2_MAX_PASTE_VOLUME, 450000);
-    assert.ok(bigSplits.length <= 12, `2x3 height-33 map should need <=12 parts, got ${bigSplits.length}`);
+    assert.equal(M.BG2_MAX_PASTE_VOLUME, 500000);
+    assert.ok(bigSplits.length <= 7, `2x3 height-33 map should need <=7 parts, got ${bigSplits.length}`);
     assert.ok(bigSplits.every(sl => sl.volume <= M.BG2_MAX_PASTE_VOLUME));
+});
+
+test('buildingGadgetsZip builds a valid PKZIP archive with paste guide and exact reassemblable parts', async () => {
+    const w = 256, h = 128, gray = makeScene(w, h);
+    const s = E.settings({ mode: 'mapart', mapsWide: 2, mapsHigh: 1, mapLayout: 'staircase', mapShading: 'grayscale', mapPalette: 'snow_stone', mapMaxHeight: 16, planName: 'zip-test' });
+    const map = M.build(gray, null, w, h, s);
+    const slices = M.bg2Splits(map, 60000);
+    const zip = await M.buildingGadgetsZip(map, s, slices);
+
+    // Independently parse PKZIP End-of-Central-Directory and every Central/Local entry.
+    const view = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
+    let eocd = -1;
+    for (let i = zip.length - 22; i >= 0; i--) {
+        if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    }
+    assert.ok(eocd >= 0, 'ZIP must contain EOCD signature');
+    const count = view.getUint16(eocd + 10, true);
+    assert.equal(count, slices.length + 1, 'ZIP must contain paste guide + all slices');
+    const dec = new TextDecoder();
+    const files = new Map();
+    let cdPos = view.getUint32(eocd + 16, true);
+    for (let i = 0; i < count; i++) {
+        assert.equal(view.getUint32(cdPos, true), 0x02014b50);
+        const method = view.getUint16(cdPos + 10, true);
+        const compSize = view.getUint32(cdPos + 20, true);
+        const uncompSize = view.getUint32(cdPos + 24, true);
+        const nameLen = view.getUint16(cdPos + 28, true);
+        const extraLen = view.getUint16(cdPos + 30, true);
+        const commentLen = view.getUint16(cdPos + 32, true);
+        const localOff = view.getUint32(cdPos + 42, true);
+        const name = dec.decode(zip.subarray(cdPos + 46, cdPos + 46 + nameLen));
+        cdPos += 46 + nameLen + extraLen + commentLen;
+
+        assert.equal(view.getUint32(localOff, true), 0x04034b50);
+        const lNameLen = view.getUint16(localOff + 26, true);
+        const lExtraLen = view.getUint16(localOff + 28, true);
+        const dataStart = localOff + 30 + lNameLen + lExtraLen;
+        const rawComp = zip.subarray(dataStart, dataStart + compSize);
+        const raw = method === 8 ? zlib.inflateRawSync(rawComp) : rawComp;
+        assert.equal(raw.length, uncompSize);
+        files.set(name, dec.decode(raw));
+    }
+
+    assert.ok(files.has('00-paste-guide.txt'), 'ZIP must include paste guide');
+    const full = parseBG2(M.buildingGadgets(map, s));
+    const combined = new Map();
+    slices.forEach((sl, idx) => {
+        const pad = String(slices.length).length < 2 ? 2 : String(slices.length).length;
+        const fname = `${String(idx + 1).padStart(pad, '0')}-part-${idx + 1}_X${sl.offsetX}_Y${sl.offsetY}_Z${sl.offsetZ}.json`;
+        assert.ok(files.has(fname), `ZIP missing ${fname}`);
+        const part = parseBG2(JSON.parse(files.get(fname)));
+        for (const [key, blockId] of part.blocks.entries()) {
+            const [lx, ly, lz] = key.split(',').map(Number);
+            const gKey = `${sl.offsetX + lx},${sl.offsetY + ly},${sl.offsetZ + lz}`;
+            assert.ok(!combined.has(gKey), `duplicate block at ${gKey}`);
+            combined.set(gKey, blockId);
+        }
+    });
+    assert.equal(combined.size, full.blocks.size);
+    for (const [k, v] of full.blocks.entries()) assert.equal(combined.get(k), v);
 });
 
 test('Vanilla Structure (.nbt) and Litematica (.litematic) binary NBT round-trip every voxel exactly', () => {
