@@ -6,6 +6,8 @@
 - Added **Crop framing** sliders (`Crop zoom` 100–300%, `Horizontal focus`, `Vertical focus`, plus `Reset`) whenever `Cover` placement is active, so wide or tall artwork can be framed cleanly onto a 1×1 (128×128) map.
 - Added two expanded pure-neutral B&W palettes: **Survival B&W · 6 tones** (adds Cobbled Deepslate → 6 flat / 18 staircased shades) and **Full Neutral B&W · 8 tones** (adds Mushroom Stem + Iron Block → 8 flat / 24 staircased shades).
 - Added **Dither strength** (`0–100%`), **Contour boost** (`0–100%`), and **Auto-levels (full B&W range)** controls for crisp small-map detail.
+- Switching to **Map Art · 128×128** now defaults to **Cover** (no white letterboxing borders) and **18-shade Survival B&W staircase** grayscale right out of the box.
+- Fixed Mega Compare's isolated-pixel check to use 8-connected neighbors and a `2×2` detail scale so fine diagonal hatching beats chunky `30 px` bars.
 
 # 9.6.0
 

@@ -56,11 +56,14 @@ function choosePreset(key){stopAuxiliary();s.preset=key;remember();sync();schedu
 function setMode(next){
  if(s.mode===next)return;
  stopAuxiliary();s.mode=next;
- if(next==='mapart'&&source){
-  const ratio=source.naturalWidth/source.naturalHeight;
-  if(s.mapsWide===1&&s.mapsHigh===1&&(ratio>1.4||ratio<0.7)){
-   s.mapsWide=ratio>=1?Math.min(4,Math.max(1,Math.round(ratio))):1;
-   s.mapsHigh=ratio<1?Math.min(4,Math.max(1,Math.round(1/ratio))):1;
+ if(next==='mapart'){
+  if(s.fitMode==='contain')s.fitMode='cover';
+  if(source){
+   const ratio=source.naturalWidth/source.naturalHeight;
+   if(s.mapsWide===1&&s.mapsHigh===1&&(ratio>1.4||ratio<0.7)){
+    s.mapsWide=ratio>=1?Math.min(4,Math.max(1,Math.round(ratio))):1;
+    s.mapsHigh=ratio<1?Math.min(4,Math.max(1,Math.round(1/ratio))):1;
+   }
   }
  }
  if(!isMap()&&view==='height')view='result';

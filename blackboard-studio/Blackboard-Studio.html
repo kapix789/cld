@@ -354,11 +354,11 @@ progress{width:100%;height:4px;accent-color:var(--accent);margin:15px 0 0}
         <div class="dimensions"><label>Maps W<input id="mapsWide" type="number" min="1" max="25" value="1"></label><button id="mapRatioLocked" class="lock-button active" aria-label="Lock aspect ratio" aria-pressed="true" title="Lock aspect ratio">⇄</button><label>Maps H<input id="mapsHigh" type="number" min="1" max="25" value="1"></label></div>
         <div class="field"><label for="mapPresetSize">Map grid target</label><div class="inline-field"><select id="mapPresetSize"><option value="1" selected>1×1 · 128×128</option><option value="2">≈4 maps · 256 px</option><option value="3">≈9 maps · 384 px</option><option value="4">≈16 maps · 512 px</option><option value="6">≈36 maps · 768 px</option><option value="8">≈64 maps · 1,024 px</option></select><button id="mapAutoFit" title="Apply map count to source aspect ratio" disabled>Apply</button></div></div>
         <button id="optimize1x1" class="wide primary" disabled title="Sets 1×1 Cover, 18-shade Survival B&W staircase, Auto-levels, contour boost, and balanced dithering">✦ &nbsp; Optimize for 1×1 map</button>
-        <div class="field"><label for="mapLayout">Map layout</label><select id="mapLayout"><option value="flat">Flat · 1 block tall (2D)</option><option value="staircase">Staircase · 3D shaded (valley)</option></select></div>
+        <div class="field"><label for="mapLayout">Map layout</label><select id="mapLayout"><option value="flat">Flat · 1 block tall (2D)</option><option value="staircase" selected>Staircase · 3D shaded (valley)</option></select></div>
         <div class="field" id="mapMaxHeightField" hidden><label for="mapMaxHeight">Max staircase height</label><select id="mapMaxHeight"><option value="16">16 blocks · compact for BG2</option><option value="32" selected>32 blocks · balanced</option><option value="64">64 blocks · smooth gradients</option><option value="128">128 blocks · tall</option><option value="256">256 blocks · full world height</option></select></div>
-        <div class="field"><label for="mapShading">Black &amp; white shading</label><select id="mapShading"><option value="binary">1-bit B&amp;W · use 30 styles</option><option value="grayscale">Monochrome grayscale · 4–24 shades</option></select></div>
+        <div class="field"><label for="mapShading">Black &amp; white shading</label><select id="mapShading"><option value="binary">1-bit B&amp;W · use 30 styles</option><option value="grayscale" selected>Monochrome grayscale · 4–24 shades</option></select></div>
         <div class="field" id="mapDitherField" hidden><label for="mapDither">Grayscale dithering</label><select id="mapDither"><option value="floyd">Floyd-Steinberg · smooth</option><option value="atkinson">Atkinson · crisp contrast</option><option value="bayer8">Bayer 8×8 · ordered pattern</option><option value="none">None · flat posterize</option></select></div>
-        <div class="field"><label for="mapPalette">Block palette</label><select id="mapPalette"><option value="concrete">Concrete · 4 tones (4 / 12 shades)</option><option value="wool">Wool · 4 tones (4 / 12 shades)</option><option value="carpet">Carpet · 4 tones (needs support)</option><option value="snow_stone">Snow + Stone + Concrete · 5 tones (5 / 15)</option><option value="grayscale6">Survival B&amp;W · 6 tones (6 / 18 shades)</option><option value="grayscale8">Full Neutral B&amp;W · 8 tones (8 / 24 shades)</option></select></div>
+        <div class="field"><label for="mapPalette">Block palette</label><select id="mapPalette"><option value="concrete">Concrete · 4 tones (4 / 12 shades)</option><option value="wool">Wool · 4 tones (4 / 12 shades)</option><option value="carpet">Carpet · 4 tones (needs support)</option><option value="snow_stone">Snow + Stone + Concrete · 5 tones (5 / 15)</option><option value="grayscale6" selected>Survival B&amp;W · 6 tones (6 / 18 shades)</option><option value="grayscale8">Full Neutral B&amp;W · 8 tones (8 / 24 shades)</option></select></div>
         <div class="field" id="mapSupportField"><label for="mapSupport">Support blocks underneath</label><select id="mapSupport"><option value="none">None (solid blocks)</option><option value="cobblestone">Cobblestone underneath</option><option value="glass">Glass underneath</option></select></div>
       </div>
       <div class="field"><label for="fitMode">Image placement</label><select id="fitMode"><option value="contain">Contain · keep whole image</option><option value="cover">Cover · crop to fill</option><option value="stretch">Stretch · fill dimensions</option></select></div>
@@ -1390,7 +1390,7 @@ function localStats(gray,w,h,radius) {
     }
     return {mean,std};
 }
-const DEFAULTS={mode:'blackboard',boardsWide:7,boardsHigh:4,mapsWide:1,mapsHigh:1,mapLayout:'flat',mapShading:'binary',mapPalette:'concrete',mapDither:'floyd',mapDitherStrength:100,mapAutoLevels:false,mapLineBoost:0,mapMaxHeight:32,mapSupport:'none',cropZoom:100,cropX:50,cropY:50,wallFacing:'north',ratioLocked:true,fitMode:'contain',preset:'manga',labVals:{},gamma:100,denoise:0,localContrast:0,whiteProtect:0,minComponent:0,gapRadius:0,holeFill:0,threshold:128,contrast:0,sharpness:0,extra:3,lineWeight:0,invert:false,smoothing:true,detailboost:false,mixOn:false,mixPreset:'threshold',mixRatio:50,mixMethod:'spatial',mixThresholdB:128,mixExtraB:5,renderMode:'mask',exportMode:'auto',flipOutput:false,planName:'blackboard-plan',quality:18};
+const DEFAULTS={mode:'blackboard',boardsWide:7,boardsHigh:4,mapsWide:1,mapsHigh:1,mapLayout:'staircase',mapShading:'grayscale',mapPalette:'grayscale6',mapDither:'floyd',mapDitherStrength:100,mapAutoLevels:false,mapLineBoost:0,mapMaxHeight:32,mapSupport:'none',cropZoom:100,cropX:50,cropY:50,wallFacing:'north',ratioLocked:true,fitMode:'contain',preset:'manga',labVals:{},gamma:100,denoise:0,localContrast:0,whiteProtect:0,minComponent:0,gapRadius:0,holeFill:0,threshold:128,contrast:0,sharpness:0,extra:3,lineWeight:0,invert:false,smoothing:true,detailboost:false,mixOn:false,mixPreset:'threshold',mixRatio:50,mixMethod:'spatial',mixThresholdB:128,mixExtraB:5,renderMode:'mask',exportMode:'auto',flipOutput:false,planName:'blackboard-plan',quality:18};
 const ranges={boardsWide:[1,200],boardsHigh:[1,200],mapsWide:[1,25],mapsHigh:[1,25],mapDitherStrength:[0,100],mapLineBoost:[0,100],mapMaxHeight:[4,256],cropZoom:[100,300],cropX:[0,100],cropY:[0,100],gamma:[50,200],denoise:[0,4],localContrast:[0,100],whiteProtect:[0,100],minComponent:[0,32],gapRadius:[0,2],holeFill:[0,32],threshold:[0,255],contrast:[0,50],sharpness:[0,10],extra:[1,10],lineWeight:[-3,3],mixRatio:[0,100],mixThresholdB:[0,255],mixExtraB:[1,10],quality:[1,112]};
 function settings(raw={}) {
     if(!raw||typeof raw!=='object'||Array.isArray(raw))raw={};
@@ -2638,11 +2638,14 @@ function choosePreset(key){stopAuxiliary();s.preset=key;remember();sync();schedu
 function setMode(next){
  if(s.mode===next)return;
  stopAuxiliary();s.mode=next;
- if(next==='mapart'&&source){
-  const ratio=source.naturalWidth/source.naturalHeight;
-  if(s.mapsWide===1&&s.mapsHigh===1&&(ratio>1.4||ratio<0.7)){
-   s.mapsWide=ratio>=1?Math.min(4,Math.max(1,Math.round(ratio))):1;
-   s.mapsHigh=ratio<1?Math.min(4,Math.max(1,Math.round(1/ratio))):1;
+ if(next==='mapart'){
+  if(s.fitMode==='contain')s.fitMode='cover';
+  if(source){
+   const ratio=source.naturalWidth/source.naturalHeight;
+   if(s.mapsWide===1&&s.mapsHigh===1&&(ratio>1.4||ratio<0.7)){
+    s.mapsWide=ratio>=1?Math.min(4,Math.max(1,Math.round(ratio))):1;
+    s.mapsHigh=ratio<1?Math.min(4,Math.max(1,Math.round(1/ratio))):1;
+   }
   }
  }
  if(!isMap()&&view==='height')view='result';
