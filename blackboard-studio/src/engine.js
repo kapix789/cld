@@ -66,6 +66,7 @@ const PRESETS = {
 
 function gaussBlur(src, w, h, radius) {
     if (radius <= 0) return new Float32Array(src);
+    if (radius >= 3) return boxBlur3(src, w, h, radius);
     const r = Math.ceil(radius * 2.5);
     const kernel = new Float32Array(r * 2 + 1);
     let sum = 0;
@@ -78,27 +79,65 @@ function gaussBlur(src, w, h, radius) {
 
     const tmp = new Float32Array(w * h);
     const out = new Float32Array(w * h);
+    const xInnerStart = Math.min(w, r), xInnerEnd = Math.max(xInnerStart, w - r);
+    const yInnerStart = Math.min(h, r), yInnerEnd = Math.max(yInnerStart, h - r);
 
     // Horizontal pass
     for (let y = 0; y < h; y++) {
-        for (let x = 0; x < w; x++) {
+        const row = y * w;
+        for (let x = 0; x < xInnerStart; x++) {
             let val = 0;
             for (let k = -r; k <= r; k++) {
-                const sx = Math.min(w - 1, Math.max(0, x + k));
-                val += src[y * w + sx] * kernel[k + r];
+                const sx = x + k < 0 ? 0 : x + k >= w ? w - 1 : x + k;
+                val += src[row + sx] * kernel[k + r];
             }
-            tmp[y * w + x] = val;
+            tmp[row + x] = val;
+        }
+        for (let x = xInnerStart; x < xInnerEnd; x++) {
+            let val = 0;
+            const base = row + x - r;
+            for (let k = 0; k < kernel.length; k++) val += src[base + k] * kernel[k];
+            tmp[row + x] = val;
+        }
+        for (let x = xInnerEnd; x < w; x++) {
+            let val = 0;
+            for (let k = -r; k <= r; k++) {
+                const sx = x + k < 0 ? 0 : x + k >= w ? w - 1 : x + k;
+                val += src[row + sx] * kernel[k + r];
+            }
+            tmp[row + x] = val;
         }
     }
     // Vertical pass
-    for (let y = 0; y < h; y++) {
+    for (let y = 0; y < yInnerStart; y++) {
+        const row = y * w;
         for (let x = 0; x < w; x++) {
             let val = 0;
             for (let k = -r; k <= r; k++) {
-                const sy = Math.min(h - 1, Math.max(0, y + k));
+                const sy = y + k < 0 ? 0 : y + k >= h ? h - 1 : y + k;
                 val += tmp[sy * w + x] * kernel[k + r];
             }
-            out[y * w + x] = val;
+            out[row + x] = val;
+        }
+    }
+    for (let y = yInnerStart; y < yInnerEnd; y++) {
+        const row = y * w;
+        for (let x = 0; x < w; x++) {
+            let val = 0;
+            let idx = (y - r) * w + x;
+            for (let k = 0; k < kernel.length; k++, idx += w) val += tmp[idx] * kernel[k];
+            out[row + x] = val;
+        }
+    }
+    for (let y = yInnerEnd; y < h; y++) {
+        const row = y * w;
+        for (let x = 0; x < w; x++) {
+            let val = 0;
+            for (let k = -r; k <= r; k++) {
+                const sy = y + k < 0 ? 0 : y + k >= h ? h - 1 : y + k;
+                val += tmp[sy * w + x] * kernel[k + r];
+            }
+            out[row + x] = val;
         }
     }
     return out;
@@ -196,117 +235,114 @@ function localContrast(gray, w, h, strength) {
     return out;
 }
 
-// Simple connected component removal by size
+// Simple connected component removal by size (zero per-pixel allocations)
 function removeSmallComponents(mask, w, h, minSize) {
     if (minSize <= 0) return mask;
-    const visited = new Uint8Array(w * h);
-    const out = new Uint8Array(w * h);
-    const stack = [];
+    const total = w * h;
+    const visited = new Uint8Array(total);
+    const out = new Uint8Array(total);
+    const stack = new Int32Array(total);
+    const region = new Int32Array(total);
 
-    for (let y = 0; y < h; y++) {
-        for (let x = 0; x < w; x++) {
-            const idx = y * w + x;
-            if (visited[idx] || !mask[idx]) continue;
-            // Flood fill
-            stack.length = 0;
-            stack.push(idx);
-            visited[idx] = 1;
-            let count = 0;
-            const region = [];
-            while (stack.length) {
-                const ci = stack.pop();
-                region.push(ci);
-                count++;
-                const cx = ci % w, cy = (ci - cx) / w;
-                for (const [dx, dy] of [[-1,0],[1,0],[0,-1],[0,1]]) {
-                    const nx = cx+dx, ny = cy+dy;
-                    if (nx>=0 && nx<w && ny>=0 && ny<h) {
-                        const ni = ny*w+nx;
-                        if (!visited[ni] && mask[ni]) { visited[ni]=1; stack.push(ni); }
-                    }
-                }
-            }
-            if (count >= minSize) region.forEach(i => out[i] = 1);
+    for (let idx = 0; idx < total; idx++) {
+        if (visited[idx] || !mask[idx]) continue;
+        let top = 0, count = 0;
+        stack[top++] = idx;
+        visited[idx] = 1;
+        while (top > 0) {
+            const ci = stack[--top];
+            region[count++] = ci;
+            const cx = ci % w;
+            if (cx > 0) { const ni = ci - 1; if (!visited[ni] && mask[ni]) { visited[ni] = 1; stack[top++] = ni; } }
+            if (cx + 1 < w) { const ni = ci + 1; if (!visited[ni] && mask[ni]) { visited[ni] = 1; stack[top++] = ni; } }
+            if (ci >= w) { const ni = ci - w; if (!visited[ni] && mask[ni]) { visited[ni] = 1; stack[top++] = ni; } }
+            if (ci + w < total) { const ni = ci + w; if (!visited[ni] && mask[ni]) { visited[ni] = 1; stack[top++] = ni; } }
+        }
+        if (count >= minSize) {
+            for (let k = 0; k < count; k++) out[region[k]] = 1;
         }
     }
     return out;
 }
 
-// Gap repair: dilate then intersect with original
 // Morphological closing bridges narrow breaks, then restores stroke thickness.
+// Square box dilation/erosion factors into separable 1D sliding-count passes (O(1) per pixel).
 function repairGaps(mask, w, h, radius) {
     if (!radius) return mask;
+    const total = w * h;
     let src = mask;
-    for (const dilation of [true, false]) {
-        const out = new Uint8Array(w*h);
-        for (let y=0;y<h;y++) for(let x=0;x<w;x++) {
-            let value = dilation ? 0 : 1;
-            search: for(let dy=-radius;dy<=radius;dy++) for(let dx=-radius;dx<=radius;dx++) {
-                const nx=Math.max(0,Math.min(w-1,x+dx)), ny=Math.max(0,Math.min(h-1,y+dy));
-                if (dilation ? src[ny*w+nx] : !src[ny*w+nx]) { value=dilation?1:0; break search; }
+    const tmp = new Uint8Array(total);
+    const pass1D = (from, to, len, lines, step, stride, r, target) => {
+        const other = 1 - target;
+        const initEnd = Math.min(len - 1, r);
+        for (let line = 0; line < lines; line++) {
+            const base = line * stride;
+            let hits = 0;
+            for (let k = 0; k <= initEnd; k++) if (from[base + k * step] === target) hits++;
+            for (let i = 0; i < len; i++) {
+                to[base + i * step] = hits > 0 ? target : other;
+                const leave = i - r, enter = i + r + 1;
+                if (leave >= 0 && from[base + leave * step] === target) hits--;
+                if (enter < len && from[base + enter * step] === target) hits++;
             }
-            out[y*w+x]=value;
         }
-        src=out;
+    };
+    for (const target of [1, 0]) {
+        const out = new Uint8Array(total);
+        pass1D(src, tmp, w, h, 1, w, radius, target);
+        pass1D(tmp, out, h, w, w, 1, radius, target);
+        src = out;
     }
     return src;
 }
 
-// Fill small white holes inside black regions
+// Fill small white holes inside black regions (zero per-pixel allocations)
 function fillHoles(mask, w, h, maxSize) {
     if (maxSize <= 0) return mask;
-    const visited = new Uint8Array(w * h);
+    const total = w * h;
+    const visited = new Uint8Array(total);
     const out = new Uint8Array(mask);
-    const stack = [];
+    const stack = new Int32Array(total);
+    const hole = new Int32Array(total);
+    let top = 0;
 
     // Flood fill white regions from border (these are background)
     for (let x = 0; x < w; x++) {
-        if (!mask[x] && !visited[x]) { stack.push(x); visited[x]=1; }
-        const bi = (h-1)*w+x;
-        if (!mask[bi] && !visited[bi]) { stack.push(bi); visited[bi]=1; }
+        if (!mask[x] && !visited[x]) { stack[top++] = x; visited[x] = 1; }
+        const bi = (h - 1) * w + x;
+        if (!mask[bi] && !visited[bi]) { stack[top++] = bi; visited[bi] = 1; }
     }
     for (let y = 0; y < h; y++) {
-        if (!mask[y*w] && !visited[y*w]) { stack.push(y*w); visited[y*w]=1; }
-        const ri = y*w+w-1;
-        if (!mask[ri] && !visited[ri]) { stack.push(ri); visited[ri]=1; }
+        const li = y * w;
+        if (!mask[li] && !visited[li]) { stack[top++] = li; visited[li] = 1; }
+        const ri = li + w - 1;
+        if (!mask[ri] && !visited[ri]) { stack[top++] = ri; visited[ri] = 1; }
     }
-    while (stack.length) {
-        const ci = stack.pop();
-        const cx = ci%w, cy = (ci-cx)/w;
-        for (const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1]]) {
-            const nx=cx+dx, ny=cy+dy;
-            if (nx>=0&&nx<w&&ny>=0&&ny<h) {
-                const ni = ny*w+nx;
-                if (!visited[ni] && !mask[ni]) { visited[ni]=1; stack.push(ni); }
-            }
-        }
+    while (top > 0) {
+        const ci = stack[--top];
+        const cx = ci % w;
+        if (cx > 0) { const ni = ci - 1; if (!visited[ni] && !mask[ni]) { visited[ni] = 1; stack[top++] = ni; } }
+        if (cx + 1 < w) { const ni = ci + 1; if (!visited[ni] && !mask[ni]) { visited[ni] = 1; stack[top++] = ni; } }
+        if (ci >= w) { const ni = ci - w; if (!visited[ni] && !mask[ni]) { visited[ni] = 1; stack[top++] = ni; } }
+        if (ci + w < total) { const ni = ci + w; if (!visited[ni] && !mask[ni]) { visited[ni] = 1; stack[top++] = ni; } }
     }
     // Any unvisited white pixel is an interior hole — fill if small
-    for (let y = 0; y < h; y++) {
-        for (let x = 0; x < w; x++) {
-            const idx = y*w+x;
-            if (!mask[idx] && !visited[idx]) {
-                // Count hole size
-                stack.length = 0;
-                stack.push(idx);
-                visited[idx] = 1;
-                let count = 0;
-                const hole = [];
-                while (stack.length) {
-                    const ci = stack.pop();
-                    hole.push(ci);
-                    count++;
-                    const cx=ci%w, cy=(ci-cx)/w;
-                    for (const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1]]) {
-                        const nx=cx+dx, ny=cy+dy;
-                        if (nx>=0&&nx<w&&ny>=0&&ny<h) {
-                            const ni=ny*w+nx;
-                            if (!visited[ni] && !mask[ni]) { visited[ni]=1; stack.push(ni); }
-                        }
-                    }
-                }
-                if (count <= maxSize) hole.forEach(i => out[i] = 1);
-            }
+    for (let idx = 0; idx < total; idx++) {
+        if (mask[idx] || visited[idx]) continue;
+        let hTop = 0, count = 0;
+        stack[hTop++] = idx;
+        visited[idx] = 1;
+        while (hTop > 0) {
+            const ci = stack[--hTop];
+            hole[count++] = ci;
+            const cx = ci % w;
+            if (cx > 0) { const ni = ci - 1; if (!visited[ni] && !mask[ni]) { visited[ni] = 1; stack[hTop++] = ni; } }
+            if (cx + 1 < w) { const ni = ci + 1; if (!visited[ni] && !mask[ni]) { visited[ni] = 1; stack[hTop++] = ni; } }
+            if (ci >= w) { const ni = ci - w; if (!visited[ni] && !mask[ni]) { visited[ni] = 1; stack[hTop++] = ni; } }
+            if (ci + w < total) { const ni = ci + w; if (!visited[ni] && !mask[ni]) { visited[ni] = 1; stack[hTop++] = ni; } }
+        }
+        if (count <= maxSize) {
+            for (let k = 0; k < count; k++) out[hole[k]] = 1;
         }
     }
     return out;
@@ -474,15 +510,24 @@ function renderPreset(gray, w, h, thresh, extra, lw, S) {
             let ink = new Uint8Array(w*h);
             for (let i = 0; i < w*h; i++) if (gray[i] < inkLevel || coarse[i] - fine[i] > edgeT) ink[i] = 1;
             // Tiny specks are printed screentone dots or grain in the source, not drawn ink.
-            ink = removeSmallComponents(ink, w, h, 12);
+            const minSpeck = Math.max(2, Math.min(12, Math.round(12 * Math.min(1, (w * h) / (240 * 160)))));
+            ink = removeSmallComponents(ink, w, h, minSpeck);
             // Read tones from a blurred copy that only averages non-ink pixels: printed screentone
             // turns into flat grey before re-screening, and black areas don't darken their surroundings.
             const paperOnly = new Float32Array(w*h), weight = new Float32Array(w*h);
             for (let i = 0; i < w*h; i++) if (!ink[i]) { paperOnly[i] = gray[i]; weight[i] = 1; }
             const sum = gaussBlur(paperOnly, w, h, pitch * 0.45), share = gaussBlur(weight, w, h, pitch * 0.45), toneSrc = new Float32Array(w*h);
-            for (let i = 0; i < w*h; i++) toneSrc[i] = share[i] > 0.05 ? sum[i] / share[i] : gray[i];
-            // The lightest areas print as paper, which also cleans up yellowed scans.
-            const sorted = Float32Array.from(toneSrc).sort(), paper = Math.max(inkLevel + 30, Math.min(245, Math.max(180, sorted[Math.floor((sorted.length - 1) * 0.92)])));
+            const hist = new Int32Array(256);
+            for (let i = 0; i < w*h; i++) {
+                const v = share[i] > 0.05 ? sum[i] / share[i] : gray[i];
+                toneSrc[i] = v;
+                hist[v <= 0 ? 0 : v >= 255 ? 255 : (v + 0.5) | 0]++;
+            }
+            // The lightest areas print as paper, which also cleans up yellowed scans (O(N) 92nd percentile).
+            const p92Target = Math.floor((w * h - 1) * 0.92);
+            let acc = 0, p92 = 255;
+            for (let b = 0; b < 256; b++) { acc += hist[b]; if (acc > p92Target) { p92 = b; break; } }
+            const paper = Math.max(inkLevel + 30, Math.min(245, Math.max(180, p92)));
             const cosA = Math.SQRT1_2, sinA = Math.SQRT1_2, maxCover = 0.75;
             for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
                 const i = y*w+x;
@@ -886,8 +931,8 @@ function localStats(gray,w,h,radius) {
     }
     return {mean,std};
 }
-const DEFAULTS={boardsWide:7,boardsHigh:4,ratioLocked:true,fitMode:'contain',preset:'manga',labVals:{},gamma:100,denoise:0,localContrast:0,whiteProtect:0,minComponent:0,gapRadius:0,holeFill:0,threshold:128,contrast:0,sharpness:0,extra:3,lineWeight:0,invert:false,smoothing:true,detailboost:false,mixOn:false,mixPreset:'threshold',mixRatio:50,mixMethod:'spatial',mixThresholdB:128,mixExtraB:5,renderMode:'mask',exportMode:'auto',flipOutput:false,planName:'blackboard-plan',quality:18};
-const ranges={boardsWide:[1,200],boardsHigh:[1,200],gamma:[50,200],denoise:[0,4],localContrast:[0,100],whiteProtect:[0,100],minComponent:[0,32],gapRadius:[0,2],holeFill:[0,32],threshold:[0,255],contrast:[0,50],sharpness:[0,10],extra:[1,10],lineWeight:[-3,3],mixRatio:[0,100],mixThresholdB:[0,255],mixExtraB:[1,10],quality:[1,112]};
+const DEFAULTS={mode:'blackboard',boardsWide:7,boardsHigh:4,mapsWide:1,mapsHigh:1,mapLayout:'flat',mapShading:'binary',mapPalette:'concrete',mapDither:'floyd',mapMaxHeight:32,mapSupport:'none',wallFacing:'north',ratioLocked:true,fitMode:'contain',preset:'manga',labVals:{},gamma:100,denoise:0,localContrast:0,whiteProtect:0,minComponent:0,gapRadius:0,holeFill:0,threshold:128,contrast:0,sharpness:0,extra:3,lineWeight:0,invert:false,smoothing:true,detailboost:false,mixOn:false,mixPreset:'threshold',mixRatio:50,mixMethod:'spatial',mixThresholdB:128,mixExtraB:5,renderMode:'mask',exportMode:'auto',flipOutput:false,planName:'blackboard-plan',quality:18};
+const ranges={boardsWide:[1,200],boardsHigh:[1,200],mapsWide:[1,25],mapsHigh:[1,25],mapMaxHeight:[4,256],gamma:[50,200],denoise:[0,4],localContrast:[0,100],whiteProtect:[0,100],minComponent:[0,32],gapRadius:[0,2],holeFill:[0,32],threshold:[0,255],contrast:[0,50],sharpness:[0,10],extra:[1,10],lineWeight:[-3,3],mixRatio:[0,100],mixThresholdB:[0,255],mixExtraB:[1,10],quality:[1,112]};
 function settings(raw={}) {
     if(!raw||typeof raw!=='object'||Array.isArray(raw))raw={};
     const s=JSON.parse(JSON.stringify(DEFAULTS));
@@ -896,7 +941,7 @@ function settings(raw={}) {
         if(k in ranges){const v=Number(raw[k]);if(Number.isFinite(v)&&raw[k]!==undefined)s[k]=Math.max(ranges[k][0],Math.min(ranges[k][1],Math.round(v)));}
         else if(typeof s[k]==='boolean'&&typeof raw[k]==='boolean')s[k]=raw[k];
     }
-    for(const [k,choices] of Object.entries({fitMode:['contain','cover','stretch'],preset:Object.keys(PRESETS),mixPreset:Object.keys(PRESETS),mixMethod:['spatial','add','intersect','edgefill'],renderMode:['mask','chalk'],exportMode:['auto','mask','chalk']})) if(choices.includes(raw[k]))s[k]=raw[k];
+    for(const [k,choices] of Object.entries({mode:['blackboard','mapart'],mapLayout:['flat','staircase'],mapShading:['binary','grayscale'],mapPalette:['concrete','wool','carpet','snow_stone'],mapDither:['floyd','atkinson','bayer8','none'],mapSupport:['none','cobblestone','glass'],wallFacing:['north','south','east','west'],fitMode:['contain','cover','stretch'],preset:Object.keys(PRESETS),mixPreset:Object.keys(PRESETS),mixMethod:['spatial','add','intersect','edgefill'],renderMode:['mask','chalk'],exportMode:['auto','mask','chalk']})) if(choices.includes(raw[k]))s[k]=raw[k];
     if(typeof raw.planName==='string')s.planName=raw.planName.slice(0,100);
     for(const [k,p] of Object.entries(PRESETS))s.labVals[k]=p.lab.map((cfg,i)=>{const v=Number(raw.labVals?.[k]?.[i]);return Number.isFinite(v)?Math.max(cfg.min,Math.min(cfg.max,Math.round(v))):cfg.def;});
     return s;
@@ -931,9 +976,9 @@ function processPrepared(gray,w,h,s) {
     let mask=renderPreset(gray,w,h,s.threshold,s.extra,s.lineWeight,s);
     if(s.mixOn){
         const bSettings={...s,preset:s.mixPreset,labVals:{...s.labVals,[s.mixPreset]:[...(s.labVals[s.mixPreset]||PRESETS[s.mixPreset].lab.map(c=>c.def))]}};
-        // The secondary threshold is meaningful for threshold-based presets.
+        // Scale mixThresholdB (0..255) into the secondary preset's actual Threshold range.
         const cfg=PRESETS[s.mixPreset].lab;
-        cfg.forEach((v,i)=>{if(v.label==='Threshold')bSettings.labVals[s.mixPreset][i]=s.mixThresholdB;});
+        cfg.forEach((v,i)=>{if(v.label==='Threshold')bSettings.labVals[s.mixPreset][i]=(v.min===0&&v.max===255)?s.mixThresholdB:Math.round(v.min+(s.mixThresholdB/255)*(v.max-v.min));});
         const b=renderPreset(gray,w,h,s.mixThresholdB,s.mixExtraB,s.lineWeight,bSettings),ratio=s.mixRatio/100;
         for(let i=0;i<mask.length;i++){
             const a=mask[i];
@@ -962,11 +1007,12 @@ function plan(mask,w,h,s) {
         for(let y=0;y<16;y++){let row='';for(let x=0;x<16;x++){const v=mask[(by*16+y)*w+bx*16+x]?1:0;row+=v;count+=v;}rows.push(row);}
         boards.push({x:bx,y:by,blackPixelCount:count,drawPixelCount:count,rows});
     }
-    return {kind:'supplementaries-blackboard-plan',version:2,generator:'Blackboard Studio 9.5.0',createdAt:new Date().toISOString(),legend:{'0':'Leave this pixel white.','1':'Draw this pixel as black in Minecraft.'},output:{boardsWide:s.boardsWide,boardsHigh:s.boardsHigh,tileSize:16,preset:s.preset,threshold:s.threshold,contrast:s.contrast,sharpness:s.sharpness,extra:s.extra,fitMode:s.fitMode,invert:false,renderMode:s.renderMode,exportMode:s.exportMode,drawColor:'black',backgroundColor:'white',drawMeaning:'1 means draw; 0 means leave the background.',maskPolarity:'stable',sourceInversionIsIndependent:true,previewMatched:s.renderMode==='mask',sourceInverted:s.invert,exportFlipped:s.flipOutput,totalWidth:w,totalHeight:h},boardCount:boards.length,boards};
+    return {kind:'supplementaries-blackboard-plan',version:2,generator:'Blackboard Studio 9.6.0',createdAt:new Date().toISOString(),legend:{'0':'Leave this pixel white.','1':'Draw this pixel as black in Minecraft.'},output:{boardsWide:s.boardsWide,boardsHigh:s.boardsHigh,tileSize:16,preset:s.preset,threshold:s.threshold,contrast:s.contrast,sharpness:s.sharpness,extra:s.extra,fitMode:s.fitMode,invert:false,renderMode:s.renderMode,exportMode:s.exportMode,drawColor:'black',backgroundColor:'white',drawMeaning:'1 means draw; 0 means leave the background.',maskPolarity:'stable',sourceInversionIsIndependent:true,previewMatched:s.renderMode==='mask',sourceInverted:s.invert,exportFlipped:s.flipOutput,totalWidth:w,totalHeight:h},boardCount:boards.length,boards};
 }
 function wall(s) {
-    const {boardsWide:w,boardsHigh:h}=settings(s),block='supplementaries:blackboard',count=w*h;
-    const statePosArrayList=`{blockstatemap:[{Name:"${block}",Properties:{facing:"north",waterlogged:"false"}}],endpos:{X:${w-1},Y:${h-1},Z:0},startpos:{X:0,Y:0,Z:0},statelist:[I;${new Array(count).fill(0).join(',')}]}`;
+    const cfg=settings(s),{boardsWide:w,boardsHigh:h,wallFacing:facing}=cfg,block='supplementaries:blackboard',count=w*h;
+    const end=facing==='east'||facing==='west'?`{X:0,Y:${h-1},Z:${w-1}}`:`{X:${w-1},Y:${h-1},Z:0}`;
+    const statePosArrayList=`{blockstatemap:[{Name:"${block}",Properties:{facing:"${facing}",waterlogged:"false"}}],endpos:${end},startpos:{X:0,Y:0,Z:0},statelist:[I;${new Array(count).fill(0).join(',')}]}`;
     return {name:`blackboard-wall-${w}x${h}`,statePosArrayList,requiredItems:{[`supplementaries:Reference{ResourceKey[minecraft:item / ${block}]=${block}}`]:count}};
 }
 // Heuristic only: compare coarse tone and edge preservation, not perceived quality.

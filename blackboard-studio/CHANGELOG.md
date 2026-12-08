@@ -1,3 +1,25 @@
+# 9.6.0
+
+## Monochrome Minecraft Map Art (Flat & 3D Staircase)
+- Added a **Blackboard · 16×16 / Map Art · 128×128** target switch in the sidebar while keeping all Supplementaries blackboard plan and wall formats unchanged.
+- Supports both **Flat (2D, 1 block tall)** and **Staircase (3D valley-compacted)** layouts using exact Minecraft Java `MapColor` neutral shades (`Concrete`, `Wool`, `Carpet`, and `Snow + Stone + Concrete`).
+- Supports both **1-bit B&W** (using all 30 existing styles) and **Monochrome Grayscale** (4–5 flat shades or 12–15 staircased shades with Floyd-Steinberg, Atkinson, Bayer 8×8, or posterized quantization).
+- Exact per-column feasible-interval valley staircase solver guarantees every pixel's rendered in-game shade matches the preview while keeping total Y-height minimal and strictly within the chosen cap (`16–256` blocks).
+- Added offline, zero-dependency Map Art exports:
+  - **Building Gadgets 2 JSON** for both flat and 3D staircased builds (exact `Cursor3D` block order, north reference row, optional under-carpet support blocks, and automatic per-map / volume-safe sections with exact `(X, Y, Z)` paste offsets).
+  - **Litematica (`.litematic`)** v6 schematic and **Vanilla / Create / WorldEdit (`.nbt`)** structure files via browser `CompressionStream('gzip')`.
+  - **Material list** (exact counts, stacks, and shulker boxes) and native-resolution **Map / Elevation Heightmap PNG** exports.
+
+## Speed & Fixes
+- Large-wall rendering is **2×–8× faster**: wide Gaussian blurs (`sigma ≥ 3`) route through 3-pass box blur, `removeSmallComponents` and `fillHoles` use preallocated `Int32Array` stacks without per-pixel array allocations, `repairGaps` uses separable 1D sliding-count passes, and Manga Panel's 92nd-percentile paper detection uses an O(N) 256-bin histogram instead of sorting all pixels.
+- Fixed secondary style mixing (`mixThresholdB`) scaling into non-0..255 `Threshold` ranges (such as `lineart`, `bold`, and `halftone`) instead of blanking them.
+- Fixed Mega compare sweeping `extra` on styles that ignore it, and guarded against an empty single-style table if a time limit triggers with mixing enabled.
+- Fixed preview pointer edge clamping, draft autosave on Undo/Redo, `pagehide` bfcache worker URL revocation, empty-MIME image drop fallback, and Mega compare A/B canvas cleanup.
+
+## UX & Cleanup
+- Upgraded the tile inspector with a crisp 16×16 pixel grid + 4×4 quadrant guides, live pixel/block hover coordinates, 2D arrow-key navigation, **Next with ink** (Blackboard), and **Copy BG2 map** (Map Art).
+- Added `Ctrl/⌘ + wheel` zoom, `+`/`-` shortcuts, drag-to-pan when zoomed in, cardinal **Wall facing** (`North / South / East / West`) on Building Gadgets wall exports, richer Mega compare candidate summaries, and consolidated `src/styles.css`.
+
 # 9.5.0
 
 - New style: **Manga Panel**, for converting existing manga, manhwa or comic art. Dark ink (lines, solid blacks, lettering) stays solid, colour and grey areas become a 45° dot screentone, and tone boundaries without a drawn line get one on their darker side. Printed screentone in the source is re-screened cleanly instead of turning into moiré, and yellowed paper prints white.
