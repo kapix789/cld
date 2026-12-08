@@ -166,9 +166,14 @@ details[open]>summary:after{content:'−'}
 .export-card p{font-size:11px;color:var(--muted);line-height:1.7;margin-bottom:12px}
 .export-card select{font-size:11px}
 .material-list{display:flex;flex-direction:column;gap:6px;margin:10px 0 12px;font:10px/1.5 var(--mono)}
-.material-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:6px 8px;border-radius:6px;background:#ffffff05;border:1px solid #ffffff10}
-.material-row strong{color:var(--text);font-weight:500}
+.material-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;background:#ffffff05;border:1px solid #ffffff10}
+.material-label{display:flex;align-items:center;gap:7px;min-width:0}
+.material-row strong{color:var(--text);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .material-row span{color:#b6c2ed;text-align:right;white-space:nowrap}
+.block-swatch{width:10px;height:10px;border-radius:2px;flex-shrink:0;border:1px solid #ffffff38;display:inline-block}
+.crop-box{margin-top:12px;padding:10px 11px 6px;border-radius:8px;background:#ffffff04;border:1px solid #ffffff14}
+.crop-heading{margin-bottom:4px}
+.crop-box .slider-control{margin:8px 0 2px}
 
 .compare-bar{display:flex;gap:12px;align-items:center;padding:5px 15px;font:10px var(--mono);color:var(--muted);border-top:1px solid #ffffff12}
 .compare-bar input{margin:5px 0}
@@ -320,7 +325,7 @@ progress{width:100%;height:4px;accent-color:var(--accent);margin:15px 0 0}
 </head>
 <body>
 <header class="app-header">
-  <a class="brand" href="#" aria-label="Blackboard Studio home"><span class="brand-mark" aria-hidden="true">▦</span><span>blackboard<span class="brand-sub">STUDIO / 09.6.0</span></span></a>
+  <a class="brand" href="#" aria-label="Blackboard Studio home"><span class="brand-mark" aria-hidden="true">▦</span><span>blackboard<span class="brand-sub">STUDIO / 09.7.0</span></span></a>
   <span class="local-badge"><i></i> Local by design</span>
   <div class="header-actions"><button id="undo" class="icon-button" title="Undo (Ctrl/⌘ Z)" aria-label="Undo" disabled>↶</button><button id="redo" class="icon-button" title="Redo (Ctrl/⌘ Shift Z)" aria-label="Redo" disabled>↷</button><span class="header-divider"></span><button id="openProject">Open project</button><button id="saveProject" disabled>Save project <span aria-hidden="true">↗</span></button></div>
 </header>
@@ -348,14 +353,19 @@ progress{width:100%;height:4px;accent-color:var(--accent);margin:15px 0 0}
       <div id="mapDims" hidden>
         <div class="dimensions"><label>Maps W<input id="mapsWide" type="number" min="1" max="25" value="1"></label><button id="mapRatioLocked" class="lock-button active" aria-label="Lock aspect ratio" aria-pressed="true" title="Lock aspect ratio">⇄</button><label>Maps H<input id="mapsHigh" type="number" min="1" max="25" value="1"></label></div>
         <div class="field"><label for="mapPresetSize">Map grid target</label><div class="inline-field"><select id="mapPresetSize"><option value="1" selected>1×1 · 128×128</option><option value="2">≈4 maps · 256 px</option><option value="3">≈9 maps · 384 px</option><option value="4">≈16 maps · 512 px</option><option value="6">≈36 maps · 768 px</option><option value="8">≈64 maps · 1,024 px</option></select><button id="mapAutoFit" title="Apply map count to source aspect ratio" disabled>Apply</button></div></div>
+        <button id="optimize1x1" class="wide primary" disabled title="Sets 1×1 Cover, 18-shade Survival B&W staircase, Auto-levels, contour boost, and balanced dithering">✦ &nbsp; Optimize for 1×1 map</button>
         <div class="field"><label for="mapLayout">Map layout</label><select id="mapLayout"><option value="flat">Flat · 1 block tall (2D)</option><option value="staircase">Staircase · 3D shaded (valley)</option></select></div>
         <div class="field" id="mapMaxHeightField" hidden><label for="mapMaxHeight">Max staircase height</label><select id="mapMaxHeight"><option value="16">16 blocks · compact for BG2</option><option value="32" selected>32 blocks · balanced</option><option value="64">64 blocks · smooth gradients</option><option value="128">128 blocks · tall</option><option value="256">256 blocks · full world height</option></select></div>
-        <div class="field"><label for="mapShading">Black &amp; white shading</label><select id="mapShading"><option value="binary">1-bit B&amp;W · use 30 styles</option><option value="grayscale">Monochrome grayscale · 4–15 shades</option></select></div>
+        <div class="field"><label for="mapShading">Black &amp; white shading</label><select id="mapShading"><option value="binary">1-bit B&amp;W · use 30 styles</option><option value="grayscale">Monochrome grayscale · 4–24 shades</option></select></div>
         <div class="field" id="mapDitherField" hidden><label for="mapDither">Grayscale dithering</label><select id="mapDither"><option value="floyd">Floyd-Steinberg · smooth</option><option value="atkinson">Atkinson · crisp contrast</option><option value="bayer8">Bayer 8×8 · ordered pattern</option><option value="none">None · flat posterize</option></select></div>
-        <div class="field"><label for="mapPalette">Block palette</label><select id="mapPalette"><option value="concrete">Concrete · 4 tones (4 / 12 shades)</option><option value="wool">Wool · 4 tones (4 / 12 shades)</option><option value="carpet">Carpet · 4 tones (needs support)</option><option value="snow_stone">Snow + Stone + Concrete · 5 tones (5 / 15)</option></select></div>
+        <div class="field"><label for="mapPalette">Block palette</label><select id="mapPalette"><option value="concrete">Concrete · 4 tones (4 / 12 shades)</option><option value="wool">Wool · 4 tones (4 / 12 shades)</option><option value="carpet">Carpet · 4 tones (needs support)</option><option value="snow_stone">Snow + Stone + Concrete · 5 tones (5 / 15)</option><option value="grayscale6">Survival B&amp;W · 6 tones (6 / 18 shades)</option><option value="grayscale8">Full Neutral B&amp;W · 8 tones (8 / 24 shades)</option></select></div>
         <div class="field" id="mapSupportField"><label for="mapSupport">Support blocks underneath</label><select id="mapSupport"><option value="none">None (solid blocks)</option><option value="cobblestone">Cobblestone underneath</option><option value="glass">Glass underneath</option></select></div>
       </div>
       <div class="field"><label for="fitMode">Image placement</label><select id="fitMode"><option value="contain">Contain · keep whole image</option><option value="cover">Cover · crop to fill</option><option value="stretch">Stretch · fill dimensions</option></select></div>
+      <div id="cropBox" class="crop-box" hidden>
+        <div class="section-heading crop-heading"><span class="tiny">CROP FRAMING</span><button id="resetCrop" class="text-button">Reset</button></div>
+        <div id="cropControls"></div>
+      </div>
       <div class="wall-summary"><span id="wallPixels">112 × 64 pixels</span><span id="wallBoards">28 boards</span></div>
       <p id="reach" class="hint">Within the original ±64-block span.</p>
     </section>
@@ -374,7 +384,7 @@ progress{width:100%;height:4px;accent-color:var(--accent);margin:15px 0 0}
     </section>
   </aside>
   <section class="workspace" aria-label="Image preview">
-    <div class="workspace-title"><div><span class="eyebrow" id="workspaceEyebrow">LIVE PREVIEW · BLACKBOARD</span><h1 id="workspaceTitle">Image workspace.</h1></div><span class="version-tag">BLACKBOARD<br>STUDIO 9.6.0</span></div>
+    <div class="workspace-title"><div><span class="eyebrow" id="workspaceEyebrow">LIVE PREVIEW · BLACKBOARD</span><h1 id="workspaceTitle">Image workspace.</h1></div><span class="version-tag">BLACKBOARD<br>STUDIO 9.7.0</span></div>
     <div class="canvas-card">
       <div class="canvas-toolbar"><div class="segmented" aria-label="Preview mode"><button data-view="result" class="active" aria-pressed="true">Result</button><button data-view="source" aria-pressed="false">Source</button><button data-view="compare" aria-pressed="false">Compare</button><button data-view="height" aria-pressed="false" hidden>Height</button></div><button id="grid" class="icon-button" title="Toggle grid (G)" aria-label="Toggle board or map grid" aria-pressed="false">▦</button><select id="renderMode" aria-label="Preview appearance"><option value="mask">Ink on paper</option><option value="chalk">Chalk on board</option></select></div>
       <div id="stage" class="stage">
@@ -393,6 +403,8 @@ progress{width:100%;height:4px;accent-color:var(--accent);margin:15px 0 0}
     <div class="inspector-tabs" role="tablist" aria-label="Inspector"><button id="tuneTab" role="tab" aria-controls="tunePanel" aria-selected="true" class="active">Fine-tune</button><button id="exportTab" role="tab" aria-controls="exportPanel" aria-selected="false">Export <span>↗</span></button></div>
     <div id="tunePanel" role="tabpanel" aria-labelledby="tuneTab">
       <div class="inspector-intro"><span class="eyebrow">THE FINISHING TOUCHES</span><h2 id="activeName">Manga</h2><p id="activeDescription">Sleek ink lines</p></div>
+      <details id="liveMaterialsDetails" open hidden><summary>Materials needed <span id="liveMaterialsTotal" class="new-tag">—</span></summary><div class="details-body"><div id="liveMaterialList" class="material-list"><p class="hint">Render a map art to see required blocks.</p></div><button id="copyLiveMaterials" class="wide subtle" disabled>Copy material list</button></div></details>
+      <section class="tune-section" id="mapTuneSection" hidden><div class="section-heading"><h3>Map shading &amp; 1×1 detail</h3></div><div id="mapTuneControls"></div><label class="check-row"><span>Auto-levels (full B&amp;W range)</span><input id="mapAutoLevels" type="checkbox"></label></section>
       <section class="tune-section" id="labSection"><div class="section-heading"><h3>Style controls</h3><button id="resetStyle" class="text-button">Reset</button></div><div id="labControls"></div></section>
       <details open><summary>Tone &amp; detail</summary><div id="toneControls" class="details-body"></div></details>
       <details id="cleanupDetails"><summary>Cleanup</summary><div id="cleanupControls" class="details-body"></div></details>
@@ -1378,8 +1390,8 @@ function localStats(gray,w,h,radius) {
     }
     return {mean,std};
 }
-const DEFAULTS={mode:'blackboard',boardsWide:7,boardsHigh:4,mapsWide:1,mapsHigh:1,mapLayout:'flat',mapShading:'binary',mapPalette:'concrete',mapDither:'floyd',mapMaxHeight:32,mapSupport:'none',wallFacing:'north',ratioLocked:true,fitMode:'contain',preset:'manga',labVals:{},gamma:100,denoise:0,localContrast:0,whiteProtect:0,minComponent:0,gapRadius:0,holeFill:0,threshold:128,contrast:0,sharpness:0,extra:3,lineWeight:0,invert:false,smoothing:true,detailboost:false,mixOn:false,mixPreset:'threshold',mixRatio:50,mixMethod:'spatial',mixThresholdB:128,mixExtraB:5,renderMode:'mask',exportMode:'auto',flipOutput:false,planName:'blackboard-plan',quality:18};
-const ranges={boardsWide:[1,200],boardsHigh:[1,200],mapsWide:[1,25],mapsHigh:[1,25],mapMaxHeight:[4,256],gamma:[50,200],denoise:[0,4],localContrast:[0,100],whiteProtect:[0,100],minComponent:[0,32],gapRadius:[0,2],holeFill:[0,32],threshold:[0,255],contrast:[0,50],sharpness:[0,10],extra:[1,10],lineWeight:[-3,3],mixRatio:[0,100],mixThresholdB:[0,255],mixExtraB:[1,10],quality:[1,112]};
+const DEFAULTS={mode:'blackboard',boardsWide:7,boardsHigh:4,mapsWide:1,mapsHigh:1,mapLayout:'flat',mapShading:'binary',mapPalette:'concrete',mapDither:'floyd',mapDitherStrength:100,mapAutoLevels:false,mapLineBoost:0,mapMaxHeight:32,mapSupport:'none',cropZoom:100,cropX:50,cropY:50,wallFacing:'north',ratioLocked:true,fitMode:'contain',preset:'manga',labVals:{},gamma:100,denoise:0,localContrast:0,whiteProtect:0,minComponent:0,gapRadius:0,holeFill:0,threshold:128,contrast:0,sharpness:0,extra:3,lineWeight:0,invert:false,smoothing:true,detailboost:false,mixOn:false,mixPreset:'threshold',mixRatio:50,mixMethod:'spatial',mixThresholdB:128,mixExtraB:5,renderMode:'mask',exportMode:'auto',flipOutput:false,planName:'blackboard-plan',quality:18};
+const ranges={boardsWide:[1,200],boardsHigh:[1,200],mapsWide:[1,25],mapsHigh:[1,25],mapDitherStrength:[0,100],mapLineBoost:[0,100],mapMaxHeight:[4,256],cropZoom:[100,300],cropX:[0,100],cropY:[0,100],gamma:[50,200],denoise:[0,4],localContrast:[0,100],whiteProtect:[0,100],minComponent:[0,32],gapRadius:[0,2],holeFill:[0,32],threshold:[0,255],contrast:[0,50],sharpness:[0,10],extra:[1,10],lineWeight:[-3,3],mixRatio:[0,100],mixThresholdB:[0,255],mixExtraB:[1,10],quality:[1,112]};
 function settings(raw={}) {
     if(!raw||typeof raw!=='object'||Array.isArray(raw))raw={};
     const s=JSON.parse(JSON.stringify(DEFAULTS));
@@ -1388,7 +1400,7 @@ function settings(raw={}) {
         if(k in ranges){const v=Number(raw[k]);if(Number.isFinite(v)&&raw[k]!==undefined)s[k]=Math.max(ranges[k][0],Math.min(ranges[k][1],Math.round(v)));}
         else if(typeof s[k]==='boolean'&&typeof raw[k]==='boolean')s[k]=raw[k];
     }
-    for(const [k,choices] of Object.entries({mode:['blackboard','mapart'],mapLayout:['flat','staircase'],mapShading:['binary','grayscale'],mapPalette:['concrete','wool','carpet','snow_stone'],mapDither:['floyd','atkinson','bayer8','none'],mapSupport:['none','cobblestone','glass'],wallFacing:['north','south','east','west'],fitMode:['contain','cover','stretch'],preset:Object.keys(PRESETS),mixPreset:Object.keys(PRESETS),mixMethod:['spatial','add','intersect','edgefill'],renderMode:['mask','chalk'],exportMode:['auto','mask','chalk']})) if(choices.includes(raw[k]))s[k]=raw[k];
+    for(const [k,choices] of Object.entries({mode:['blackboard','mapart'],mapLayout:['flat','staircase'],mapShading:['binary','grayscale'],mapPalette:['concrete','wool','carpet','snow_stone','grayscale6','grayscale8'],mapDither:['floyd','atkinson','bayer8','none'],mapSupport:['none','cobblestone','glass'],wallFacing:['north','south','east','west'],fitMode:['contain','cover','stretch'],preset:Object.keys(PRESETS),mixPreset:Object.keys(PRESETS),mixMethod:['spatial','add','intersect','edgefill'],renderMode:['mask','chalk'],exportMode:['auto','mask','chalk']})) if(choices.includes(raw[k]))s[k]=raw[k];
     if(typeof raw.planName==='string')s.planName=raw.planName.slice(0,100);
     for(const [k,p] of Object.entries(PRESETS))s.labVals[k]=p.lab.map((cfg,i)=>{const v=Number(raw.labVals?.[k]?.[i]);return Number.isFinite(v)?Math.max(cfg.min,Math.min(cfg.max,Math.round(v))):cfg.def;});
     return s;
@@ -1454,7 +1466,7 @@ function plan(mask,w,h,s) {
         for(let y=0;y<16;y++){let row='';for(let x=0;x<16;x++){const v=mask[(by*16+y)*w+bx*16+x]?1:0;row+=v;count+=v;}rows.push(row);}
         boards.push({x:bx,y:by,blackPixelCount:count,drawPixelCount:count,rows});
     }
-    return {kind:'supplementaries-blackboard-plan',version:2,generator:'Blackboard Studio 9.6.0',createdAt:new Date().toISOString(),legend:{'0':'Leave this pixel white.','1':'Draw this pixel as black in Minecraft.'},output:{boardsWide:s.boardsWide,boardsHigh:s.boardsHigh,tileSize:16,preset:s.preset,threshold:s.threshold,contrast:s.contrast,sharpness:s.sharpness,extra:s.extra,fitMode:s.fitMode,invert:false,renderMode:s.renderMode,exportMode:s.exportMode,drawColor:'black',backgroundColor:'white',drawMeaning:'1 means draw; 0 means leave the background.',maskPolarity:'stable',sourceInversionIsIndependent:true,previewMatched:s.renderMode==='mask',sourceInverted:s.invert,exportFlipped:s.flipOutput,totalWidth:w,totalHeight:h},boardCount:boards.length,boards};
+    return {kind:'supplementaries-blackboard-plan',version:2,generator:'Blackboard Studio 9.7.0',createdAt:new Date().toISOString(),legend:{'0':'Leave this pixel white.','1':'Draw this pixel as black in Minecraft.'},output:{boardsWide:s.boardsWide,boardsHigh:s.boardsHigh,tileSize:16,preset:s.preset,threshold:s.threshold,contrast:s.contrast,sharpness:s.sharpness,extra:s.extra,fitMode:s.fitMode,invert:false,renderMode:s.renderMode,exportMode:s.exportMode,drawColor:'black',backgroundColor:'white',drawMeaning:'1 means draw; 0 means leave the background.',maskPolarity:'stable',sourceInversionIsIndependent:true,previewMatched:s.renderMode==='mask',sourceInverted:s.invert,exportFlipped:s.flipOutput,totalWidth:w,totalHeight:h},boardCount:boards.length,boards};
 }
 function wall(s) {
     const cfg=settings(s),{boardsWide:w,boardsHigh:h,wallFacing:facing}=cfg,block='supplementaries:blackboard',count=w*h;
@@ -1469,7 +1481,7 @@ function score(mask,gray,w,h) {
     for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;if(mask[i]){filled++;if(!mask[i-1]&&!mask[i+1]&&!mask[i-w]&&!mask[i+w])isolated++;}}
     return 1-error/blocks-(filled?isolated/filled*0.05:0);
 }
-const api={PRESETS,DEFAULTS,settings,process,processPrepared,preprocess,renderPreset,rgba,plan,wall,score,repairGaps,localStats,medianFilter,BAYER8};
+const api={PRESETS,DEFAULTS,settings,process,processPrepared,preprocess,renderPreset,rgba,plan,wall,score,repairGaps,localStats,medianFilter,gaussBlur,BAYER8};
 root.BlackboardEngine=api;
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 
@@ -1482,14 +1494,15 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;
 'use strict';
 
 const SHADE_MULT = [180, 220, 255]; // LOW (y < north), NORMAL (y == north), HIGH (y > north)
-const NORTH_BLOCK = { id: 'minecraft:cobblestone', name: 'Cobblestone (north edge)' };
+const NORTH_BLOCK = { id: 'minecraft:cobblestone', name: 'Cobblestone (north edge)', base: 112 };
 const SUPPORT_BLOCKS = {
-    cobblestone: { id: 'minecraft:cobblestone', name: 'Cobblestone (support)' },
-    glass: { id: 'minecraft:glass', name: 'Glass (support)' }
+    cobblestone: { id: 'minecraft:cobblestone', name: 'Cobblestone (support)', base: 112 },
+    glass: { id: 'minecraft:glass', name: 'Glass (support)', base: 195 }
 };
 
 // Exact neutral Minecraft Java MapColor base values (R = G = B):
-// SNOW=255, COLOR_LIGHT_GRAY=153, STONE=112, COLOR_GRAY=76, COLOR_BLACK=25.
+// SNOW=255, WOOL(Mushroom Stem)=199, METAL(Iron)=167, COLOR_LIGHT_GRAY=153,
+// STONE=112, DEEPSLATE=100, COLOR_GRAY=76, COLOR_BLACK=25.
 const PALETTES = {
     concrete: {
         name: 'Concrete · 4 tones',
@@ -1528,6 +1541,32 @@ const PALETTES = {
             { id: 'minecraft:snow_block', name: 'Snow Block', base: 255 },
             { id: 'minecraft:light_gray_concrete', name: 'Light Gray Concrete', base: 153 },
             { id: 'minecraft:cobblestone', name: 'Cobblestone', base: 112 },
+            { id: 'minecraft:gray_concrete', name: 'Gray Concrete', base: 76 },
+            { id: 'minecraft:black_concrete', name: 'Black Concrete', base: 25 }
+        ]
+    },
+    grayscale6: {
+        name: 'Survival B&W · 6 tones',
+        needsSupport: false,
+        blocks: [
+            { id: 'minecraft:snow_block', name: 'Snow Block', base: 255 },
+            { id: 'minecraft:light_gray_concrete', name: 'Light Gray Concrete', base: 153 },
+            { id: 'minecraft:cobblestone', name: 'Cobblestone', base: 112 },
+            { id: 'minecraft:cobbled_deepslate', name: 'Cobbled Deepslate', base: 100 },
+            { id: 'minecraft:gray_concrete', name: 'Gray Concrete', base: 76 },
+            { id: 'minecraft:black_concrete', name: 'Black Concrete', base: 25 }
+        ]
+    },
+    grayscale8: {
+        name: 'Full Neutral B&W · 8 tones',
+        needsSupport: false,
+        blocks: [
+            { id: 'minecraft:snow_block', name: 'Snow Block', base: 255 },
+            { id: 'minecraft:mushroom_stem', name: 'Mushroom Stem', base: 199 },
+            { id: 'minecraft:iron_block', name: 'Iron Block', base: 167 },
+            { id: 'minecraft:light_gray_concrete', name: 'Light Gray Concrete', base: 153 },
+            { id: 'minecraft:cobblestone', name: 'Cobblestone', base: 112 },
+            { id: 'minecraft:cobbled_deepslate', name: 'Cobbled Deepslate', base: 100 },
             { id: 'minecraft:gray_concrete', name: 'Gray Concrete', base: 76 },
             { id: 'minecraft:black_concrete', name: 'Black Concrete', base: 25 }
         ]
@@ -1594,6 +1633,7 @@ function build(gray, mask, w, h, s) {
     const layout = s.mapLayout === 'staircase' ? 'staircase' : 'flat';
     const shading = s.mapShading === 'grayscale' ? 'grayscale' : 'binary';
     const dither = ['floyd', 'atkinson', 'bayer8', 'none'].includes(s.mapDither) ? s.mapDither : 'floyd';
+    const ditherStrength = Math.max(0, Math.min(1, (Number.isFinite(s.mapDitherStrength) ? s.mapDitherStrength : 100) / 100));
     const maxH = layout === 'staircase' ? Math.max(2, Math.min(256, Math.round(s.mapMaxHeight || 32))) : 1;
     const total = w * h;
     const blocks = new Uint8Array(total);
@@ -1630,7 +1670,8 @@ function build(gray, mask, w, h, s) {
         if (!lower) return upper;
         if (!upper || lower === upper) return lower;
         const frac = (target - lower.luma) / (upper.luma - lower.luma);
-        const thresh = (bayer8[(z & 7) * 8 + (x & 7)] + 0.5) / 64;
+        const raw = (bayer8[(z & 7) * 8 + (x & 7)] + 0.5) / 64;
+        const thresh = 0.5 + (raw - 0.5) * ditherStrength;
         return frac > thresh ? upper : lower;
     }
 
@@ -1664,10 +1705,44 @@ function build(gray, mask, w, h, s) {
             }
         }
     } else {
-        // Grayscale monochrome: map source into the 4/5 flat or 12/15 staircased shades.
+        // Grayscale monochrome: map source into the 4–8 flat or 12–24 staircased shades.
         const errBuf = new Float32Array(total);
         for (let i = 0; i < total; i++) errBuf[i] = s.flipOutput ? 255 - gray[i] : gray[i];
-        const useDiff = dither === 'floyd' || dither === 'atkinson';
+
+        // Optional Auto-levels: stretch [2nd..98th] brightness percentile to the active palette's full B&W span.
+        if (s.mapAutoLevels) {
+            const hist = new Int32Array(256);
+            for (let i = 0; i < total; i++) {
+                const v = errBuf[i];
+                hist[v <= 0 ? 0 : v >= 255 ? 255 : (v + 0.5) | 0]++;
+            }
+            const loTarget = Math.floor((total - 1) * 0.02), hiTarget = Math.floor((total - 1) * 0.98);
+            let acc = 0, lo = 0, hi = 255;
+            for (let b = 0; b < 256; b++) { acc += hist[b]; if (acc > loTarget) { lo = b; break; } }
+            acc = 0;
+            for (let b = 0; b < 256; b++) { acc += hist[b]; if (acc > hiTarget) { hi = b; break; } }
+            if (hi - lo >= 12) {
+                const minTone = entries[0].luma, maxTone = entries[entries.length - 1].luma;
+                const scale = (maxTone - minTone) / (hi - lo);
+                for (let i = 0; i < total; i++) {
+                    errBuf[i] = Math.max(minTone, Math.min(maxTone, minTone + (errBuf[i] - lo) * scale));
+                }
+            }
+        }
+
+        // Optional Contour boost: subtly darkens fine structural edges so faces/silhouettes read sharply at 128x128.
+        const lineBoost = Math.max(0, Math.min(100, Number(s.mapLineBoost) || 0)) / 100;
+        if (lineBoost > 0 && root.BlackboardEngine?.gaussBlur) {
+            const fine = root.BlackboardEngine.gaussBlur(errBuf, w, h, 0.6);
+            const coarse = root.BlackboardEngine.gaussBlur(errBuf, w, h, 1.8);
+            const gain = lineBoost * 1.6;
+            for (let i = 0; i < total; i++) {
+                const edge = coarse[i] - fine[i] - 5;
+                if (edge > 0) errBuf[i] = Math.max(0, errBuf[i] - edge * gain);
+            }
+        }
+
+        const useDiff = (dither === 'floyd' || dither === 'atkinson') && ditherStrength > 0;
         const kernel = dither === 'atkinson'
             ? [[1, 0, 1 / 8], [2, 0, 1 / 8], [-1, 1, 1 / 8], [0, 1, 1 / 8], [1, 1, 1 / 8], [0, 2, 1 / 8]]
             : [[1, 0, 7 / 16], [-1, 1, 3 / 16], [0, 1, 5 / 16], [1, 1, 1 / 16]];
@@ -1695,7 +1770,7 @@ function build(gray, mask, w, h, s) {
                     loGrid[i] = colLo[x];
                 }
                 if (useDiff) {
-                    const diff = val - chosen.luma;
+                    const diff = Math.max(-85, Math.min(85, val - chosen.luma)) * ditherStrength;
                     for (let k = 0; k < kernel.length; k++) {
                         const nx = x + kernel[k][0] * xStep;
                         const nz = z + kernel[k][1];
@@ -1746,21 +1821,21 @@ function build(gray, mask, w, h, s) {
     const counts = [];
     for (let bi = 0; bi < palette.blocks.length; bi++) {
         if (blockCounts[bi] > 0) {
-            counts.push({ id: palette.blocks[bi].id, name: palette.blocks[bi].name, count: blockCounts[bi] });
+            counts.push({ id: palette.blocks[bi].id, name: palette.blocks[bi].name, base: palette.blocks[bi].base, count: blockCounts[bi] });
         }
     }
     // North support row + optional under-carpet support blocks.
     const extraCounts = new Map();
-    const addExtra = (id, name, n) => {
+    const addExtra = (id, name, base, n) => {
         if (!n) return;
         const prev = extraCounts.get(id);
         if (prev) prev.count += n;
-        else extraCounts.set(id, { id, name, count: n });
+        else extraCounts.set(id, { id, name, base, count: n });
     };
-    addExtra(NORTH_BLOCK.id, NORTH_BLOCK.name, w);
+    addExtra(NORTH_BLOCK.id, NORTH_BLOCK.name, NORTH_BLOCK.base, w);
     if (hasSupport) {
         const sb = SUPPORT_BLOCKS[supportKey];
-        addExtra(sb.id, sb.name, total);
+        addExtra(sb.id, sb.name, sb.base, total);
     }
     for (const entry of extraCounts.values()) {
         const existing = counts.find(c => c.id === entry.id);
@@ -2517,7 +2592,9 @@ const ditherKeys=['floyd','atkinson','jjn','stucki','sierra','ordered','bayer8',
 const sliderSpecs=[
  ['gamma','Gamma',50,200,100,'toneControls'],['threshold','Tone threshold',0,255,128,'toneControls'],['contrast','Contrast',0,50,0,'toneControls'],['sharpness','Sharpness',0,10,0,'toneControls'],['extra','Edge sensitivity',1,10,3,'toneControls'],['lineWeight','Line weight',-3,3,0,'toneControls'],
  ['denoise','Denoise radius',0,4,0,'cleanupControls'],['localContrast','Local contrast',0,100,0,'cleanupControls'],['whiteProtect','Bright protection',0,100,0,'cleanupControls'],['minComponent','Remove islands below',0,32,0,'cleanupControls'],['gapRadius','Bridge gaps',0,2,0,'cleanupControls'],['holeFill','Fill holes up to',0,32,0,'cleanupControls'],
- ['mixRatio','Blend toward B',0,100,50,'mixControls'],['mixThresholdB','B threshold',0,255,128,'mixControls'],['mixExtraB','B edge sensitivity',1,10,5,'mixControls']
+ ['mixRatio','Blend toward B',0,100,50,'mixControls'],['mixThresholdB','B threshold',0,255,128,'mixControls'],['mixExtraB','B edge sensitivity',1,10,5,'mixControls'],
+ ['cropZoom','Crop zoom',100,300,100,'cropControls'],['cropX','Horizontal focus',0,100,50,'cropControls'],['cropY','Vertical focus',0,100,50,'cropControls'],
+ ['mapDitherStrength','Dither strength',0,100,100,'mapTuneControls'],['mapLineBoost','Contour boost',0,100,0,'mapTuneControls']
 ];
 const isMap=()=>s.mode==='mapart';
 const isGrayMap=()=>isMap()&&s.mapShading==='grayscale';
@@ -2530,8 +2607,8 @@ function isCurrent(){return !!result&&result.key===processingKey()&&result.sourc
 function updateActions(){
  const ready=isCurrent(), mapMode=isMap(), grayMap=isGrayMap();
  for(const id of ['downloadPlan','downloadPNG','copyPlan'])$(id).disabled=!ready||mapMode;
- for(const id of ['copyMapBG2','downloadMapBG2','downloadLitematic','downloadNBT','copyMaterials','downloadMapPNG'])$(id).disabled=!ready||!mapMode;
- for(const id of ['saveProject','autoFit','mapAutoFit'])$(id).disabled=!source;
+ for(const id of ['copyMapBG2','downloadMapBG2','downloadLitematic','downloadNBT','copyMaterials','copyLiveMaterials','downloadMapPNG'])$(id).disabled=!ready||!mapMode;
+ for(const id of ['saveProject','autoFit','mapAutoFit','optimize1x1'])$(id).disabled=!source;
  for(const id of ['gallery','optimize','megaCompare'])$(id).disabled=!source||grayMap;
  $('undo').disabled=historyIndex===0;$('redo').disabled=historyIndex>=history.length-1;
 }
@@ -2541,7 +2618,7 @@ function slider(id,label,min,max,value,parent){
  const wrap=document.createElement('div');wrap.className='slider-control';wrap.innerHTML=`<div class="slider-label"><label for="${id}"></label><output for="${id}" id="${id}Value"></output></div><input type="range" id="${id}" min="${min}" max="${max}" step="1" value="${value}"><div class="slider-extents"><span>${min}</span><span>${max}</span></div>`;
  wrap.querySelector('label').textContent=label;$(parent).appendChild(wrap);return $(id);
 }
-function displayValue(id,value){if(id==='gamma')return (value/100).toFixed(2);if(['contrast','localContrast','whiteProtect','mixRatio'].includes(id))return value+'%';if(['gapRadius','holeFill','minComponent','lineWeight','denoise'].includes(id))return value+' px';return String(value);}
+function displayValue(id,value){if(id==='gamma')return (value/100).toFixed(2);if(['contrast','localContrast','whiteProtect','mixRatio','cropZoom','cropX','cropY','mapDitherStrength','mapLineBoost'].includes(id))return value+'%';if(['gapRadius','holeFill','minComponent','lineWeight','denoise'].includes(id))return value+' px';return String(value);}
 for(const [id,label,min,max,value,parent] of sliderSpecs){
  const el=slider(id,label,min,max,value,parent);
  el.addEventListener('input',()=>{s[id]=+el.value;$(id+'Value').textContent=displayValue(id,s[id]);stopAuxiliary();scheduleRender();});
@@ -2575,16 +2652,21 @@ function sync(){
  const mapMode=isMap(), grayMap=isGrayMap();
  for(const [id] of sliderSpecs){$(id).value=s[id];$(id+'Value').textContent=displayValue(id,s[id]);}
  for(const id of ['boardsWide','boardsHigh','mapsWide','mapsHigh','mapLayout','mapShading','mapPalette','mapDither','mapMaxHeight','mapSupport','wallFacing','fitMode','quality','mixPreset','mixMethod','renderMode','exportMode','planName'])$(id).value=s[id];
- for(const id of ['invert','smoothing','detailboost','mixOn','flipOutput'])$(id).checked=s[id];
+ for(const id of ['invert','smoothing','detailboost','mixOn','flipOutput','mapAutoLevels'])$(id).checked=s[id];
  for(const id of ['ratioLocked','mapRatioLocked']){$(id).classList.toggle('active',s.ratioLocked);$(id).setAttribute('aria-pressed',s.ratioLocked);}
  document.querySelectorAll('[data-mode]').forEach(btn=>{const on=btn.dataset.mode===s.mode;btn.classList.toggle('active',on);btn.setAttribute('aria-pressed',on);});
  $('boardDims').hidden=mapMode;$('mapDims').hidden=!mapMode;
+ $('cropBox').hidden=s.fitMode!=='cover';
  $('buildHeading').textContent=mapMode?'Build your map art':'Build your wall';
  $('tileSpec').textContent=mapMode?'128 PX / MAP':'16 PX / BOARD';
  $('mapMaxHeightField').hidden=s.mapLayout!=='staircase';
  $('mapDitherField').hidden=!grayMap;
  $('grayscaleStyleNote').hidden=!grayMap;
  $('styleControlsWrap').classList.toggle('dimmed',grayMap);
+ $('liveMaterialsDetails').hidden=!mapMode;
+ $('mapTuneSection').hidden=!grayMap;
+ $('mapDitherStrength').disabled=s.mapDither==='none';
+ $('mapDitherStrength').closest('.slider-control').classList.toggle('disabled',s.mapDither==='none');
  $('labSection').hidden=grayMap;$('mixDetails').hidden=grayMap;
  $('workspaceEyebrow').textContent=mapMode?'LIVE PREVIEW · MAP ART (128×128)':'LIVE PREVIEW · BLACKBOARD';
  $('renderMode').hidden=mapMode;
@@ -2649,12 +2731,20 @@ for(const key of ['boardsWide','boardsHigh','mapsWide','mapsHigh'])$(key).onchan
 for(const id of ['ratioLocked','mapRatioLocked'])$(id).onclick=()=>{s.ratioLocked=!s.ratioLocked;remember();sync();};
 $('autoFit').onclick=()=>{if(!source)return;const ratio=source.naturalWidth/source.naturalHeight;let w=s.quality*Math.sqrt(ratio),h=s.quality/Math.sqrt(ratio);const scale=Math.min(1,200/w,200/h);s.boardsWide=Math.max(1,Math.round(w*scale));s.boardsHigh=Math.max(1,Math.round(h*scale));stopAuxiliary();remember();sync();scheduleRender();toast(`Wall set to ${s.boardsWide} × ${s.boardsHigh} boards.`);};
 $('mapAutoFit').onclick=()=>{if(!source)return;const target=+$('mapPresetSize').value||1,ratio=source.naturalWidth/source.naturalHeight;let w=target*Math.sqrt(ratio),h=target/Math.sqrt(ratio);const scale=Math.min(1,25/w,25/h);s.mapsWide=Math.max(1,Math.round(w*scale));s.mapsHigh=Math.max(1,Math.round(h*scale));stopAuxiliary();remember();sync();scheduleRender();toast(`Map grid set to ${s.mapsWide} × ${s.mapsHigh} maps (${s.mapsWide*128} × ${s.mapsHigh*128} blocks).`);};
+$('optimize1x1').onclick=()=>{
+ if(!source)return;
+ stopAuxiliary();
+ s.mode='mapart';s.mapsWide=1;s.mapsHigh=1;s.fitMode='cover';s.mapLayout='staircase';s.mapMaxHeight=32;s.mapShading='grayscale';s.mapPalette='grayscale6';s.mapDither='floyd';s.mapDitherStrength=65;s.mapAutoLevels=true;s.mapLineBoost=35;s.localContrast=20;s.sharpness=2;s.mapSupport='none';
+ remember();sync();scheduleRender();
+ toast('Optimized for a crisp 1×1 map (18 B&W shades). Adjust Crop framing on the left to position your subject.');
+};
+$('resetCrop').onclick=()=>{s.cropZoom=100;s.cropX=50;s.cropY=50;stopAuxiliary();remember();sync();scheduleRender();};
 for(const id of ['fitMode','mixPreset','mixMethod','mapLayout','mapShading','mapDither','mapSupport'])$(id).onchange=e=>{s[id]=e.target.value;stopAuxiliary();remember();sync();scheduleRender();};
 $('mapMaxHeight').onchange=e=>{s.mapMaxHeight=+e.target.value;stopAuxiliary();remember();sync();scheduleRender();};
 $('mapPalette').onchange=e=>{s.mapPalette=e.target.value;if(s.mapPalette==='carpet'&&s.mapSupport==='none'){s.mapSupport='cobblestone';toast('Enabled Cobblestone support under carpets (you can change or disable it below).');}stopAuxiliary();remember();sync();scheduleRender();};
 $('wallFacing').onchange=e=>{s.wallFacing=e.target.value;remember();};
 $('quality').onchange=e=>{s.quality=+e.target.value;remember();};
-for(const id of ['invert','smoothing','detailboost','mixOn','flipOutput'])$(id).onchange=e=>{s[id]=e.target.checked;stopAuxiliary();remember();sync();scheduleRender();};
+for(const id of ['invert','smoothing','detailboost','mixOn','flipOutput','mapAutoLevels'])$(id).onchange=e=>{s[id]=e.target.checked;stopAuxiliary();remember();sync();scheduleRender();};
 $('renderMode').onchange=e=>{s.renderMode=e.target.value;remember();drawPreview();};
 $('exportMode').onchange=e=>{s.exportMode=e.target.value;remember();};
 $('planName').onchange=e=>{s.planName=e.target.value;remember();};
@@ -2677,9 +2767,24 @@ function preparedSource(maxSide){
  let {w,h}=outputSize();if(maxSide){const ratio=Math.min(1,maxSide/Math.max(w,h));w=Math.max(1,Math.round(w*ratio));h=Math.max(1,Math.round(h*ratio));}
  const c=document.createElement('canvas');c.width=w;c.height=h;const ctx=c.getContext('2d',{willReadFrequently:true});ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);ctx.imageSmoothingEnabled=s.smoothing;ctx.imageSmoothingQuality='high';
  const iw=source.naturalWidth,ih=source.naturalHeight;
- if(s.fitMode==='stretch')ctx.drawImage(source,0,0,w,h);else{const scale=s.fitMode==='cover'?Math.max(w/iw,h/ih):Math.min(w/iw,h/ih);const dw=iw*scale,dh=ih*scale;ctx.drawImage(source,(w-dw)/2,(h-dh)/2,dw,dh);}
+ if(s.fitMode==='stretch')ctx.drawImage(source,0,0,w,h);
+ else if(s.fitMode==='cover'){const scale=Math.max(w/iw,h/ih)*(s.cropZoom/100),dw=iw*scale,dh=ih*scale;ctx.drawImage(source,(w-dw)*(s.cropX/100),(h-dh)*(s.cropY/100),dw,dh);}
+ else{const scale=Math.min(w/iw,h/ih),dw=iw*scale,dh=ih*scale;ctx.drawImage(source,(w-dw)/2,(h-dh)/2,dw,dh);}
  const pixels=ctx.getImageData(0,0,w,h),gray=new Uint8ClampedArray(w*h);for(let i=0;i<w*h;i++)gray[i]=Math.round(pixels.data[i*4]*.299+pixels.data[i*4+1]*.587+pixels.data[i*4+2]*.114);
  return {w,h,gray,pixels};
+}
+function renderMaterialList(container,m){
+ container.replaceChildren();
+ for(const item of m.counts){
+  const row=document.createElement('div');row.className='material-row';
+  const left=document.createElement('span');left.className='material-label';
+  const sw=document.createElement('i');sw.className='block-swatch';
+  const v=Number.isFinite(item.base)?item.base:140;sw.style.background=`rgb(${v},${v},${v})`;
+  const name=document.createElement('strong');name.textContent=item.name;name.title=item.id;
+  left.append(sw,name);
+  const qty=document.createElement('span');qty.textContent=`${item.count.toLocaleString()} · ${M.formatStacks(item.count)}`;
+  row.append(left,qty);container.append(row);
+ }
 }
 function updateMapExportsUI(){
  if(!result||!result.map)return;
@@ -2699,13 +2804,9 @@ function updateMapExportsUI(){
  });
  if(fullVol>100000&&mapSlices.length>0)sel.value='0';
  updateSliceHint();
- const list=$('mapMaterialList');list.replaceChildren();
- for(const item of m.counts){
-  const row=document.createElement('div');row.className='material-row';
-  const name=document.createElement('strong');name.textContent=item.name;
-  const qty=document.createElement('span');qty.textContent=`${item.count.toLocaleString()} · ${M.formatStacks(item.count)}`;
-  row.append(name,qty);list.append(row);
- }
+ renderMaterialList($('mapMaterialList'),m);
+ renderMaterialList($('liveMaterialList'),m);
+ $('liveMaterialsTotal').textContent=`${m.totalBlocks.toLocaleString()} blocks`;
 }
 function selectedSlice(){
  const v=$('bg2SliceSelect').value;
@@ -3000,7 +3101,9 @@ $('downloadNBT').onclick=async()=>{
  try{const gz=await M.gzip(M.nbtStructure(result.map));download(new Blob([gz],{type:'application/octet-stream'}),filename('.nbt'));toast('Downloaded Minecraft structure (.nbt).');}
  catch(err){toast('NBT export failed: '+err.message);}
 };
-$('copyMaterials').onclick=()=>{if(!isCurrent()||!result.map)return;copyText(M.materialText(result.map,s),'Material list copied to clipboard.');};
+const copyMaterialsList=()=>{if(!isCurrent()||!result.map)return;copyText(M.materialText(result.map,s),'Material list copied to clipboard.');};
+$('copyMaterials').onclick=copyMaterialsList;
+$('copyLiveMaterials').onclick=copyMaterialsList;
 $('downloadMapPNG').onclick=()=>{
  if(!isCurrent()||!result.map)return;
  const c=document.createElement('canvas');c.width=result.w;c.height=result.h;

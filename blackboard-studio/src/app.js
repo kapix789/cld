@@ -11,7 +11,9 @@ const ditherKeys=['floyd','atkinson','jjn','stucki','sierra','ordered','bayer8',
 const sliderSpecs=[
  ['gamma','Gamma',50,200,100,'toneControls'],['threshold','Tone threshold',0,255,128,'toneControls'],['contrast','Contrast',0,50,0,'toneControls'],['sharpness','Sharpness',0,10,0,'toneControls'],['extra','Edge sensitivity',1,10,3,'toneControls'],['lineWeight','Line weight',-3,3,0,'toneControls'],
  ['denoise','Denoise radius',0,4,0,'cleanupControls'],['localContrast','Local contrast',0,100,0,'cleanupControls'],['whiteProtect','Bright protection',0,100,0,'cleanupControls'],['minComponent','Remove islands below',0,32,0,'cleanupControls'],['gapRadius','Bridge gaps',0,2,0,'cleanupControls'],['holeFill','Fill holes up to',0,32,0,'cleanupControls'],
- ['mixRatio','Blend toward B',0,100,50,'mixControls'],['mixThresholdB','B threshold',0,255,128,'mixControls'],['mixExtraB','B edge sensitivity',1,10,5,'mixControls']
+ ['mixRatio','Blend toward B',0,100,50,'mixControls'],['mixThresholdB','B threshold',0,255,128,'mixControls'],['mixExtraB','B edge sensitivity',1,10,5,'mixControls'],
+ ['cropZoom','Crop zoom',100,300,100,'cropControls'],['cropX','Horizontal focus',0,100,50,'cropControls'],['cropY','Vertical focus',0,100,50,'cropControls'],
+ ['mapDitherStrength','Dither strength',0,100,100,'mapTuneControls'],['mapLineBoost','Contour boost',0,100,0,'mapTuneControls']
 ];
 const isMap=()=>s.mode==='mapart';
 const isGrayMap=()=>isMap()&&s.mapShading==='grayscale';
@@ -24,8 +26,8 @@ function isCurrent(){return !!result&&result.key===processingKey()&&result.sourc
 function updateActions(){
  const ready=isCurrent(), mapMode=isMap(), grayMap=isGrayMap();
  for(const id of ['downloadPlan','downloadPNG','copyPlan'])$(id).disabled=!ready||mapMode;
- for(const id of ['copyMapBG2','downloadMapBG2','downloadLitematic','downloadNBT','copyMaterials','downloadMapPNG'])$(id).disabled=!ready||!mapMode;
- for(const id of ['saveProject','autoFit','mapAutoFit'])$(id).disabled=!source;
+ for(const id of ['copyMapBG2','downloadMapBG2','downloadLitematic','downloadNBT','copyMaterials','copyLiveMaterials','downloadMapPNG'])$(id).disabled=!ready||!mapMode;
+ for(const id of ['saveProject','autoFit','mapAutoFit','optimize1x1'])$(id).disabled=!source;
  for(const id of ['gallery','optimize','megaCompare'])$(id).disabled=!source||grayMap;
  $('undo').disabled=historyIndex===0;$('redo').disabled=historyIndex>=history.length-1;
 }
@@ -35,7 +37,7 @@ function slider(id,label,min,max,value,parent){
  const wrap=document.createElement('div');wrap.className='slider-control';wrap.innerHTML=`<div class="slider-label"><label for="${id}"></label><output for="${id}" id="${id}Value"></output></div><input type="range" id="${id}" min="${min}" max="${max}" step="1" value="${value}"><div class="slider-extents"><span>${min}</span><span>${max}</span></div>`;
  wrap.querySelector('label').textContent=label;$(parent).appendChild(wrap);return $(id);
 }
-function displayValue(id,value){if(id==='gamma')return (value/100).toFixed(2);if(['contrast','localContrast','whiteProtect','mixRatio'].includes(id))return value+'%';if(['gapRadius','holeFill','minComponent','lineWeight','denoise'].includes(id))return value+' px';return String(value);}
+function displayValue(id,value){if(id==='gamma')return (value/100).toFixed(2);if(['contrast','localContrast','whiteProtect','mixRatio','cropZoom','cropX','cropY','mapDitherStrength','mapLineBoost'].includes(id))return value+'%';if(['gapRadius','holeFill','minComponent','lineWeight','denoise'].includes(id))return value+' px';return String(value);}
 for(const [id,label,min,max,value,parent] of sliderSpecs){
  const el=slider(id,label,min,max,value,parent);
  el.addEventListener('input',()=>{s[id]=+el.value;$(id+'Value').textContent=displayValue(id,s[id]);stopAuxiliary();scheduleRender();});
@@ -69,16 +71,21 @@ function sync(){
  const mapMode=isMap(), grayMap=isGrayMap();
  for(const [id] of sliderSpecs){$(id).value=s[id];$(id+'Value').textContent=displayValue(id,s[id]);}
  for(const id of ['boardsWide','boardsHigh','mapsWide','mapsHigh','mapLayout','mapShading','mapPalette','mapDither','mapMaxHeight','mapSupport','wallFacing','fitMode','quality','mixPreset','mixMethod','renderMode','exportMode','planName'])$(id).value=s[id];
- for(const id of ['invert','smoothing','detailboost','mixOn','flipOutput'])$(id).checked=s[id];
+ for(const id of ['invert','smoothing','detailboost','mixOn','flipOutput','mapAutoLevels'])$(id).checked=s[id];
  for(const id of ['ratioLocked','mapRatioLocked']){$(id).classList.toggle('active',s.ratioLocked);$(id).setAttribute('aria-pressed',s.ratioLocked);}
  document.querySelectorAll('[data-mode]').forEach(btn=>{const on=btn.dataset.mode===s.mode;btn.classList.toggle('active',on);btn.setAttribute('aria-pressed',on);});
  $('boardDims').hidden=mapMode;$('mapDims').hidden=!mapMode;
+ $('cropBox').hidden=s.fitMode!=='cover';
  $('buildHeading').textContent=mapMode?'Build your map art':'Build your wall';
  $('tileSpec').textContent=mapMode?'128 PX / MAP':'16 PX / BOARD';
  $('mapMaxHeightField').hidden=s.mapLayout!=='staircase';
  $('mapDitherField').hidden=!grayMap;
  $('grayscaleStyleNote').hidden=!grayMap;
  $('styleControlsWrap').classList.toggle('dimmed',grayMap);
+ $('liveMaterialsDetails').hidden=!mapMode;
+ $('mapTuneSection').hidden=!grayMap;
+ $('mapDitherStrength').disabled=s.mapDither==='none';
+ $('mapDitherStrength').closest('.slider-control').classList.toggle('disabled',s.mapDither==='none');
  $('labSection').hidden=grayMap;$('mixDetails').hidden=grayMap;
  $('workspaceEyebrow').textContent=mapMode?'LIVE PREVIEW · MAP ART (128×128)':'LIVE PREVIEW · BLACKBOARD';
  $('renderMode').hidden=mapMode;
@@ -143,12 +150,20 @@ for(const key of ['boardsWide','boardsHigh','mapsWide','mapsHigh'])$(key).onchan
 for(const id of ['ratioLocked','mapRatioLocked'])$(id).onclick=()=>{s.ratioLocked=!s.ratioLocked;remember();sync();};
 $('autoFit').onclick=()=>{if(!source)return;const ratio=source.naturalWidth/source.naturalHeight;let w=s.quality*Math.sqrt(ratio),h=s.quality/Math.sqrt(ratio);const scale=Math.min(1,200/w,200/h);s.boardsWide=Math.max(1,Math.round(w*scale));s.boardsHigh=Math.max(1,Math.round(h*scale));stopAuxiliary();remember();sync();scheduleRender();toast(`Wall set to ${s.boardsWide} × ${s.boardsHigh} boards.`);};
 $('mapAutoFit').onclick=()=>{if(!source)return;const target=+$('mapPresetSize').value||1,ratio=source.naturalWidth/source.naturalHeight;let w=target*Math.sqrt(ratio),h=target/Math.sqrt(ratio);const scale=Math.min(1,25/w,25/h);s.mapsWide=Math.max(1,Math.round(w*scale));s.mapsHigh=Math.max(1,Math.round(h*scale));stopAuxiliary();remember();sync();scheduleRender();toast(`Map grid set to ${s.mapsWide} × ${s.mapsHigh} maps (${s.mapsWide*128} × ${s.mapsHigh*128} blocks).`);};
+$('optimize1x1').onclick=()=>{
+ if(!source)return;
+ stopAuxiliary();
+ s.mode='mapart';s.mapsWide=1;s.mapsHigh=1;s.fitMode='cover';s.mapLayout='staircase';s.mapMaxHeight=32;s.mapShading='grayscale';s.mapPalette='grayscale6';s.mapDither='floyd';s.mapDitherStrength=65;s.mapAutoLevels=true;s.mapLineBoost=35;s.localContrast=20;s.sharpness=2;s.mapSupport='none';
+ remember();sync();scheduleRender();
+ toast('Optimized for a crisp 1×1 map (18 B&W shades). Adjust Crop framing on the left to position your subject.');
+};
+$('resetCrop').onclick=()=>{s.cropZoom=100;s.cropX=50;s.cropY=50;stopAuxiliary();remember();sync();scheduleRender();};
 for(const id of ['fitMode','mixPreset','mixMethod','mapLayout','mapShading','mapDither','mapSupport'])$(id).onchange=e=>{s[id]=e.target.value;stopAuxiliary();remember();sync();scheduleRender();};
 $('mapMaxHeight').onchange=e=>{s.mapMaxHeight=+e.target.value;stopAuxiliary();remember();sync();scheduleRender();};
 $('mapPalette').onchange=e=>{s.mapPalette=e.target.value;if(s.mapPalette==='carpet'&&s.mapSupport==='none'){s.mapSupport='cobblestone';toast('Enabled Cobblestone support under carpets (you can change or disable it below).');}stopAuxiliary();remember();sync();scheduleRender();};
 $('wallFacing').onchange=e=>{s.wallFacing=e.target.value;remember();};
 $('quality').onchange=e=>{s.quality=+e.target.value;remember();};
-for(const id of ['invert','smoothing','detailboost','mixOn','flipOutput'])$(id).onchange=e=>{s[id]=e.target.checked;stopAuxiliary();remember();sync();scheduleRender();};
+for(const id of ['invert','smoothing','detailboost','mixOn','flipOutput','mapAutoLevels'])$(id).onchange=e=>{s[id]=e.target.checked;stopAuxiliary();remember();sync();scheduleRender();};
 $('renderMode').onchange=e=>{s.renderMode=e.target.value;remember();drawPreview();};
 $('exportMode').onchange=e=>{s.exportMode=e.target.value;remember();};
 $('planName').onchange=e=>{s.planName=e.target.value;remember();};
@@ -171,9 +186,24 @@ function preparedSource(maxSide){
  let {w,h}=outputSize();if(maxSide){const ratio=Math.min(1,maxSide/Math.max(w,h));w=Math.max(1,Math.round(w*ratio));h=Math.max(1,Math.round(h*ratio));}
  const c=document.createElement('canvas');c.width=w;c.height=h;const ctx=c.getContext('2d',{willReadFrequently:true});ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);ctx.imageSmoothingEnabled=s.smoothing;ctx.imageSmoothingQuality='high';
  const iw=source.naturalWidth,ih=source.naturalHeight;
- if(s.fitMode==='stretch')ctx.drawImage(source,0,0,w,h);else{const scale=s.fitMode==='cover'?Math.max(w/iw,h/ih):Math.min(w/iw,h/ih);const dw=iw*scale,dh=ih*scale;ctx.drawImage(source,(w-dw)/2,(h-dh)/2,dw,dh);}
+ if(s.fitMode==='stretch')ctx.drawImage(source,0,0,w,h);
+ else if(s.fitMode==='cover'){const scale=Math.max(w/iw,h/ih)*(s.cropZoom/100),dw=iw*scale,dh=ih*scale;ctx.drawImage(source,(w-dw)*(s.cropX/100),(h-dh)*(s.cropY/100),dw,dh);}
+ else{const scale=Math.min(w/iw,h/ih),dw=iw*scale,dh=ih*scale;ctx.drawImage(source,(w-dw)/2,(h-dh)/2,dw,dh);}
  const pixels=ctx.getImageData(0,0,w,h),gray=new Uint8ClampedArray(w*h);for(let i=0;i<w*h;i++)gray[i]=Math.round(pixels.data[i*4]*.299+pixels.data[i*4+1]*.587+pixels.data[i*4+2]*.114);
  return {w,h,gray,pixels};
+}
+function renderMaterialList(container,m){
+ container.replaceChildren();
+ for(const item of m.counts){
+  const row=document.createElement('div');row.className='material-row';
+  const left=document.createElement('span');left.className='material-label';
+  const sw=document.createElement('i');sw.className='block-swatch';
+  const v=Number.isFinite(item.base)?item.base:140;sw.style.background=`rgb(${v},${v},${v})`;
+  const name=document.createElement('strong');name.textContent=item.name;name.title=item.id;
+  left.append(sw,name);
+  const qty=document.createElement('span');qty.textContent=`${item.count.toLocaleString()} · ${M.formatStacks(item.count)}`;
+  row.append(left,qty);container.append(row);
+ }
 }
 function updateMapExportsUI(){
  if(!result||!result.map)return;
@@ -193,13 +223,9 @@ function updateMapExportsUI(){
  });
  if(fullVol>100000&&mapSlices.length>0)sel.value='0';
  updateSliceHint();
- const list=$('mapMaterialList');list.replaceChildren();
- for(const item of m.counts){
-  const row=document.createElement('div');row.className='material-row';
-  const name=document.createElement('strong');name.textContent=item.name;
-  const qty=document.createElement('span');qty.textContent=`${item.count.toLocaleString()} · ${M.formatStacks(item.count)}`;
-  row.append(name,qty);list.append(row);
- }
+ renderMaterialList($('mapMaterialList'),m);
+ renderMaterialList($('liveMaterialList'),m);
+ $('liveMaterialsTotal').textContent=`${m.totalBlocks.toLocaleString()} blocks`;
 }
 function selectedSlice(){
  const v=$('bg2SliceSelect').value;
@@ -494,7 +520,9 @@ $('downloadNBT').onclick=async()=>{
  try{const gz=await M.gzip(M.nbtStructure(result.map));download(new Blob([gz],{type:'application/octet-stream'}),filename('.nbt'));toast('Downloaded Minecraft structure (.nbt).');}
  catch(err){toast('NBT export failed: '+err.message);}
 };
-$('copyMaterials').onclick=()=>{if(!isCurrent()||!result.map)return;copyText(M.materialText(result.map,s),'Material list copied to clipboard.');};
+const copyMaterialsList=()=>{if(!isCurrent()||!result.map)return;copyText(M.materialText(result.map,s),'Material list copied to clipboard.');};
+$('copyMaterials').onclick=copyMaterialsList;
+$('copyLiveMaterials').onclick=copyMaterialsList;
 $('downloadMapPNG').onclick=()=>{
  if(!isCurrent()||!result.map)return;
  const c=document.createElement('canvas');c.width=result.w;c.height=result.h;

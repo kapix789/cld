@@ -1,4 +1,4 @@
-# Blackboard Studio 9.6.0
+# Blackboard Studio 9.7.0
 
 A rebuilt offline workspace for converting images into **16 × 16 Supplementaries blackboard plans** and **128 × 128 monochrome Minecraft map art** (flat 2D or valley-compacted 3D staircase).
 Based on your supplied **Blackboard Converter v8.5**. The UI and application controller are new; the image engine is retained, separated, and corrected, with 30 styles plus monochrome map art support.
@@ -9,9 +9,9 @@ Open **Blackboard-Studio.html** in a modern desktop browser. No installation, se
 
 1. Choose **Blackboard · 16×16** or **Map Art · 128×128** at the top of the sidebar.
 2. Choose, drop, or paste an image, or click **Try a sample**.
-3. Set dimensions (boards or maps). **Apply** uses the resolution target and image aspect ratio. In Map Art mode, pick **Flat (2D)** or **Staircase (3D)**, **1-bit B&W (30 styles)** or **Monochrome grayscale (4–15 shades)**, and your block palette (`Concrete`, `Wool`, `Carpet`, or `Snow + Stone + Concrete`).
+3. Set dimensions (boards or maps), or click **Optimize for 1×1 map** for a sharp 128×128 build with Cover crop zoom/pan framing. In Map Art mode, pick **Flat (2D)** or **Staircase (3D)**, **1-bit B&W (30 styles)** or **Monochrome grayscale (4–24 shades)**, and your block palette (`Concrete`, `Wool`, `Carpet`, `Snow + Stone + Concrete`, `Survival B&W · 6 tones`, or `Full Neutral B&W · 8 tones`).
 4. Choose one of 30 styles (use **Manga Panel** for manga, manhwa or comic art), compare thumbnails, or run **Mega compare** with A/B preview before applying.
-5. Use **Fine-tune** for style controls, tonal adjustments, cleanup, and two-style mixing.
+5. Use **Fine-tune** for style controls, live **Materials needed** counts, 1×1 grayscale tuning (`Dither strength`, `Contour boost`, `Auto-levels`), tonal adjustments, cleanup, and two-style mixing.
 6. Open **Export** for blackboard plans/wall JSON/PNG, or Map Art **Building Gadgets 2 JSON** (flat & 3D staircased, whole build or auto-split sections with paste offsets), **`.litematic`**, **`.nbt`**, material lists, and map/heightmap PNGs.
 7. Use **Save project** to download the source image plus all settings. **Open project** restores that `.blackboard.json` file.
 
@@ -70,7 +70,7 @@ python3 build.py
 
 ## Validation
 
-**89 automated tests** (68 engine checks, 5 Map Art & binary NBT/BG2/Litematica round-trip checks, 8 worker/search checks, and 8 controller integration checks). Separately, the built `Blackboard-Studio.html` is verified straight from `file://` in headless Chrome at desktop (1440 px) and phone (390 px) widths with zero console errors.
+**90 automated tests** (68 engine checks, 6 Map Art & binary NBT/BG2/Litematica round-trip checks, 8 worker/search checks, and 8 controller integration checks). Separately, the built `Blackboard-Studio.html` is verified straight from `file://` in headless Chrome at desktop (1440 px) and phone (390 px) widths with zero console errors.
 
 Run dependency-free engine, Map Art, and worker tests with Node.js:
 

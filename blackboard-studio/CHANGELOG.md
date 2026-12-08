@@ -1,3 +1,12 @@
+# 9.7.0
+
+## Live Material List & 1×1 Map Art Tools
+- Added a live **Materials needed** panel directly inside the **Fine-tune** tab in Map Art mode (with block shade swatches, exact counts, stacks/shulkers, total blocks pill, and one-click Copy) so you see required materials live while adjusting settings.
+- Added one-click **Optimize for 1×1 map** preset (1×1 Cover, 18-shade Survival B&W valley staircase capped at 32 blocks tall, Auto-levels, contour boost, and 65% error-clamped dithering).
+- Added **Crop framing** sliders (`Crop zoom` 100–300%, `Horizontal focus`, `Vertical focus`, plus `Reset`) whenever `Cover` placement is active, so wide or tall artwork can be framed cleanly onto a 1×1 (128×128) map.
+- Added two expanded pure-neutral B&W palettes: **Survival B&W · 6 tones** (adds Cobbled Deepslate → 6 flat / 18 staircased shades) and **Full Neutral B&W · 8 tones** (adds Mushroom Stem + Iron Block → 8 flat / 24 staircased shades).
+- Added **Dither strength** (`0–100%`), **Contour boost** (`0–100%`), and **Auto-levels (full B&W range)** controls for crisp small-map detail.
+
 # 9.6.0
 
 ## Monochrome Minecraft Map Art (Flat & 3D Staircase)
