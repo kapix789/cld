@@ -255,3 +255,34 @@ test('Vanilla Structure (.nbt) and Litematica (.litematic) binary NBT round-trip
     }
     assert.equal(nonAir, map.totalBlocks);
 });
+
+test('1x1 grayscale tuning (grayscale6/8, auto-levels, contour boost, dither strength) stays shade-accurate', () => {
+    const w = 128, h = 128;
+    // Low-contrast scene (grey 80..170) with a crisp dark silhouette line.
+    const lowContrast = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        let v = 80 + (x / (w - 1)) * 90;
+        if (Math.abs(x - 64) <= 1 && y > 20 && y < 108) v = 60;
+        lowContrast[y * w + x] = v;
+    }
+    for (const pal of ['grayscale6', 'grayscale8']) {
+        const s = E.settings({
+            mode: 'mapart', mapLayout: 'staircase', mapShading: 'grayscale',
+            mapPalette: pal, mapDither: 'floyd', mapDitherStrength: 65,
+            mapAutoLevels: true, mapLineBoost: 35, mapMaxHeight: 32
+        });
+        const map = M.build(lowContrast, null, w, h, s);
+        assertExactMinecraftShades(map, 32);
+        // Auto-levels should stretch low-contrast 80..170 across both dark and bright tones.
+        let minL = 255, maxL = 0;
+        for (let i = 0; i < w * h; i++) {
+            const v = map.rgba[i * 4];
+            if (v < minL) minL = v;
+            if (v > maxL) maxL = v;
+        }
+        assert.ok(minL <= 53, `${pal}: auto-levels should reach dark blocks, got min ${minL}`);
+        assert.ok(maxL >= 220, `${pal}: auto-levels should reach bright white, got max ${maxL}`);
+        assert.ok(map.counts.every(c => Number.isFinite(c.base)), 'all material counts should include swatch base');
+    }
+});
+

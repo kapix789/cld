@@ -8,7 +8,7 @@
 </head>
 <body>
 <header class="app-header">
-  <a class="brand" href="#" aria-label="Blackboard Studio home"><span class="brand-mark" aria-hidden="true">▦</span><span>blackboard<span class="brand-sub">STUDIO / 09.6.0</span></span></a>
+  <a class="brand" href="#" aria-label="Blackboard Studio home"><span class="brand-mark" aria-hidden="true">▦</span><span>blackboard<span class="brand-sub">STUDIO / 09.7.0</span></span></a>
   <span class="local-badge"><i></i> Local by design</span>
   <div class="header-actions"><button id="undo" class="icon-button" title="Undo (Ctrl/⌘ Z)" aria-label="Undo" disabled>↶</button><button id="redo" class="icon-button" title="Redo (Ctrl/⌘ Shift Z)" aria-label="Redo" disabled>↷</button><span class="header-divider"></span><button id="openProject">Open project</button><button id="saveProject" disabled>Save project <span aria-hidden="true">↗</span></button></div>
 </header>
@@ -36,14 +36,19 @@
       <div id="mapDims" hidden>
         <div class="dimensions"><label>Maps W<input id="mapsWide" type="number" min="1" max="25" value="1"></label><button id="mapRatioLocked" class="lock-button active" aria-label="Lock aspect ratio" aria-pressed="true" title="Lock aspect ratio">⇄</button><label>Maps H<input id="mapsHigh" type="number" min="1" max="25" value="1"></label></div>
         <div class="field"><label for="mapPresetSize">Map grid target</label><div class="inline-field"><select id="mapPresetSize"><option value="1" selected>1×1 · 128×128</option><option value="2">≈4 maps · 256 px</option><option value="3">≈9 maps · 384 px</option><option value="4">≈16 maps · 512 px</option><option value="6">≈36 maps · 768 px</option><option value="8">≈64 maps · 1,024 px</option></select><button id="mapAutoFit" title="Apply map count to source aspect ratio" disabled>Apply</button></div></div>
+        <button id="optimize1x1" class="wide primary" disabled title="Sets 1×1 Cover, 18-shade Survival B&W staircase, Auto-levels, contour boost, and balanced dithering">✦ &nbsp; Optimize for 1×1 map</button>
         <div class="field"><label for="mapLayout">Map layout</label><select id="mapLayout"><option value="flat">Flat · 1 block tall (2D)</option><option value="staircase">Staircase · 3D shaded (valley)</option></select></div>
         <div class="field" id="mapMaxHeightField" hidden><label for="mapMaxHeight">Max staircase height</label><select id="mapMaxHeight"><option value="16">16 blocks · compact for BG2</option><option value="32" selected>32 blocks · balanced</option><option value="64">64 blocks · smooth gradients</option><option value="128">128 blocks · tall</option><option value="256">256 blocks · full world height</option></select></div>
-        <div class="field"><label for="mapShading">Black &amp; white shading</label><select id="mapShading"><option value="binary">1-bit B&amp;W · use 30 styles</option><option value="grayscale">Monochrome grayscale · 4–15 shades</option></select></div>
+        <div class="field"><label for="mapShading">Black &amp; white shading</label><select id="mapShading"><option value="binary">1-bit B&amp;W · use 30 styles</option><option value="grayscale">Monochrome grayscale · 4–24 shades</option></select></div>
         <div class="field" id="mapDitherField" hidden><label for="mapDither">Grayscale dithering</label><select id="mapDither"><option value="floyd">Floyd-Steinberg · smooth</option><option value="atkinson">Atkinson · crisp contrast</option><option value="bayer8">Bayer 8×8 · ordered pattern</option><option value="none">None · flat posterize</option></select></div>
-        <div class="field"><label for="mapPalette">Block palette</label><select id="mapPalette"><option value="concrete">Concrete · 4 tones (4 / 12 shades)</option><option value="wool">Wool · 4 tones (4 / 12 shades)</option><option value="carpet">Carpet · 4 tones (needs support)</option><option value="snow_stone">Snow + Stone + Concrete · 5 tones (5 / 15)</option></select></div>
+        <div class="field"><label for="mapPalette">Block palette</label><select id="mapPalette"><option value="concrete">Concrete · 4 tones (4 / 12 shades)</option><option value="wool">Wool · 4 tones (4 / 12 shades)</option><option value="carpet">Carpet · 4 tones (needs support)</option><option value="snow_stone">Snow + Stone + Concrete · 5 tones (5 / 15)</option><option value="grayscale6">Survival B&amp;W · 6 tones (6 / 18 shades)</option><option value="grayscale8">Full Neutral B&amp;W · 8 tones (8 / 24 shades)</option></select></div>
         <div class="field" id="mapSupportField"><label for="mapSupport">Support blocks underneath</label><select id="mapSupport"><option value="none">None (solid blocks)</option><option value="cobblestone">Cobblestone underneath</option><option value="glass">Glass underneath</option></select></div>
       </div>
       <div class="field"><label for="fitMode">Image placement</label><select id="fitMode"><option value="contain">Contain · keep whole image</option><option value="cover">Cover · crop to fill</option><option value="stretch">Stretch · fill dimensions</option></select></div>
+      <div id="cropBox" class="crop-box" hidden>
+        <div class="section-heading crop-heading"><span class="tiny">CROP FRAMING</span><button id="resetCrop" class="text-button">Reset</button></div>
+        <div id="cropControls"></div>
+      </div>
       <div class="wall-summary"><span id="wallPixels">112 × 64 pixels</span><span id="wallBoards">28 boards</span></div>
       <p id="reach" class="hint">Within the original ±64-block span.</p>
     </section>
@@ -62,7 +67,7 @@
     </section>
   </aside>
   <section class="workspace" aria-label="Image preview">
-    <div class="workspace-title"><div><span class="eyebrow" id="workspaceEyebrow">LIVE PREVIEW · BLACKBOARD</span><h1 id="workspaceTitle">Image workspace.</h1></div><span class="version-tag">BLACKBOARD<br>STUDIO 9.6.0</span></div>
+    <div class="workspace-title"><div><span class="eyebrow" id="workspaceEyebrow">LIVE PREVIEW · BLACKBOARD</span><h1 id="workspaceTitle">Image workspace.</h1></div><span class="version-tag">BLACKBOARD<br>STUDIO 9.7.0</span></div>
     <div class="canvas-card">
       <div class="canvas-toolbar"><div class="segmented" aria-label="Preview mode"><button data-view="result" class="active" aria-pressed="true">Result</button><button data-view="source" aria-pressed="false">Source</button><button data-view="compare" aria-pressed="false">Compare</button><button data-view="height" aria-pressed="false" hidden>Height</button></div><button id="grid" class="icon-button" title="Toggle grid (G)" aria-label="Toggle board or map grid" aria-pressed="false">▦</button><select id="renderMode" aria-label="Preview appearance"><option value="mask">Ink on paper</option><option value="chalk">Chalk on board</option></select></div>
       <div id="stage" class="stage">
@@ -81,6 +86,8 @@
     <div class="inspector-tabs" role="tablist" aria-label="Inspector"><button id="tuneTab" role="tab" aria-controls="tunePanel" aria-selected="true" class="active">Fine-tune</button><button id="exportTab" role="tab" aria-controls="exportPanel" aria-selected="false">Export <span>↗</span></button></div>
     <div id="tunePanel" role="tabpanel" aria-labelledby="tuneTab">
       <div class="inspector-intro"><span class="eyebrow">THE FINISHING TOUCHES</span><h2 id="activeName">Manga</h2><p id="activeDescription">Sleek ink lines</p></div>
+      <details id="liveMaterialsDetails" open hidden><summary>Materials needed <span id="liveMaterialsTotal" class="new-tag">—</span></summary><div class="details-body"><div id="liveMaterialList" class="material-list"><p class="hint">Render a map art to see required blocks.</p></div><button id="copyLiveMaterials" class="wide subtle" disabled>Copy material list</button></div></details>
+      <section class="tune-section" id="mapTuneSection" hidden><div class="section-heading"><h3>Map shading &amp; 1×1 detail</h3></div><div id="mapTuneControls"></div><label class="check-row"><span>Auto-levels (full B&amp;W range)</span><input id="mapAutoLevels" type="checkbox"></label></section>
       <section class="tune-section" id="labSection"><div class="section-heading"><h3>Style controls</h3><button id="resetStyle" class="text-button">Reset</button></div><div id="labControls"></div></section>
       <details open><summary>Tone &amp; detail</summary><div id="toneControls" class="details-body"></div></details>
       <details id="cleanupDetails"><summary>Cleanup</summary><div id="cleanupControls" class="details-body"></div></details>

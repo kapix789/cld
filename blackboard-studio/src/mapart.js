@@ -5,14 +5,15 @@
 'use strict';
 
 const SHADE_MULT = [180, 220, 255]; // LOW (y < north), NORMAL (y == north), HIGH (y > north)
-const NORTH_BLOCK = { id: 'minecraft:cobblestone', name: 'Cobblestone (north edge)' };
+const NORTH_BLOCK = { id: 'minecraft:cobblestone', name: 'Cobblestone (north edge)', base: 112 };
 const SUPPORT_BLOCKS = {
-    cobblestone: { id: 'minecraft:cobblestone', name: 'Cobblestone (support)' },
-    glass: { id: 'minecraft:glass', name: 'Glass (support)' }
+    cobblestone: { id: 'minecraft:cobblestone', name: 'Cobblestone (support)', base: 112 },
+    glass: { id: 'minecraft:glass', name: 'Glass (support)', base: 195 }
 };
 
 // Exact neutral Minecraft Java MapColor base values (R = G = B):
-// SNOW=255, COLOR_LIGHT_GRAY=153, STONE=112, COLOR_GRAY=76, COLOR_BLACK=25.
+// SNOW=255, WOOL(Mushroom Stem)=199, METAL(Iron)=167, COLOR_LIGHT_GRAY=153,
+// STONE=112, DEEPSLATE=100, COLOR_GRAY=76, COLOR_BLACK=25.
 const PALETTES = {
     concrete: {
         name: 'Concrete · 4 tones',
@@ -51,6 +52,32 @@ const PALETTES = {
             { id: 'minecraft:snow_block', name: 'Snow Block', base: 255 },
             { id: 'minecraft:light_gray_concrete', name: 'Light Gray Concrete', base: 153 },
             { id: 'minecraft:cobblestone', name: 'Cobblestone', base: 112 },
+            { id: 'minecraft:gray_concrete', name: 'Gray Concrete', base: 76 },
+            { id: 'minecraft:black_concrete', name: 'Black Concrete', base: 25 }
+        ]
+    },
+    grayscale6: {
+        name: 'Survival B&W · 6 tones',
+        needsSupport: false,
+        blocks: [
+            { id: 'minecraft:snow_block', name: 'Snow Block', base: 255 },
+            { id: 'minecraft:light_gray_concrete', name: 'Light Gray Concrete', base: 153 },
+            { id: 'minecraft:cobblestone', name: 'Cobblestone', base: 112 },
+            { id: 'minecraft:cobbled_deepslate', name: 'Cobbled Deepslate', base: 100 },
+            { id: 'minecraft:gray_concrete', name: 'Gray Concrete', base: 76 },
+            { id: 'minecraft:black_concrete', name: 'Black Concrete', base: 25 }
+        ]
+    },
+    grayscale8: {
+        name: 'Full Neutral B&W · 8 tones',
+        needsSupport: false,
+        blocks: [
+            { id: 'minecraft:snow_block', name: 'Snow Block', base: 255 },
+            { id: 'minecraft:mushroom_stem', name: 'Mushroom Stem', base: 199 },
+            { id: 'minecraft:iron_block', name: 'Iron Block', base: 167 },
+            { id: 'minecraft:light_gray_concrete', name: 'Light Gray Concrete', base: 153 },
+            { id: 'minecraft:cobblestone', name: 'Cobblestone', base: 112 },
+            { id: 'minecraft:cobbled_deepslate', name: 'Cobbled Deepslate', base: 100 },
             { id: 'minecraft:gray_concrete', name: 'Gray Concrete', base: 76 },
             { id: 'minecraft:black_concrete', name: 'Black Concrete', base: 25 }
         ]
@@ -117,6 +144,7 @@ function build(gray, mask, w, h, s) {
     const layout = s.mapLayout === 'staircase' ? 'staircase' : 'flat';
     const shading = s.mapShading === 'grayscale' ? 'grayscale' : 'binary';
     const dither = ['floyd', 'atkinson', 'bayer8', 'none'].includes(s.mapDither) ? s.mapDither : 'floyd';
+    const ditherStrength = Math.max(0, Math.min(1, (Number.isFinite(s.mapDitherStrength) ? s.mapDitherStrength : 100) / 100));
     const maxH = layout === 'staircase' ? Math.max(2, Math.min(256, Math.round(s.mapMaxHeight || 32))) : 1;
     const total = w * h;
     const blocks = new Uint8Array(total);
@@ -153,7 +181,8 @@ function build(gray, mask, w, h, s) {
         if (!lower) return upper;
         if (!upper || lower === upper) return lower;
         const frac = (target - lower.luma) / (upper.luma - lower.luma);
-        const thresh = (bayer8[(z & 7) * 8 + (x & 7)] + 0.5) / 64;
+        const raw = (bayer8[(z & 7) * 8 + (x & 7)] + 0.5) / 64;
+        const thresh = 0.5 + (raw - 0.5) * ditherStrength;
         return frac > thresh ? upper : lower;
     }
 
@@ -187,10 +216,44 @@ function build(gray, mask, w, h, s) {
             }
         }
     } else {
-        // Grayscale monochrome: map source into the 4/5 flat or 12/15 staircased shades.
+        // Grayscale monochrome: map source into the 4–8 flat or 12–24 staircased shades.
         const errBuf = new Float32Array(total);
         for (let i = 0; i < total; i++) errBuf[i] = s.flipOutput ? 255 - gray[i] : gray[i];
-        const useDiff = dither === 'floyd' || dither === 'atkinson';
+
+        // Optional Auto-levels: stretch [2nd..98th] brightness percentile to the active palette's full B&W span.
+        if (s.mapAutoLevels) {
+            const hist = new Int32Array(256);
+            for (let i = 0; i < total; i++) {
+                const v = errBuf[i];
+                hist[v <= 0 ? 0 : v >= 255 ? 255 : (v + 0.5) | 0]++;
+            }
+            const loTarget = Math.floor((total - 1) * 0.02), hiTarget = Math.floor((total - 1) * 0.98);
+            let acc = 0, lo = 0, hi = 255;
+            for (let b = 0; b < 256; b++) { acc += hist[b]; if (acc > loTarget) { lo = b; break; } }
+            acc = 0;
+            for (let b = 0; b < 256; b++) { acc += hist[b]; if (acc > hiTarget) { hi = b; break; } }
+            if (hi - lo >= 12) {
+                const minTone = entries[0].luma, maxTone = entries[entries.length - 1].luma;
+                const scale = (maxTone - minTone) / (hi - lo);
+                for (let i = 0; i < total; i++) {
+                    errBuf[i] = Math.max(minTone, Math.min(maxTone, minTone + (errBuf[i] - lo) * scale));
+                }
+            }
+        }
+
+        // Optional Contour boost: subtly darkens fine structural edges so faces/silhouettes read sharply at 128x128.
+        const lineBoost = Math.max(0, Math.min(100, Number(s.mapLineBoost) || 0)) / 100;
+        if (lineBoost > 0 && root.BlackboardEngine?.gaussBlur) {
+            const fine = root.BlackboardEngine.gaussBlur(errBuf, w, h, 0.6);
+            const coarse = root.BlackboardEngine.gaussBlur(errBuf, w, h, 1.8);
+            const gain = lineBoost * 1.6;
+            for (let i = 0; i < total; i++) {
+                const edge = coarse[i] - fine[i] - 5;
+                if (edge > 0) errBuf[i] = Math.max(0, errBuf[i] - edge * gain);
+            }
+        }
+
+        const useDiff = (dither === 'floyd' || dither === 'atkinson') && ditherStrength > 0;
         const kernel = dither === 'atkinson'
             ? [[1, 0, 1 / 8], [2, 0, 1 / 8], [-1, 1, 1 / 8], [0, 1, 1 / 8], [1, 1, 1 / 8], [0, 2, 1 / 8]]
             : [[1, 0, 7 / 16], [-1, 1, 3 / 16], [0, 1, 5 / 16], [1, 1, 1 / 16]];
@@ -218,7 +281,7 @@ function build(gray, mask, w, h, s) {
                     loGrid[i] = colLo[x];
                 }
                 if (useDiff) {
-                    const diff = val - chosen.luma;
+                    const diff = Math.max(-85, Math.min(85, val - chosen.luma)) * ditherStrength;
                     for (let k = 0; k < kernel.length; k++) {
                         const nx = x + kernel[k][0] * xStep;
                         const nz = z + kernel[k][1];
@@ -269,21 +332,21 @@ function build(gray, mask, w, h, s) {
     const counts = [];
     for (let bi = 0; bi < palette.blocks.length; bi++) {
         if (blockCounts[bi] > 0) {
-            counts.push({ id: palette.blocks[bi].id, name: palette.blocks[bi].name, count: blockCounts[bi] });
+            counts.push({ id: palette.blocks[bi].id, name: palette.blocks[bi].name, base: palette.blocks[bi].base, count: blockCounts[bi] });
         }
     }
     // North support row + optional under-carpet support blocks.
     const extraCounts = new Map();
-    const addExtra = (id, name, n) => {
+    const addExtra = (id, name, base, n) => {
         if (!n) return;
         const prev = extraCounts.get(id);
         if (prev) prev.count += n;
-        else extraCounts.set(id, { id, name, count: n });
+        else extraCounts.set(id, { id, name, base, count: n });
     };
-    addExtra(NORTH_BLOCK.id, NORTH_BLOCK.name, w);
+    addExtra(NORTH_BLOCK.id, NORTH_BLOCK.name, NORTH_BLOCK.base, w);
     if (hasSupport) {
         const sb = SUPPORT_BLOCKS[supportKey];
-        addExtra(sb.id, sb.name, total);
+        addExtra(sb.id, sb.name, sb.base, total);
     }
     for (const entry of extraCounts.values()) {
         const existing = counts.find(c => c.id === entry.id);

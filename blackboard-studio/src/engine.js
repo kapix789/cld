@@ -931,8 +931,8 @@ function localStats(gray,w,h,radius) {
     }
     return {mean,std};
 }
-const DEFAULTS={mode:'blackboard',boardsWide:7,boardsHigh:4,mapsWide:1,mapsHigh:1,mapLayout:'flat',mapShading:'binary',mapPalette:'concrete',mapDither:'floyd',mapMaxHeight:32,mapSupport:'none',wallFacing:'north',ratioLocked:true,fitMode:'contain',preset:'manga',labVals:{},gamma:100,denoise:0,localContrast:0,whiteProtect:0,minComponent:0,gapRadius:0,holeFill:0,threshold:128,contrast:0,sharpness:0,extra:3,lineWeight:0,invert:false,smoothing:true,detailboost:false,mixOn:false,mixPreset:'threshold',mixRatio:50,mixMethod:'spatial',mixThresholdB:128,mixExtraB:5,renderMode:'mask',exportMode:'auto',flipOutput:false,planName:'blackboard-plan',quality:18};
-const ranges={boardsWide:[1,200],boardsHigh:[1,200],mapsWide:[1,25],mapsHigh:[1,25],mapMaxHeight:[4,256],gamma:[50,200],denoise:[0,4],localContrast:[0,100],whiteProtect:[0,100],minComponent:[0,32],gapRadius:[0,2],holeFill:[0,32],threshold:[0,255],contrast:[0,50],sharpness:[0,10],extra:[1,10],lineWeight:[-3,3],mixRatio:[0,100],mixThresholdB:[0,255],mixExtraB:[1,10],quality:[1,112]};
+const DEFAULTS={mode:'blackboard',boardsWide:7,boardsHigh:4,mapsWide:1,mapsHigh:1,mapLayout:'flat',mapShading:'binary',mapPalette:'concrete',mapDither:'floyd',mapDitherStrength:100,mapAutoLevels:false,mapLineBoost:0,mapMaxHeight:32,mapSupport:'none',cropZoom:100,cropX:50,cropY:50,wallFacing:'north',ratioLocked:true,fitMode:'contain',preset:'manga',labVals:{},gamma:100,denoise:0,localContrast:0,whiteProtect:0,minComponent:0,gapRadius:0,holeFill:0,threshold:128,contrast:0,sharpness:0,extra:3,lineWeight:0,invert:false,smoothing:true,detailboost:false,mixOn:false,mixPreset:'threshold',mixRatio:50,mixMethod:'spatial',mixThresholdB:128,mixExtraB:5,renderMode:'mask',exportMode:'auto',flipOutput:false,planName:'blackboard-plan',quality:18};
+const ranges={boardsWide:[1,200],boardsHigh:[1,200],mapsWide:[1,25],mapsHigh:[1,25],mapDitherStrength:[0,100],mapLineBoost:[0,100],mapMaxHeight:[4,256],cropZoom:[100,300],cropX:[0,100],cropY:[0,100],gamma:[50,200],denoise:[0,4],localContrast:[0,100],whiteProtect:[0,100],minComponent:[0,32],gapRadius:[0,2],holeFill:[0,32],threshold:[0,255],contrast:[0,50],sharpness:[0,10],extra:[1,10],lineWeight:[-3,3],mixRatio:[0,100],mixThresholdB:[0,255],mixExtraB:[1,10],quality:[1,112]};
 function settings(raw={}) {
     if(!raw||typeof raw!=='object'||Array.isArray(raw))raw={};
     const s=JSON.parse(JSON.stringify(DEFAULTS));
@@ -941,7 +941,7 @@ function settings(raw={}) {
         if(k in ranges){const v=Number(raw[k]);if(Number.isFinite(v)&&raw[k]!==undefined)s[k]=Math.max(ranges[k][0],Math.min(ranges[k][1],Math.round(v)));}
         else if(typeof s[k]==='boolean'&&typeof raw[k]==='boolean')s[k]=raw[k];
     }
-    for(const [k,choices] of Object.entries({mode:['blackboard','mapart'],mapLayout:['flat','staircase'],mapShading:['binary','grayscale'],mapPalette:['concrete','wool','carpet','snow_stone'],mapDither:['floyd','atkinson','bayer8','none'],mapSupport:['none','cobblestone','glass'],wallFacing:['north','south','east','west'],fitMode:['contain','cover','stretch'],preset:Object.keys(PRESETS),mixPreset:Object.keys(PRESETS),mixMethod:['spatial','add','intersect','edgefill'],renderMode:['mask','chalk'],exportMode:['auto','mask','chalk']})) if(choices.includes(raw[k]))s[k]=raw[k];
+    for(const [k,choices] of Object.entries({mode:['blackboard','mapart'],mapLayout:['flat','staircase'],mapShading:['binary','grayscale'],mapPalette:['concrete','wool','carpet','snow_stone','grayscale6','grayscale8'],mapDither:['floyd','atkinson','bayer8','none'],mapSupport:['none','cobblestone','glass'],wallFacing:['north','south','east','west'],fitMode:['contain','cover','stretch'],preset:Object.keys(PRESETS),mixPreset:Object.keys(PRESETS),mixMethod:['spatial','add','intersect','edgefill'],renderMode:['mask','chalk'],exportMode:['auto','mask','chalk']})) if(choices.includes(raw[k]))s[k]=raw[k];
     if(typeof raw.planName==='string')s.planName=raw.planName.slice(0,100);
     for(const [k,p] of Object.entries(PRESETS))s.labVals[k]=p.lab.map((cfg,i)=>{const v=Number(raw.labVals?.[k]?.[i]);return Number.isFinite(v)?Math.max(cfg.min,Math.min(cfg.max,Math.round(v))):cfg.def;});
     return s;
@@ -1007,7 +1007,7 @@ function plan(mask,w,h,s) {
         for(let y=0;y<16;y++){let row='';for(let x=0;x<16;x++){const v=mask[(by*16+y)*w+bx*16+x]?1:0;row+=v;count+=v;}rows.push(row);}
         boards.push({x:bx,y:by,blackPixelCount:count,drawPixelCount:count,rows});
     }
-    return {kind:'supplementaries-blackboard-plan',version:2,generator:'Blackboard Studio 9.6.0',createdAt:new Date().toISOString(),legend:{'0':'Leave this pixel white.','1':'Draw this pixel as black in Minecraft.'},output:{boardsWide:s.boardsWide,boardsHigh:s.boardsHigh,tileSize:16,preset:s.preset,threshold:s.threshold,contrast:s.contrast,sharpness:s.sharpness,extra:s.extra,fitMode:s.fitMode,invert:false,renderMode:s.renderMode,exportMode:s.exportMode,drawColor:'black',backgroundColor:'white',drawMeaning:'1 means draw; 0 means leave the background.',maskPolarity:'stable',sourceInversionIsIndependent:true,previewMatched:s.renderMode==='mask',sourceInverted:s.invert,exportFlipped:s.flipOutput,totalWidth:w,totalHeight:h},boardCount:boards.length,boards};
+    return {kind:'supplementaries-blackboard-plan',version:2,generator:'Blackboard Studio 9.7.0',createdAt:new Date().toISOString(),legend:{'0':'Leave this pixel white.','1':'Draw this pixel as black in Minecraft.'},output:{boardsWide:s.boardsWide,boardsHigh:s.boardsHigh,tileSize:16,preset:s.preset,threshold:s.threshold,contrast:s.contrast,sharpness:s.sharpness,extra:s.extra,fitMode:s.fitMode,invert:false,renderMode:s.renderMode,exportMode:s.exportMode,drawColor:'black',backgroundColor:'white',drawMeaning:'1 means draw; 0 means leave the background.',maskPolarity:'stable',sourceInversionIsIndependent:true,previewMatched:s.renderMode==='mask',sourceInverted:s.invert,exportFlipped:s.flipOutput,totalWidth:w,totalHeight:h},boardCount:boards.length,boards};
 }
 function wall(s) {
     const cfg=settings(s),{boardsWide:w,boardsHigh:h,wallFacing:facing}=cfg,block='supplementaries:blackboard',count=w*h;
@@ -1022,7 +1022,7 @@ function score(mask,gray,w,h) {
     for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;if(mask[i]){filled++;if(!mask[i-1]&&!mask[i+1]&&!mask[i-w]&&!mask[i+w])isolated++;}}
     return 1-error/blocks-(filled?isolated/filled*0.05:0);
 }
-const api={PRESETS,DEFAULTS,settings,process,processPrepared,preprocess,renderPreset,rgba,plan,wall,score,repairGaps,localStats,medianFilter,BAYER8};
+const api={PRESETS,DEFAULTS,settings,process,processPrepared,preprocess,renderPreset,rgba,plan,wall,score,repairGaps,localStats,medianFilter,gaussBlur,BAYER8};
 root.BlackboardEngine=api;
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 

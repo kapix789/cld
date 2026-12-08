@@ -1,6 +1,6 @@
 {
   "name": "blackboard-studio",
-  "version": "9.6.0",
+  "version": "9.7.0",
   "private": true,
   "description": "Offline image-to-blackboard and monochrome Minecraft map art converter",
   "scripts": {
