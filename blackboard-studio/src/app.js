@@ -42,7 +42,7 @@ function updateRetouchUI(){
 function updateActions(){
  const ready=isCurrent(), mapMode=isMap(), grayMap=isGrayMap();
  for(const id of ['downloadPlan','downloadPNG','copyPlan'])$(id).disabled=!ready||mapMode;
- for(const id of ['copyMapBG2','downloadMapBG2','downloadLitematic','downloadNBT','copyMaterials','copyLiveMaterials','downloadMapPNG'])$(id).disabled=!ready||!mapMode;
+ for(const id of ['copyMapBG2','downloadMapBG2','downloadMapBG2Zip','downloadLitematic','downloadNBT','copyMaterials','copyLiveMaterials','downloadMapPNG'])$(id).disabled=!ready||!mapMode;
  for(const id of ['saveProject','autoFit','mapAutoFit','optimize1x1'])$(id).disabled=!source;
  for(const id of ['gallery','optimize','megaCompare'])$(id).disabled=!source||grayMap;
  $('undo').disabled=historyIndex===0;$('redo').disabled=historyIndex>=history.length-1;
@@ -307,15 +307,18 @@ function updateMapExportsUI(){
  const fullVol=m.w*m.structureHeight*(m.h+1);
  const fullOpt=document.createElement('option');
  fullOpt.value='all';
- fullOpt.textContent=`Whole build · ${m.w}×${m.structureHeight}×${m.h+1}`+(fullVol>maxVol?' (large — consider sections below)':'');
+ fullOpt.textContent=`Whole build · ${m.w}×${m.structureHeight}×${m.h+1}`+(fullVol>maxVol?' (exceeds 2 MB packet — use parts below)':'');
  sel.append(fullOpt);
- mapSlices.forEach((sl,idx)=>{
-  const opt=document.createElement('option');
-  opt.value=String(idx);
-  opt.textContent=`${sl.label} · ${sl.width}×${sl.height}×${sl.depth} · paste at X:${sl.offsetX}, Y:${sl.offsetY}, Z:${sl.offsetZ}`;
-  sel.append(opt);
- });
- if(fullVol>maxVol&&mapSlices.length>0)sel.value='0';
+ if(mapSlices.length>1){
+  mapSlices.forEach((sl,idx)=>{
+   const opt=document.createElement('option');
+   opt.value=String(idx);
+   opt.textContent=`${sl.label} · ${sl.width}×${sl.height}×${sl.depth} · paste at X:${sl.offsetX}, Y:${sl.offsetY}, Z:${sl.offsetZ}`;
+   sel.append(opt);
+  });
+  if(fullVol>maxVol)sel.value='0';
+ }
+ $('downloadMapBG2Zip').textContent=mapSlices.length>1?`Download all ${mapSlices.length} parts (.zip) ↓`:'Download BG2 bundle (.zip) ↓';
  updateSliceHint();
  renderMaterialList($('mapMaterialList'),m);
  renderMaterialList($('liveMaterialList'),m);
@@ -332,7 +335,7 @@ function updateSliceHint(){
  if(!sl){
   const vol=m.w*m.structureHeight*(m.h+1);
   $('bg2SliceHint').classList.toggle('warning',vol>maxVol);
-  $('bg2SliceHint').textContent=`Bounding box: ${m.w}×${m.structureHeight}×${m.h+1} (${vol.toLocaleString()} cells). Paste at X:0, Y:0, Z:0.`+(vol>maxVol?' Exceeds Minecraft’s 2 MB NBT paste packet limit (~450k cells) — use a section above.':'');
+  $('bg2SliceHint').textContent=`Bounding box: ${m.w}×${m.structureHeight}×${m.h+1} (${vol.toLocaleString()} cells). Paste at X:0, Y:0, Z:0.`+(vol>maxVol?' Exceeds Minecraft’s 2 MB NBT paste packet limit (~500k cells) — use a part above or download the .zip.':'');
  }else{
   $('bg2SliceHint').classList.toggle('warning',sl.volume>maxVol);
   $('bg2SliceHint').textContent=`${sl.label}: ${sl.width}×${sl.height}×${sl.depth} (${sl.volume.toLocaleString()} cells). Paste relative to build origin at X:${sl.offsetX}, Y:${sl.offsetY}, Z:${sl.offsetZ}.`;
@@ -680,6 +683,11 @@ function mapBG2Data(){
 }
 $('copyMapBG2').onclick=()=>{const data=mapBG2Data();if(!data)return;const sl=selectedSlice();copyJSON(data,sl?`Copied ${sl.label} (paste at X:${sl.offsetX}, Y:${sl.offsetY}, Z:${sl.offsetZ}).`:'Building Gadgets 2 map template copied.');};
 $('downloadMapBG2').onclick=()=>{const data=mapBG2Data();if(!data)return;const sl=selectedSlice();downloadJSON(data,filename(sl?`-bg2-${sl.label.toLowerCase().replace(/[^a-z0-9]+/g,'-')}.json`:'-bg2.json'));};
+$('downloadMapBG2Zip').onclick=async()=>{
+ if(!isCurrent()||!result.map){toast('Wait for the map art render before exporting.');return;}
+ try{const zip=await M.buildingGadgetsZip(result.map,s,mapSlices);download(new Blob([zip],{type:'application/zip'}),filename('-bg2.zip'));toast(`Downloaded ${mapSlices.length||1} BG2 part${(mapSlices.length||1)===1?'':'s'} + paste guide (.zip).`);}
+ catch(err){toast('BG2 ZIP export failed: '+err.message);}
+};
 $('downloadLitematic').onclick=async()=>{
  if(!isCurrent()||!result.map)return;
  try{const gz=await M.gzip(M.litematic(result.map,s));download(new Blob([gz],{type:'application/octet-stream'}),filename('.litematic'));toast('Downloaded Litematica schematic (.litematic).');}

@@ -383,77 +383,144 @@ function requiredItemKey(blockId) {
  * Safe cell budget for Building Gadgets 2 Template Manager paste.
  * BG2's 100k cap only applies to in-world Copy/Cut; Template Manager paste sends a packed
  * IntArrayTag (`statelist`, 4 bytes/cell, air included) over Minecraft's 2 MB COMPOUND_TAG
- * packet limit (2,097,152 bytes), so 450k cells (~1.8 MB) leaves comfortable headroom.
+ * packet limit (2,097,152 bytes), so 500k cells (~2.00 MB + ~15 KB NBT overhead) fits cleanly.
  */
-const BG2_MAX_PASTE_VOLUME = 450000;
+const BG2_MAX_PASTE_VOLUME = 500000;
 
 /**
- * Compute Building Gadgets 2 Template Manager paste-safe slices (per 128x128 map, subdivided
- * along Z only if a 3D staircased map exceeds maxVolume bounding-box cells). Each slice grows
- * greedily to the deepest Z-run whose tight vertical bounds fit within maxVolume.
+ * Compute minimum-count Building Gadgets 2 Template Manager paste-safe slices.
+ * Evaluates continuous full-width Z-strips, full-depth X-strips, and 128-wide/deep
+ * continuous bands (without artificial map-border cuts that create tiny leftover slivers),
+ * picking the tiling with the fewest total pastes.
  */
 function bg2Splits(mapData, maxVolume = BG2_MAX_PASTE_VOLUME) {
     const { w, h, heights, northHeights, supportKey } = mapData;
     const yShift = supportKey !== 'none' ? 1 : 0;
-    const mapsX = Math.max(1, Math.ceil(w / 128));
-    const mapsZ = Math.max(1, Math.ceil(h / 128));
-    const slices = [];
 
-    for (let mz = 0; mz < mapsZ; mz++) {
-        for (let mx = 0; mx < mapsX; mx++) {
-            const x0 = mx * 128, x1 = Math.min(w, x0 + 128);
-            const mapZ0 = mz * 128, mapZ1 = Math.min(h, mapZ0 + 128);
-            const sw = x1 - x0;
-            let zCur = mapZ0, part = 0;
-            while (zCur < mapZ1) {
-                const hasNorth = zCur === 0;
-                let minY = Infinity, maxY = -Infinity;
-                if (hasNorth) {
-                    for (let x = x0; x < x1; x++) {
-                        const ny = northHeights[x] + yShift;
-                        if (ny < minY) minY = ny;
-                        if (ny > maxY) maxY = ny;
-                    }
+    function sliceZBand(x0, x1) {
+        const sw = x1 - x0;
+        const out = [];
+        let zCur = 0;
+        while (zCur < h) {
+            const hasNorth = zCur === 0;
+            let minY = Infinity, maxY = -Infinity;
+            if (hasNorth) {
+                for (let x = x0; x < x1; x++) {
+                    const ny = northHeights[x] + yShift;
+                    if (ny < minY) minY = ny;
+                    if (ny > maxY) maxY = ny;
                 }
-                let zEnd = zCur;
-                while (zEnd < mapZ1) {
-                    const row = zEnd * w;
-                    let nextMinY = minY, nextMaxY = maxY;
-                    for (let x = x0; x < x1; x++) {
-                        const bot = heights[row + x];
-                        const top = bot + yShift;
-                        if (bot < nextMinY) nextMinY = bot;
-                        if (top > nextMaxY) nextMaxY = top;
-                    }
-                    const nextEnd = zEnd + 1;
-                    const nextDepth = (nextEnd - zCur) + (hasNorth ? 1 : 0);
-                    const nextHeight = nextMaxY - nextMinY + 1;
-                    if (nextEnd > zCur + 1 && sw * nextHeight * nextDepth > maxVolume) break;
-                    minY = nextMinY;
-                    maxY = nextMaxY;
-                    zEnd = nextEnd;
-                }
-                const height = maxY - minY + 1;
-                const depth = (zEnd - zCur) + (hasNorth ? 1 : 0);
-                part++;
-                const multiPart = zCur > mapZ0 || zEnd < mapZ1;
-                slices.push({
-                    mx, mz, part, multiPart,
-                    x0, z0: zCur, x1, z1: zEnd,
-                    width: sw,
-                    height,
-                    depth,
-                    volume: sw * height * depth,
-                    offsetX: x0,
-                    offsetY: minY,
-                    offsetZ: hasNorth ? 0 : zCur + 1,
-                    label: multiPart ? `Map ${mx},${mz} · Part ${part}` : `Map ${mx},${mz}`
-                });
-                zCur = zEnd;
             }
+            let zEnd = zCur;
+            while (zEnd < h) {
+                const row = zEnd * w;
+                let nextMinY = minY, nextMaxY = maxY;
+                for (let x = x0; x < x1; x++) {
+                    const bot = heights[row + x];
+                    const top = bot + yShift;
+                    if (bot < nextMinY) nextMinY = bot;
+                    if (top > nextMaxY) nextMaxY = top;
+                }
+                const nextEnd = zEnd + 1;
+                const nextDepth = (nextEnd - zCur) + (hasNorth ? 1 : 0);
+                const nextHeight = nextMaxY - nextMinY + 1;
+                if (nextEnd > zCur + 1 && sw * nextHeight * nextDepth > maxVolume) break;
+                minY = nextMinY;
+                maxY = nextMaxY;
+                zEnd = nextEnd;
+            }
+            const height = maxY - minY + 1;
+            const depth = (zEnd - zCur) + (hasNorth ? 1 : 0);
+            out.push({
+                x0, z0: zCur, x1, z1: zEnd,
+                width: sw, height, depth,
+                volume: sw * height * depth,
+                offsetX: x0,
+                offsetY: minY,
+                offsetZ: hasNorth ? 0 : zCur + 1
+            });
+            zCur = zEnd;
+        }
+        return out;
+    }
+
+    function sliceXBand(z0, z1) {
+        const hasNorth = z0 === 0;
+        const depth = (z1 - z0) + (hasNorth ? 1 : 0);
+        const out = [];
+        let xCur = 0;
+        while (xCur < w) {
+            let minY = Infinity, maxY = -Infinity;
+            let xEnd = xCur;
+            while (xEnd < w) {
+                let nextMinY = minY, nextMaxY = maxY;
+                if (hasNorth) {
+                    const ny = northHeights[xEnd] + yShift;
+                    if (ny < nextMinY) nextMinY = ny;
+                    if (ny > nextMaxY) nextMaxY = ny;
+                }
+                for (let z = z0; z < z1; z++) {
+                    const bot = heights[z * w + xEnd];
+                    const top = bot + yShift;
+                    if (bot < nextMinY) nextMinY = bot;
+                    if (top > nextMaxY) nextMaxY = top;
+                }
+                const nextEnd = xEnd + 1;
+                const nextWidth = nextEnd - xCur;
+                const nextHeight = nextMaxY - nextMinY + 1;
+                if (nextEnd > xCur + 1 && nextWidth * nextHeight * depth > maxVolume) break;
+                minY = nextMinY;
+                maxY = nextMaxY;
+                xEnd = nextEnd;
+            }
+            const width = xEnd - xCur;
+            const height = maxY - minY + 1;
+            out.push({
+                x0: xCur, z0, x1: xEnd, z1,
+                width, height, depth,
+                volume: width * height * depth,
+                offsetX: xCur,
+                offsetY: minY,
+                offsetZ: hasNorth ? 0 : z0 + 1
+            });
+            xCur = xEnd;
+        }
+        return out;
+    }
+
+    const candidates = [sliceZBand(0, w), sliceXBand(0, h)];
+    if (w > 128) {
+        const colZ = [];
+        for (let x0 = 0; x0 < w; x0 += 128) colZ.push(...sliceZBand(x0, Math.min(w, x0 + 128)));
+        candidates.push(colZ);
+    }
+    if (h > 128) {
+        const rowX = [];
+        for (let z0 = 0; z0 < h; z0 += 128) rowX.push(...sliceXBand(z0, Math.min(h, z0 + 128)));
+        candidates.push(rowX);
+    }
+
+    let best = candidates[0];
+    let bestAllFit = best.every(sl => sl.volume <= maxVolume);
+    for (let i = 1; i < candidates.length; i++) {
+        const cand = candidates[i];
+        const allFit = cand.every(sl => sl.volume <= maxVolume);
+        if ((allFit && !bestAllFit) || (allFit === bestAllFit && cand.length < best.length)) {
+            best = cand;
+            bestAllFit = allFit;
         }
     }
-    return slices;
+
+    const multiPart = best.length > 1;
+    return best.map((sl, idx) => ({
+        ...sl,
+        mx: Math.floor(sl.x0 / 128),
+        mz: Math.floor(sl.z0 / 128),
+        part: idx + 1,
+        total: best.length,
+        multiPart,
+        label: multiPart ? `Part ${idx + 1} of ${best.length}` : 'Whole build'
+    }));
 }
 
 /**
@@ -809,7 +876,137 @@ function materialText(mapData, s) {
     return lines.join('\n');
 }
 
-const api = { PALETTES, SHADE_MULT, NORTH_BLOCK, SUPPORT_BLOCKS, BG2_MAX_PASTE_VOLUME, shadeLuma, toneEntries, build, bg2Splits, buildingGadgets, nbtStructure, litematic, gzip, formatStacks, materialText };
+const CRC32_TABLE = (() => {
+    const t = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        t[i] = c >>> 0;
+    }
+    return t;
+})();
+
+function crc32(bytes) {
+    let c = 0xFFFFFFFF;
+    for (let i = 0; i < bytes.length; i++) c = CRC32_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+}
+
+async function deflateRaw(bytes) {
+    if (typeof CompressionStream === 'undefined') return null;
+    try {
+        const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+        return new Uint8Array(await new Response(stream).arrayBuffer());
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * Minimal PKZIP 2.0 archive builder (zero dependencies).
+ * Uses raw DEFLATE when CompressionStream('deflate-raw') is available and shrinks the file,
+ * falling back to STORE (method 0) otherwise.
+ */
+async function zipFiles(entries) {
+    const now = new Date();
+    const dosTime = ((now.getHours() & 31) << 11) | ((now.getMinutes() & 63) << 5) | ((now.getSeconds() >> 1) & 31);
+    const dosDate = (((Math.max(1980, now.getFullYear()) - 1980) & 127) << 9) | (((now.getMonth() + 1) & 15) << 5) | (now.getDate() & 31);
+
+    const prepared = [];
+    let localTotal = 0;
+    let centralTotal = 0;
+    for (const entry of entries) {
+        const nameBytes = textEncoder.encode(entry.name);
+        const raw = typeof entry.data === 'string' ? textEncoder.encode(entry.data) : entry.data;
+        const crc = crc32(raw);
+        const deflated = raw.length > 64 ? await deflateRaw(raw) : null;
+        const useDeflate = deflated && deflated.length < raw.length;
+        const payload = useDeflate ? deflated : raw;
+        const method = useDeflate ? 8 : 0;
+        const offset = localTotal;
+        localTotal += 30 + nameBytes.length + payload.length;
+        centralTotal += 46 + nameBytes.length;
+        prepared.push({ nameBytes, rawLen: raw.length, payload, method, crc, offset });
+    }
+
+    const out = new Uint8Array(localTotal + centralTotal + 22);
+    const view = new DataView(out.buffer);
+    let pos = 0;
+
+    for (const f of prepared) {
+        view.setUint32(pos, 0x04034b50, true); pos += 4;
+        view.setUint16(pos, 20, true); pos += 2; // version needed
+        view.setUint16(pos, 0x0800, true); pos += 2; // UTF-8 filename flag
+        view.setUint16(pos, f.method, true); pos += 2;
+        view.setUint16(pos, dosTime, true); pos += 2;
+        view.setUint16(pos, dosDate, true); pos += 2;
+        view.setUint32(pos, f.crc, true); pos += 4;
+        view.setUint32(pos, f.payload.length, true); pos += 4;
+        view.setUint32(pos, f.rawLen, true); pos += 4;
+        view.setUint16(pos, f.nameBytes.length, true); pos += 2;
+        view.setUint16(pos, 0, true); pos += 2; // extra length
+        out.set(f.nameBytes, pos); pos += f.nameBytes.length;
+        out.set(f.payload, pos); pos += f.payload.length;
+    }
+
+    const centralOffset = pos;
+    for (const f of prepared) {
+        view.setUint32(pos, 0x02014b50, true); pos += 4;
+        view.setUint16(pos, 20, true); pos += 2; // version made by
+        view.setUint16(pos, 20, true); pos += 2; // version needed
+        view.setUint16(pos, 0x0800, true); pos += 2; // UTF-8 filename flag
+        view.setUint16(pos, f.method, true); pos += 2;
+        view.setUint16(pos, dosTime, true); pos += 2;
+        view.setUint16(pos, dosDate, true); pos += 2;
+        view.setUint32(pos, f.crc, true); pos += 4;
+        view.setUint32(pos, f.payload.length, true); pos += 4;
+        view.setUint32(pos, f.rawLen, true); pos += 4;
+        view.setUint16(pos, f.nameBytes.length, true); pos += 2;
+        view.setUint16(pos, 0, true); pos += 2; // extra
+        view.setUint16(pos, 0, true); pos += 2; // comment
+        view.setUint16(pos, 0, true); pos += 2; // disk
+        view.setUint16(pos, 0, true); pos += 2; // internal attrs
+        view.setUint32(pos, 0, true); pos += 4; // external attrs
+        view.setUint32(pos, f.offset, true); pos += 4;
+        out.set(f.nameBytes, pos); pos += f.nameBytes.length;
+    }
+
+    view.setUint32(pos, 0x06054b50, true); pos += 4;
+    view.setUint16(pos, 0, true); pos += 2;
+    view.setUint16(pos, 0, true); pos += 2;
+    view.setUint16(pos, prepared.length, true); pos += 2;
+    view.setUint16(pos, prepared.length, true); pos += 2;
+    view.setUint32(pos, centralTotal, true); pos += 4;
+    view.setUint32(pos, centralOffset, true); pos += 4;
+    view.setUint16(pos, 0, true); pos += 2;
+    return out;
+}
+
+async function buildingGadgetsZip(mapData, s, slices) {
+    const parts = (slices && slices.length) ? slices : bg2Splits(mapData, BG2_MAX_PASTE_VOLUME);
+    const pad = String(parts.length).length < 2 ? 2 : String(parts.length).length;
+    const entries = [];
+    const guide = [
+        'Building Gadgets 2 — Paste Guide',
+        '================================',
+        `Parts: ${parts.length} (packed under Minecraft’s 2 MB NBT paste packet limit)`,
+        'Paste each JSON file into the Template Manager, then paste relative to your build origin (X:0, Y:0, Z:0):',
+        ''
+    ];
+    for (let i = 0; i < parts.length; i++) {
+        const sl = parts[i];
+        const num = String(i + 1).padStart(pad, '0');
+        const fname = `${num}-part-${i + 1}_X${sl.offsetX}_Y${sl.offsetY}_Z${sl.offsetZ}.json`;
+        const json = JSON.stringify(buildingGadgets(mapData, s, sl));
+        entries.push({ name: fname, data: json });
+        guide.push(`${fname}  ->  ${sl.width}×${sl.height}×${sl.depth} (${sl.volume.toLocaleString()} cells)  @ X:${sl.offsetX}, Y:${sl.offsetY}, Z:${sl.offsetZ}`);
+    }
+    guide.push('', 'Materials', '---------', materialText(mapData, s));
+    entries.unshift({ name: '00-paste-guide.txt', data: guide.join('\n') + '\n' });
+    return zipFiles(entries);
+}
+
+const api = { PALETTES, SHADE_MULT, NORTH_BLOCK, SUPPORT_BLOCKS, BG2_MAX_PASTE_VOLUME, shadeLuma, toneEntries, build, bg2Splits, buildingGadgets, buildingGadgetsZip, zipFiles, nbtStructure, litematic, gzip, formatStacks, materialText };
 root.BlackboardMapArt = api;
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
