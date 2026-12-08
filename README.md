@@ -1,6 +1,6 @@
 # Blackboard Studio
 
-Turn any image into 16 × 16 Supplementaries blackboard plans for Minecraft. Runs entirely in your browser; nothing is uploaded.
+Turn any image into 16 × 16 Supplementaries blackboard plans or 128 × 128 monochrome Minecraft map art (flat 2D or 3D staircase). Runs entirely in your browser; nothing is uploaded.
 
 **Open the app:** https://kapix789.github.io/cld/
 

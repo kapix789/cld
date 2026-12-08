@@ -124,3 +124,28 @@ test('Manga Panel tones stay even right up to solid black areas',()=>{
  const near=coverage(m,w,104,40,112,160),far=coverage(m,w,200,40,280,160);
  assert.ok(Math.abs(near-far)<.12,`next to black ${near.toFixed(2)} vs away ${far.toFixed(2)}`);
 });
+test('mixThresholdB scales into non-255 Threshold ranges instead of blanking secondary presets',()=>{
+ const s=E.settings({preset:'threshold',mixOn:true,mixPreset:'lineart',mixMethod:'add',mixThresholdB:40});
+ const m=E.process(gray,w,h,s), base=E.process(gray,w,h,{...s,mixOn:false});
+ assert.equal(m.length,w*h);
+ // Verify lineart with mixThresholdB=40 produces edges rather than being pushed above max=100.
+ const lineartOnly=E.process(gray,w,h,{...s,mixMethod:'spatial',mixRatio:100});
+ assert.ok(lineartOnly.some(v=>v===1),'secondary lineart should not be blanked by unscaled mixThresholdB');
+});
+test('Building Gadgets wall supports cardinal facing directions while keeping north default unchanged',()=>{
+ const east=E.wall(E.settings({boardsWide:3,boardsHigh:2,wallFacing:'east'}));
+ assert.ok(east.statePosArrayList.includes('facing:"east"'));
+ assert.ok(east.statePosArrayList.includes('endpos:{X:0,Y:1,Z:2}'));
+ const south=E.wall(E.settings({boardsWide:3,boardsHigh:2,wallFacing:'south'}));
+ assert.ok(south.statePosArrayList.includes('facing:"south"'));
+ assert.ok(south.statePosArrayList.includes('endpos:{X:2,Y:1,Z:0}'));
+});
+test('separable repairGaps matches 2D box closing exactly for radius 1 and 2',()=>{
+ const refClose=(mask,w,h,r)=>{let src=mask;for(const d of [true,false]){const out=new Uint8Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){let v=d?0:1;loop:for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const nx=Math.max(0,Math.min(w-1,x+dx)),ny=Math.max(0,Math.min(h-1,y+dy));if(d?src[ny*w+nx]:!src[ny*w+nx]){v=d?1:0;break loop;}}out[y*w+x]=v;}src=out;}return src;};
+ let seed=13;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+ for(const [tw,th] of [[1,1],[5,3],[37,29]])for(const r of [1,2]){
+  const m=Uint8Array.from({length:tw*th},()=>rnd()<.25?1:0);
+  assert.deepEqual(E.repairGaps(m,tw,th,r),refClose(m,tw,th,r),`${tw}x${th} r=${r}`);
+ }
+});
+

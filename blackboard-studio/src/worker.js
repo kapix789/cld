@@ -7,6 +7,15 @@ self.onmessage=({data})=>{
             const start=performance.now(),mask=E.process(gray,w,h,s);
             self.postMessage({id,type,mask,w,h,elapsed:performance.now()-start},[mask.buffer]);return;
         }
+        if(type==='renderMap'){
+            const start=performance.now(),M=self.BlackboardMapArt;
+            const prep=E.preprocess(gray,w,h,s);
+            const mask=s.mapShading==='binary'?E.processPrepared(prep,w,h,s):null;
+            const map=M.build(prep,mask,w,h,s);
+            const transfers=[map.blocks.buffer,map.shades.buffer,map.heights.buffer,map.northHeights.buffer,map.rgba.buffer,map.heightRgba.buffer];
+            if(mask)transfers.push(mask.buffer);
+            self.postMessage({id,type,map,mask,w,h,elapsed:performance.now()-start},transfers);return;
+        }
         if(type==='optimize'){
             const result=self.BlackboardSearch.search({...data,options:{budget:160,mixes:false}},message=>self.postMessage({id,type:'progress',progress:message.progress,stage:message.stage}));
             const best=[result.baseline,...result.candidates].sort((a,b)=>b.score-a.score)[0];

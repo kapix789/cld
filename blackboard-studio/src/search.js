@@ -124,8 +124,9 @@ function search(data,emit){
   }
  }
  const knobs={gamma:[50,100,150,200],contrast:[0,25,50],sharpness:[0,3,6,10],denoise:[0,2,4],localContrast:[0,50,100],whiteProtect:[0,50,100],threshold:[0,128,255],extra:[1,5,10],lineWeight:[-3,0,3],minComponent:[0,16,32],gapRadius:[0,1,2],holeFill:[0,16,32],detailboost:[false,true]};
- function relevantKeys(cfg){return Object.keys(knobs).filter(key=>key!=='threshold'||['solid','hybrid'].includes(cfg.preset));}
- let winner=[...byPreset.values()].filter(e=>presets.includes(e.settings.preset)).sort((a,b)=>rank(b)-rank(a))[0];
+ const extraPresets=['panel','softink','animeink','manga','lineart','xdog','darkart','woodcut'];
+ function relevantKeys(cfg){return Object.keys(knobs).filter(key=>(key!=='threshold'||['solid','hybrid'].includes(cfg.preset))&&(key!=='extra'||extraPresets.includes(cfg.preset)||cfg.detailboost));}
+ let winner=[...byPreset.values()].filter(e=>presets.includes(e.settings.preset)).sort((a,b)=>rank(b)-rank(a))[0]||top[0]||{settings:s,score:0,drawFraction:0,fingerprint:0};
  const tunedStyle=winner.settings.preset,knobKeys=relevantKeys(winner.settings),tuneLimit=Math.floor(budget*(mixes?.86:1));
  stage=`Fine-tuning ${E.PRESETS[tunedStyle].name}`;report(true);
  // Coordinate sweeps guarantee every relevant slider gets attention before random trials.

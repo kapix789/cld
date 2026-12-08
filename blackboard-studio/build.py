@@ -8,6 +8,7 @@ src = root / 'src'
 parts = {
     'STYLES': 'styles.css',
     'ENGINE': 'engine.js',
+    'MAPART': 'mapart.js',
     'VIEWPORT': 'viewport.js',
     'DRAFTS': 'drafts.js',
     'SEARCH': 'search.js',
