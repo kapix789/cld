@@ -1022,7 +1022,189 @@ function score(mask,gray,w,h) {
     for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;if(mask[i]){filled++;if(!mask[i-1]&&!mask[i+1]&&!mask[i-w]&&!mask[i+w])isolated++;}}
     return 1-error/blocks-(filled?isolated/filled*0.05:0);
 }
-const api={PRESETS,DEFAULTS,settings,process,processPrepared,preprocess,renderPreset,rgba,plan,wall,score,repairGaps,localStats,medianFilter,gaussBlur,BAYER8};
+// Content-aware Telea Fast Marching inpainting with clamped gradients and harmonic seam smoothing.
+// Mutates `rgba` (w*h*4 Uint8ClampedArray) only where `mask[i] !== 0`, leaving unmasked pixels untouched.
+function inpaintRGBA(rgba,w,h,mask) {
+    if(!rgba||!mask||!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1||rgba.length<w*h*4||mask.length<w*h)return rgba;
+    let minX=w,minY=h,maxX=-1,maxY=-1,maskCount=0;
+    for(let y=0;y<h;y++){
+        const row=y*w;
+        for(let x=0;x<w;x++){
+            if(mask[row+x]){
+                if(x<minX)minX=x;
+                if(x>maxX)maxX=x;
+                if(y<minY)minY=y;
+                if(y>maxY)maxY=y;
+                maskCount++;
+            }
+        }
+    }
+    if(!maskCount||maskCount===w*h)return rgba;
+    const pad=16;
+    const bx0=Math.max(0,minX-pad),by0=Math.max(0,minY-pad);
+    const bx1=Math.min(w-1,maxX+pad),by1=Math.min(h-1,maxY+pad);
+    const bw=bx1-bx0+1,bh=by1-by0+1,bn=bw*bh;
+    const KNOWN=0,BAND=1,INSIDE=2;
+    const state=new Uint8Array(bn);
+    const dist=new Float32Array(bn);
+    const bufR=new Float32Array(bn),bufG=new Float32Array(bn),bufB=new Float32Array(bn);
+    const maskedList=new Int32Array(maskCount);
+    let mLen=0;
+    for(let ly=0;ly<bh;ly++){
+        const gy=by0+ly,srcRow=gy*w+bx0,dstRow=ly*bw;
+        for(let lx=0;lx<bw;lx++){
+            const li=dstRow+lx,gi=srcRow+lx,p4=gi*4;
+            bufR[li]=rgba[p4];bufG[li]=rgba[p4+1];bufB[li]=rgba[p4+2];
+            if(mask[gi]){state[li]=INSIDE;dist[li]=1e9;maskedList[mLen++]=li;}
+            else{state[li]=KNOWN;dist[li]=0;}
+        }
+    }
+    // Binary min-heap storing (index, distance) pairs.
+    let heapCap=Math.max(256,maskCount*2);
+    let heapIdx=new Int32Array(heapCap),heapVal=new Float32Array(heapCap),heapSize=0;
+    function heapPush(idx,val){
+        if(heapSize>=heapCap){
+            heapCap*=2;
+            const ni=new Int32Array(heapCap),nv=new Float32Array(heapCap);
+            ni.set(heapIdx);nv.set(heapVal);heapIdx=ni;heapVal=nv;
+        }
+        let i=heapSize++;
+        while(i>0){
+            const p=(i-1)>>1;
+            if(heapVal[p]<=val)break;
+            heapIdx[i]=heapIdx[p];heapVal[i]=heapVal[p];i=p;
+        }
+        heapIdx[i]=idx;heapVal[i]=val;
+    }
+    function heapPop(){
+        const top=heapIdx[0];
+        heapSize--;
+        if(heapSize>0){
+            const li=heapIdx[heapSize],lv=heapVal[heapSize];
+            let i=0;
+            while(true){
+                let l=i*2+1,r=l+1,s=i;
+                if(l<heapSize&&heapVal[l]<lv)s=l;
+                if(r<heapSize&&heapVal[r]<(s===i?lv:heapVal[l]))s=r;
+                if(s===i)break;
+                heapIdx[i]=heapIdx[s];heapVal[i]=heapVal[s];i=s;
+            }
+            heapIdx[i]=li;heapVal[i]=lv;
+        }
+        return top;
+    }
+    function solveEikonal(lx,ly){
+        const li=ly*bw+lx;
+        let tx=1e9,ty=1e9;
+        if(lx>0&&state[li-1]===KNOWN&&dist[li-1]<tx)tx=dist[li-1];
+        if(lx<bw-1&&state[li+1]===KNOWN&&dist[li+1]<tx)tx=dist[li+1];
+        if(ly>0&&state[li-bw]===KNOWN&&dist[li-bw]<ty)ty=dist[li-bw];
+        if(ly<bh-1&&state[li+bw]===KNOWN&&dist[li+bw]<ty)ty=dist[li+bw];
+        if(tx>=1e8&&ty>=1e8)return 1e9;
+        if(tx>=1e8)return ty+1;
+        if(ty>=1e8)return tx+1;
+        const diff=tx-ty;
+        if(Math.abs(diff)<1)return 0.5*(tx+ty+Math.sqrt(Math.max(0,2-diff*diff)));
+        return Math.min(tx,ty)+1;
+    }
+    const radius=maskCount>50000?3:4,r2=radius*radius;
+    function fillPixel(lx,ly){
+        const li=ly*bw+lx,tp=dist[li];
+        let gtx=0,gty=0;
+        if(lx>0&&lx<bw-1&&state[li-1]===KNOWN&&state[li+1]===KNOWN)gtx=(dist[li+1]-dist[li-1])*0.5;
+        else if(lx>0&&state[li-1]===KNOWN)gtx=tp-dist[li-1];
+        else if(lx<bw-1&&state[li+1]===KNOWN)gtx=dist[li+1]-tp;
+        if(ly>0&&ly<bh-1&&state[li-bw]===KNOWN&&state[li+bw]===KNOWN)gty=(dist[li+bw]-dist[li-bw])*0.5;
+        else if(ly>0&&state[li-bw]===KNOWN)gty=tp-dist[li-bw];
+        else if(ly<bh-1&&state[li+bw]===KNOWN)gty=dist[li+bw]-tp;
+        const gtNorm=Math.hypot(gtx,gty);
+        const y0=Math.max(0,ly-radius),y1=Math.min(bh-1,ly+radius);
+        const x0=Math.max(0,lx-radius),x1=Math.min(bw-1,lx+radius);
+        let sumW=0,sumR=0,sumG=0,sumB=0;
+        let minR=255,maxR=0,minG=255,maxG=0,minB=255,maxB=0;
+        for(let qy=y0;qy<=y1;qy++){
+            const ry=ly-qy,ry2=ry*ry,qRow=qy*bw;
+            for(let qx=x0;qx<=x1;qx++){
+                const qi=qRow+qx;
+                if(state[qi]!==KNOWN)continue;
+                const rx=lx-qx,d2=rx*rx+ry2;
+                if(!d2||d2>r2)continue;
+                const d=Math.sqrt(d2);
+                const dir=gtNorm>1e-5?Math.max(0.05,Math.abs(rx*gtx+ry*gty)/(d*gtNorm)):1;
+                const lev=1/(1+Math.abs(tp-dist[qi]));
+                const wt=dir*lev/d2;
+                let qr=bufR[qi],qg=bufG[qi],qb=bufB[qi];
+                if(qr<minR)minR=qr;if(qr>maxR)maxR=qr;
+                if(qg<minG)minG=qg;if(qg>maxG)maxG=qg;
+                if(qb<minB)minB=qb;if(qb>maxB)maxB=qb;
+                let grx=0,gry=0,ggx=0,ggy=0,gbx=0,gby=0;
+                if(qx>0&&qx<bw-1&&state[qi-1]===KNOWN&&state[qi+1]===KNOWN){
+                    grx=(bufR[qi+1]-bufR[qi-1])*0.5;ggx=(bufG[qi+1]-bufG[qi-1])*0.5;gbx=(bufB[qi+1]-bufB[qi-1])*0.5;
+                }
+                if(qy>0&&qy<bh-1&&state[qi-bw]===KNOWN&&state[qi+bw]===KNOWN){
+                    gry=(bufR[qi+bw]-bufR[qi-bw])*0.5;ggy=(bufG[qi+bw]-bufG[qi-bw])*0.5;gby=(bufB[qi+bw]-bufB[qi-bw])*0.5;
+                }
+                sumR+=wt*(qr+0.45*(grx*rx+gry*ry));
+                sumG+=wt*(qg+0.45*(ggx*rx+ggy*ry));
+                sumB+=wt*(qb+0.45*(gbx*rx+gby*ry));
+                sumW+=wt;
+            }
+        }
+        if(sumW>0){
+            bufR[li]=Math.max(minR,Math.min(maxR,sumR/sumW));
+            bufG[li]=Math.max(minG,Math.min(maxG,sumG/sumW));
+            bufB[li]=Math.max(minB,Math.min(maxB,sumB/sumW));
+        }
+    }
+    // Seed initial narrow band: masked pixels 4-adjacent to any KNOWN pixel.
+    for(let k=0;k<mLen;k++){
+        const li=maskedList[k],lx=li%bw,ly=(li-lx)/bw;
+        if((lx>0&&state[li-1]===KNOWN)||(lx<bw-1&&state[li+1]===KNOWN)||(ly>0&&state[li-bw]===KNOWN)||(ly<bh-1&&state[li+bw]===KNOWN)){
+            const t=solveEikonal(lx,ly);
+            state[li]=BAND;dist[li]=t;fillPixel(lx,ly);heapPush(li,t);
+        }
+    }
+    const nxOff=[-1,1,0,0],nyOff=[0,0,-1,1];
+    while(heapSize>0){
+        const li=heapPop();
+        if(state[li]===KNOWN)continue;
+        state[li]=KNOWN;
+        const lx=li%bw,ly=(li-lx)/bw;
+        for(let d=0;d<4;d++){
+            const nx=lx+nxOff[d],ny=ly+nyOff[d];
+            if(nx<0||nx>=bw||ny<0||ny>=bh)continue;
+            const ni=ny*bw+nx;
+            if(state[ni]===KNOWN)continue;
+            const t=solveEikonal(nx,ny);
+            if(t<dist[ni]||state[ni]===INSIDE){
+                dist[ni]=t;
+                if(state[ni]===INSIDE){state[ni]=BAND;fillPixel(nx,ny);}
+                heapPush(ni,t);
+            }
+        }
+    }
+    // Brief harmonic smoothing strictly inside masked pixels removes central front-meeting seams.
+    for(let pass=0;pass<8;pass++){
+        for(let k=0;k<mLen;k++){
+            const li=maskedList[k],lx=li%bw,ly=(li-lx)/bw;
+            let sr=0,sg=0,sb=0,cnt=0;
+            if(lx>0){sr+=bufR[li-1];sg+=bufG[li-1];sb+=bufB[li-1];cnt++;}
+            if(lx<bw-1){sr+=bufR[li+1];sg+=bufG[li+1];sb+=bufB[li+1];cnt++;}
+            if(ly>0){sr+=bufR[li-bw];sg+=bufG[li-bw];sb+=bufB[li-bw];cnt++;}
+            if(ly<bh-1){sr+=bufR[li+bw];sg+=bufG[li+bw];sb+=bufB[li+bw];cnt++;}
+            if(cnt){bufR[li]=sr/cnt;bufG[li]=sg/cnt;bufB[li]=sb/cnt;}
+        }
+    }
+    for(let k=0;k<mLen;k++){
+        const li=maskedList[k],lx=li%bw,ly=(li-lx)/bw;
+        const p4=((by0+ly)*w+(bx0+lx))*4;
+        rgba[p4]=Math.max(0,Math.min(255,Math.round(bufR[li])));
+        rgba[p4+1]=Math.max(0,Math.min(255,Math.round(bufG[li])));
+        rgba[p4+2]=Math.max(0,Math.min(255,Math.round(bufB[li])));
+    }
+    return rgba;
+}
+const api={PRESETS,DEFAULTS,settings,process,processPrepared,preprocess,renderPreset,rgba,plan,wall,score,repairGaps,localStats,medianFilter,gaussBlur,inpaintRGBA,BAYER8};
 root.BlackboardEngine=api;
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 
