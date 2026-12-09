@@ -309,7 +309,7 @@ function updateMapExportsUI(){
  mapSlices=M.bg2Splits(m,maxVol);
  const sel=$('bg2SliceSelect');sel.replaceChildren();
  const fullVol=m.w*m.structureHeight*(m.h+1);
- if(fullVol<=M.BG2_MAX_PACKET_VOLUME){
+ if(mapSlices.length>1&&fullVol<=M.BG2_MAX_PACKET_VOLUME){
   const fullOpt=document.createElement('option');
   fullOpt.value='all';
   fullOpt.textContent=`Whole build · ${m.w}×${m.structureHeight}×${m.h+1} (${Math.round(fullVol/1000)}k cells)`+(fullVol>maxVol?' · over budget':'');
@@ -339,13 +339,13 @@ function updateSliceHint(){
  $('bg2PrevSlice').disabled=idx<=0;
  $('bg2NextSlice').disabled=idx<0||idx>=totalOpts-1;
  if(!sl){
-  const vol=m.w*m.structureHeight*(m.h+1), nbtKB=Math.ceil(vol*4/1024);
+  const vol=m.w*m.structureHeight*(m.h+1), jsonKB=Math.ceil(vol*2/1024);
   $('bg2SliceHint').classList.toggle('warning',vol>maxVol);
-  $('bg2SliceHint').textContent=`Whole build: ${m.w}×${m.structureHeight}×${m.h+1} · ${m.totalBlocks.toLocaleString()} blocks · ${vol.toLocaleString()} cells (~${nbtKB} KB NBT). Paste at X:0, Y:0, Z:0.`+(vol>maxVol?' Over selected section limit — pick a section above if paste fails.':'');
+  $('bg2SliceHint').textContent=`Whole build: ${m.w}×${m.structureHeight}×${m.h+1} · ${m.totalBlocks.toLocaleString()} blocks · ${vol.toLocaleString()} cells (~${jsonKB} KB JSON). Paste at X:0, Y:0, Z:0.`+(vol>maxVol?' Over selected section limit — pick a section above if paste fails.':'');
  }else{
-  const nbtKB=Math.ceil(sl.volume*4/1024);
+  const jsonKB=Math.ceil(sl.volume*2/1024);
   $('bg2SliceHint').classList.toggle('warning',sl.volume>M.BG2_MAX_PACKET_VOLUME);
-  $('bg2SliceHint').textContent=`${sl.label} (${mapSlices.length} section${mapSlices.length===1?'':'s'} total): ${sl.width}×${sl.height}×${sl.depth} · ${(sl.blocksCount||0).toLocaleString()} blocks · ${sl.volume.toLocaleString()} cells (~${nbtKB} KB NBT). Paste at X:${sl.offsetX}, Y:${sl.offsetY}, Z:${sl.offsetZ}.`;
+  $('bg2SliceHint').textContent=`${sl.label} (${mapSlices.length} section${mapSlices.length===1?'':'s'} total): ${sl.width}×${sl.height}×${sl.depth} · ${(sl.blocksCount||0).toLocaleString()} blocks · ${sl.volume.toLocaleString()} cells (~${jsonKB} KB JSON). Paste at X:${sl.offsetX}, Y:${sl.offsetY}, Z:${sl.offsetZ}.`;
  }
 }
 $('bg2SliceSelect').onchange=updateSliceHint;

@@ -376,20 +376,17 @@ function build(gray, mask, w, h, s) {
 }
 
 function requiredItemKey(blockId) {
-    const colon = blockId.indexOf(':');
-    const ns = colon >= 0 ? blockId.slice(0, colon) : 'minecraft';
-    return `${ns}:Reference{ResourceKey[minecraft:item / ${blockId}]=${blockId}}`;
+    return blockId;
 }
 
 /**
  * Safe cell budgets for Building Gadgets 2 Template Manager paste.
  * BG2 sends the entire 3D bounding box as an uncompressed IntArrayTag (`statelist`, 4 bytes/cell,
- * air included) inside a single CustomPayload packet. Minecraft's ClientboundCustomPayloadPacket
- * and NeoForge's ServerboundCustomPayloadPacket cap payloads at 1,048,576 bytes (1 MB, ~240k cells
- * hard ceiling), and BG2's own Copy gadget caps at 100,000 cells (~400 KB). Templates exceeding
- * the 1 MB packet cap are dropped silently, leaving a blank template in-game.
+ * air included) inside a single CustomPayload packet. Minecraft 26.1 / ATM11 Template Manager
+ * pastes cleanly at ≤ 50,000 cells (~100 KB JSON) while ~100k-cell (~200 KB) pastes reject with
+ * "Invalid Pasted JSON", and Minecraft's 1 MB CustomPayload packet caps hard at ~240k cells.
  */
-const BG2_MAX_PASTE_VOLUME = 100000;
+const BG2_MAX_PASTE_VOLUME = 50000;
 const BG2_MAX_PACKET_VOLUME = 240000;
 
 /**

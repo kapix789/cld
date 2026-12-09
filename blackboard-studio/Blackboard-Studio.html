@@ -365,9 +365,9 @@ progress{width:100%;height:4px;accent-color:var(--accent);margin:15px 0 0}
       <div id="mapDims" hidden>
         <div class="dimensions"><label>Maps W<input id="mapsWide" type="number" min="1" max="25" value="1"></label><button id="mapRatioLocked" class="lock-button active" aria-label="Lock aspect ratio" aria-pressed="true" title="Lock aspect ratio">⇄</button><label>Maps H<input id="mapsHigh" type="number" min="1" max="25" value="1"></label></div>
         <div class="field"><label for="mapPresetSize">Map grid target</label><div class="inline-field"><select id="mapPresetSize"><option value="1" selected>1×1 · 128×128</option><option value="2">≈4 maps · 256 px</option><option value="3">≈9 maps · 384 px</option><option value="4">≈16 maps · 512 px</option><option value="6">≈36 maps · 768 px</option><option value="8">≈64 maps · 1,024 px</option></select><button id="mapAutoFit" title="Apply map count to source aspect ratio" disabled>Apply</button></div></div>
-        <button id="optimize1x1" class="wide primary" disabled title="Sets 1×1 Cover, 18-shade Survival B&W staircase (6 blocks tall = 1 BG2 paste), Auto-levels, contour boost, and balanced dithering">✦ &nbsp; Optimize for 1×1 map</button>
+        <button id="optimize1x1" class="wide primary" disabled title="Sets 1×1 Cover, 18-shade Survival B&W staircase (6 blocks tall · 2 safe ≤ 50k BG2 pastes; pick 3 blocks for 1 paste), Auto-levels, contour boost, and balanced dithering">✦ &nbsp; Optimize for 1×1 map</button>
         <div class="field"><label for="mapLayout">Map layout</label><select id="mapLayout"><option value="flat">Flat · 1 block tall (2D)</option><option value="staircase" selected>Staircase · 3D shaded (valley)</option></select></div>
-        <div class="field" id="mapMaxHeightField" hidden><label for="mapMaxHeight">Max staircase height</label><select id="mapMaxHeight"><option value="6">6 blocks · 1 paste/map (BG2)</option><option value="8" selected>8 blocks · BG2 compact (recommended)</option><option value="12">12 blocks · balanced</option><option value="16">16 blocks · smooth gradients</option><option value="32">32 blocks · tall</option><option value="64">64 blocks · very tall</option><option value="128">128 blocks · mega</option><option value="256">256 blocks · full world height</option></select></div>
+        <div class="field" id="mapMaxHeightField" hidden><label for="mapMaxHeight">Max staircase height</label><select id="mapMaxHeight"><option value="3">3 blocks · 1 paste/map (BG2 ≤ 50k)</option><option value="6">6 blocks · 2 pastes/map (smooth)</option><option value="8" selected>8 blocks · balanced (recommended)</option><option value="12">12 blocks · tall</option><option value="16">16 blocks · smooth gradients</option><option value="32">32 blocks · very tall</option><option value="64">64 blocks · huge</option><option value="128">128 blocks · mega</option><option value="256">256 blocks · full world height</option></select></div>
         <div class="field"><label for="mapShading">Black &amp; white shading</label><select id="mapShading"><option value="binary">1-bit B&amp;W · use 30 styles</option><option value="grayscale" selected>Monochrome grayscale · 4–24 shades</option></select></div>
         <div class="field" id="mapDitherField" hidden><label for="mapDither">Grayscale dithering</label><select id="mapDither"><option value="floyd">Floyd-Steinberg · smooth</option><option value="atkinson">Atkinson · crisp contrast</option><option value="bayer8">Bayer 8×8 · ordered pattern</option><option value="none">None · flat posterize</option></select></div>
         <div class="field"><label for="mapPalette">Block palette</label><select id="mapPalette"><option value="concrete">Concrete · 4 tones (4 / 12 shades)</option><option value="wool">Wool · 4 tones (4 / 12 shades)</option><option value="carpet">Carpet · 4 tones (needs support)</option><option value="snow_stone">Snow + Stone + Concrete · 5 tones (5 / 15)</option><option value="grayscale6" selected>Survival B&amp;W · 6 tones (6 / 18 shades)</option><option value="grayscale8">Full Neutral B&amp;W · 8 tones (8 / 24 shades)</option></select></div>
@@ -434,7 +434,7 @@ progress{width:100%;height:4px;accent-color:var(--accent);margin:15px 0 0}
         <div class="export-card"><span class="file-badge">WALL</span><h3>Building Gadgets wall</h3><p>Blank blackboards in the Template Manager format.</p><div class="field"><label for="wallFacing">Wall facing</label><select id="wallFacing"><option value="north">North (default)</option><option value="south">South</option><option value="east">East</option><option value="west">West</option></select></div><button id="copyWall" class="primary wide">Copy wall template</button><button id="downloadWall" class="wide">Download wall JSON ↓</button><p class="hint">Paste this template into Building Gadgets to place the wall. The picture’s pixel instructions are in the drawing plan above.</p></div>
       </div>
       <div id="mapExports" hidden>
-        <div class="export-card"><span class="file-badge">BUILDING GADGETS 2</span><h3>Copy/Paste template</h3><p>Compact BG2 JSON (flat or 3D staircase) kept safely under Minecraft’s 1 MB packet limit so pastes never turn blank.</p><div class="field"><label for="bg2Budget">Max section size</label><select id="bg2Budget"><option value="50000">≤ 50k cells · safest (~200 KB NBT)</option><option value="100000" selected>≤ 100k cells · BG2 standard (~400 KB)</option><option value="200000">≤ 200k cells · fewer pastes (~800 KB)</option></select></div><div class="field"><label for="bg2SliceSelect">Section to export</label><div class="inline-field"><select id="bg2SliceSelect"></select><button id="bg2PrevSlice" title="Previous section" aria-label="Previous section" disabled>←</button><button id="bg2NextSlice" title="Next section" aria-label="Next section" disabled>→</button></div></div><p id="bg2SliceHint" class="hint">Render a map art to compute sections and paste offsets.</p><button id="copyMapBG2" class="primary wide" disabled>Copy Building Gadgets JSON</button><button id="downloadMapBG2" class="wide" disabled>Download BG2 JSON ↓</button><p class="hint">In-game: put Paper in the Template Manager’s right slot → Paste → Load into your Copy-Paste Gadget.</p></div>
+        <div class="export-card"><span class="file-badge">BUILDING GADGETS 2</span><h3>Copy/Paste template</h3><p>Compact BG2 JSON (flat or 3D staircase) split at ≤ 50k cells (~100 KB) by default so it pastes cleanly in ATM11 / Minecraft 26.1 and older versions.</p><div class="field"><label for="bg2Budget">Max section size</label><select id="bg2Budget"><option value="50000" selected>≤ 50k cells · safest / ATM11 &amp; 26.1 (recommended)</option><option value="100000">≤ 100k cells · 1.20.1 / 1.21.1 standard</option><option value="200000">≤ 200k cells · large (older BG2 only)</option></select></div><div class="field"><label for="bg2SliceSelect">Section to export</label><div class="inline-field"><select id="bg2SliceSelect"></select><button id="bg2PrevSlice" title="Previous section" aria-label="Previous section" disabled>←</button><button id="bg2NextSlice" title="Next section" aria-label="Next section" disabled>→</button></div></div><p id="bg2SliceHint" class="hint">Render a map art to compute sections and paste offsets.</p><button id="copyMapBG2" class="primary wide" disabled>Copy Building Gadgets JSON</button><button id="downloadMapBG2" class="wide" disabled>Download BG2 JSON ↓</button><p class="hint">In-game: put Paper in the Template Manager’s right slot → Paste → Load into your Copy-Paste Gadget.</p></div>
         <div class="export-card"><span class="file-badge">SCHEMATIC</span><h3>Litematica &amp; Structure</h3><p>Full 3D schematics with exact blocks, heights, and north support row. Works offline.</p><button id="downloadLitematic" class="primary wide" disabled>Download .litematic ↓</button><button id="downloadNBT" class="wide" disabled>Download .nbt (Vanilla / Create) ↓</button></div>
         <div class="export-card"><span class="file-badge">MATERIALS</span><h3>Block list</h3><div id="mapMaterialList" class="material-list"><p class="hint">Render a map art to see exact stacks and shulkers.</p></div><button id="copyMaterials" class="wide subtle" disabled>Copy material list</button></div>
         <div class="export-card"><span class="file-badge">PNG</span><h3>Map preview sheet</h3><p>Native-resolution PNG using true Minecraft map colors or 3D elevation heightmap.</p><label class="sr-only" for="mapExportMode">Map PNG type</label><select id="mapExportMode"><option value="map">Minecraft map colors</option><option value="height">Elevation heightmap</option></select><button id="downloadMapPNG" class="wide" disabled>Download PNG ↓</button></div>
@@ -1404,7 +1404,7 @@ function localStats(gray,w,h,radius) {
     return {mean,std};
 }
 const DEFAULTS={mode:'blackboard',boardsWide:7,boardsHigh:4,mapsWide:1,mapsHigh:1,mapLayout:'staircase',mapShading:'grayscale',mapPalette:'grayscale6',mapDither:'floyd',mapDitherStrength:100,mapAutoLevels:false,mapLineBoost:0,mapMaxHeight:8,mapSupport:'none',cropZoom:100,cropX:50,cropY:50,wallFacing:'north',ratioLocked:true,fitMode:'contain',preset:'manga',labVals:{},gamma:100,denoise:0,localContrast:0,whiteProtect:0,minComponent:0,gapRadius:0,holeFill:0,threshold:128,contrast:0,sharpness:0,extra:3,lineWeight:0,invert:false,smoothing:true,detailboost:false,mixOn:false,mixPreset:'threshold',mixRatio:50,mixMethod:'spatial',mixThresholdB:128,mixExtraB:5,renderMode:'mask',exportMode:'auto',flipOutput:false,planName:'blackboard-plan',quality:18};
-const ranges={boardsWide:[1,200],boardsHigh:[1,200],mapsWide:[1,25],mapsHigh:[1,25],mapDitherStrength:[0,100],mapLineBoost:[0,100],mapMaxHeight:[4,256],cropZoom:[100,300],cropX:[0,100],cropY:[0,100],gamma:[50,200],denoise:[0,4],localContrast:[0,100],whiteProtect:[0,100],minComponent:[0,32],gapRadius:[0,2],holeFill:[0,32],threshold:[0,255],contrast:[0,50],sharpness:[0,10],extra:[1,10],lineWeight:[-3,3],mixRatio:[0,100],mixThresholdB:[0,255],mixExtraB:[1,10],quality:[1,112]};
+const ranges={boardsWide:[1,200],boardsHigh:[1,200],mapsWide:[1,25],mapsHigh:[1,25],mapDitherStrength:[0,100],mapLineBoost:[0,100],mapMaxHeight:[3,256],cropZoom:[100,300],cropX:[0,100],cropY:[0,100],gamma:[50,200],denoise:[0,4],localContrast:[0,100],whiteProtect:[0,100],minComponent:[0,32],gapRadius:[0,2],holeFill:[0,32],threshold:[0,255],contrast:[0,50],sharpness:[0,10],extra:[1,10],lineWeight:[-3,3],mixRatio:[0,100],mixThresholdB:[0,255],mixExtraB:[1,10],quality:[1,112]};
 function settings(raw={}) {
     if(!raw||typeof raw!=='object'||Array.isArray(raw))raw={};
     const s=JSON.parse(JSON.stringify(DEFAULTS));
@@ -2060,20 +2060,17 @@ function build(gray, mask, w, h, s) {
 }
 
 function requiredItemKey(blockId) {
-    const colon = blockId.indexOf(':');
-    const ns = colon >= 0 ? blockId.slice(0, colon) : 'minecraft';
-    return `${ns}:Reference{ResourceKey[minecraft:item / ${blockId}]=${blockId}}`;
+    return blockId;
 }
 
 /**
  * Safe cell budgets for Building Gadgets 2 Template Manager paste.
  * BG2 sends the entire 3D bounding box as an uncompressed IntArrayTag (`statelist`, 4 bytes/cell,
- * air included) inside a single CustomPayload packet. Minecraft's ClientboundCustomPayloadPacket
- * and NeoForge's ServerboundCustomPayloadPacket cap payloads at 1,048,576 bytes (1 MB, ~240k cells
- * hard ceiling), and BG2's own Copy gadget caps at 100,000 cells (~400 KB). Templates exceeding
- * the 1 MB packet cap are dropped silently, leaving a blank template in-game.
+ * air included) inside a single CustomPayload packet. Minecraft 26.1 / ATM11 Template Manager
+ * pastes cleanly at ≤ 50,000 cells (~100 KB JSON) while ~100k-cell (~200 KB) pastes reject with
+ * "Invalid Pasted JSON", and Minecraft's 1 MB CustomPayload packet caps hard at ~240k cells.
  */
-const BG2_MAX_PASTE_VOLUME = 100000;
+const BG2_MAX_PASTE_VOLUME = 50000;
 const BG2_MAX_PACKET_VOLUME = 240000;
 
 /**
@@ -3122,7 +3119,7 @@ function updateMapExportsUI(){
  mapSlices=M.bg2Splits(m,maxVol);
  const sel=$('bg2SliceSelect');sel.replaceChildren();
  const fullVol=m.w*m.structureHeight*(m.h+1);
- if(fullVol<=M.BG2_MAX_PACKET_VOLUME){
+ if(mapSlices.length>1&&fullVol<=M.BG2_MAX_PACKET_VOLUME){
   const fullOpt=document.createElement('option');
   fullOpt.value='all';
   fullOpt.textContent=`Whole build · ${m.w}×${m.structureHeight}×${m.h+1} (${Math.round(fullVol/1000)}k cells)`+(fullVol>maxVol?' · over budget':'');
@@ -3152,13 +3149,13 @@ function updateSliceHint(){
  $('bg2PrevSlice').disabled=idx<=0;
  $('bg2NextSlice').disabled=idx<0||idx>=totalOpts-1;
  if(!sl){
-  const vol=m.w*m.structureHeight*(m.h+1), nbtKB=Math.ceil(vol*4/1024);
+  const vol=m.w*m.structureHeight*(m.h+1), jsonKB=Math.ceil(vol*2/1024);
   $('bg2SliceHint').classList.toggle('warning',vol>maxVol);
-  $('bg2SliceHint').textContent=`Whole build: ${m.w}×${m.structureHeight}×${m.h+1} · ${m.totalBlocks.toLocaleString()} blocks · ${vol.toLocaleString()} cells (~${nbtKB} KB NBT). Paste at X:0, Y:0, Z:0.`+(vol>maxVol?' Over selected section limit — pick a section above if paste fails.':'');
+  $('bg2SliceHint').textContent=`Whole build: ${m.w}×${m.structureHeight}×${m.h+1} · ${m.totalBlocks.toLocaleString()} blocks · ${vol.toLocaleString()} cells (~${jsonKB} KB JSON). Paste at X:0, Y:0, Z:0.`+(vol>maxVol?' Over selected section limit — pick a section above if paste fails.':'');
  }else{
-  const nbtKB=Math.ceil(sl.volume*4/1024);
+  const jsonKB=Math.ceil(sl.volume*2/1024);
   $('bg2SliceHint').classList.toggle('warning',sl.volume>M.BG2_MAX_PACKET_VOLUME);
-  $('bg2SliceHint').textContent=`${sl.label} (${mapSlices.length} section${mapSlices.length===1?'':'s'} total): ${sl.width}×${sl.height}×${sl.depth} · ${(sl.blocksCount||0).toLocaleString()} blocks · ${sl.volume.toLocaleString()} cells (~${nbtKB} KB NBT). Paste at X:${sl.offsetX}, Y:${sl.offsetY}, Z:${sl.offsetZ}.`;
+  $('bg2SliceHint').textContent=`${sl.label} (${mapSlices.length} section${mapSlices.length===1?'':'s'} total): ${sl.width}×${sl.height}×${sl.depth} · ${(sl.blocksCount||0).toLocaleString()} blocks · ${sl.volume.toLocaleString()} cells (~${jsonKB} KB JSON). Paste at X:${sl.offsetX}, Y:${sl.offsetY}, Z:${sl.offsetZ}.`;
  }
 }
 $('bg2SliceSelect').onchange=updateSliceHint;
