@@ -177,13 +177,16 @@ test('Building Gadgets 2 split slices reassemble cleanly into the exact full 3D 
     const w = 256, h = 128, gray = makeScene(w, h);
     const s = E.settings({ mode: 'mapart', mapsWide: 2, mapsHigh: 1, mapLayout: 'staircase', mapShading: 'grayscale', mapPalette: 'snow_stone', mapMaxHeight: 16 });
     const map = M.build(gray, null, w, h, s);
-    const full = parseBG2(M.buildingGadgets(map, s));
+    // Unsplit 256x16x129 (>500k cells) exceeds Minecraft's 1 MB BG2 packet limit and must be rejected.
+    assert.throws(() => M.buildingGadgets(map, s), /1 MB/);
     const splits = M.bg2Splits(map, 60000);
     assert.ok(splits.length >= 2, '2x1 map should split into at least 2 sections');
     const combined = new Map();
     for (const sl of splits) {
-        assert.ok(sl.volume <= 60000 || sl.depth <= 2);
-        const part = parseBG2(M.buildingGadgets(map, s, sl));
+        assert.ok(sl.volume <= 60000, `slice ${sl.label} volume ${sl.volume} exceeded 60000`);
+        const raw = M.buildingGadgets(map, s, sl);
+        assert.ok(raw.name.length <= 48, `BG2 template name too long: ${raw.name}`);
+        const part = parseBG2(raw);
         for (const [key, blockId] of part.blocks.entries()) {
             const [lx, ly, lz] = key.split(',').map(Number);
             const gKey = `${sl.offsetX + lx},${sl.offsetY + ly},${sl.offsetZ + lz}`;
@@ -191,11 +194,20 @@ test('Building Gadgets 2 split slices reassemble cleanly into the exact full 3D 
             combined.set(gKey, blockId);
         }
     }
-    assert.equal(combined.size, full.blocks.size);
-    for (const [k, v] of full.blocks.entries()) assert.equal(combined.get(k), v);
+    const pal = M.PALETTES.snow_stone;
+    assert.equal(combined.size, map.totalBlocks);
+    for (let x = 0; x < w; x++) assert.equal(combined.get(`${x},${map.northHeights[x]},0`), M.NORTH_BLOCK.id);
+    for (let z = 0; z < h; z++) {
+        for (let x = 0; x < w; x++) {
+            const i = z * w + x;
+            assert.equal(combined.get(`${x},${map.heights[i]},${z + 1}`), pal.blocks[map.blocks[i]].id);
+        }
+    }
 });
 
-test('bg2Splits grows shallow strips to fill the budget and keeps tall 2x3 maps to <=2 parts per map', () => {
+test('bg2Splits stays safely under 100k default, fits 6-tall maps in 1 paste, and bisects X for very tall slices', () => {
+    assert.equal(M.BG2_MAX_PASTE_VOLUME, 100000);
+    assert.equal(M.BG2_MAX_PACKET_VOLUME, 240000);
     // Synthetic 128x128 map whose top 90 rows are flat (height 1) and bottom 38 rows span height 33.
     const w = 128, h = 128;
     const heights = new Int16Array(w * h);
@@ -204,24 +216,22 @@ test('bg2Splits grows shallow strips to fill the budget and keeps tall 2x3 maps 
         for (let x = 0; x < w; x++) heights[z * w + x] = z - 90 < 32 ? (z - 90) : 32;
     }
     const synthetic = { w, h, heights, northHeights, supportKey: 'none' };
-    // Under a 100k cap, the old shrink-only loop cut Part 1 to depth 23 because of the tall bottom.
-    // Greedy-grow must keep all 90 flat rows (plus several tall rows) inside Part 1.
+    // Greedy-grow keeps all 90 flat rows inside Part 1 under the 100k default cap.
     const shallowSplits = M.bg2Splits(synthetic, 100000);
     assert.ok(shallowSplits[0].depth >= 91, `Part 1 should include all 90 flat rows + north row, got depth ${shallowSplits[0].depth}`);
     assert.ok(shallowSplits.every(sl => sl.volume <= 100000));
 
-    // Under default BG2_MAX_PASTE_VOLUME (450k), a worst-case 2x3 map with full height 33
-    // needs at most 2 parts per 128x128 map (<=12 parts total, down from ~34).
-    const bigW = 256, bigH = 384;
-    const bigHeights = new Int16Array(bigW * bigH);
-    const bigNorth = new Int16Array(bigW);
-    for (let z = 0; z < bigH; z++) {
-        for (let x = 0; x < bigW; x++) bigHeights[z * bigW + x] = (x + z) % 33;
-    }
-    const bigSplits = M.bg2Splits({ w: bigW, h: bigH, heights: bigHeights, northHeights: bigNorth, supportKey: 'none' });
-    assert.equal(M.BG2_MAX_PASTE_VOLUME, 450000);
-    assert.ok(bigSplits.length <= 12, `2x3 height-33 map should need <=12 parts, got ${bigSplits.length}`);
-    assert.ok(bigSplits.every(sl => sl.volume <= M.BG2_MAX_PASTE_VOLUME));
+    // A 6-block-tall 128x128 staircase map fits in 1 single BG2 paste under 100k cells (99,072 cells).
+    const compactH = new Int16Array(w * h).map((_, i) => i % 6);
+    const compactSplits = M.bg2Splits({ w, h, heights: compactH, northHeights, supportKey: 'none' });
+    assert.equal(compactSplits.length, 1);
+    assert.ok(compactSplits[0].volume <= 100000);
+
+    // Extreme 256-tall map with a 50k budget must bisect along X so NO slice exceeds 50k cells.
+    const tallH = new Int16Array(w * h).map((_, i) => i % 256);
+    const tallSplits = M.bg2Splits({ w, h, heights: tallH, northHeights, supportKey: 'none' }, 50000);
+    assert.ok(tallSplits.every(sl => sl.volume <= 50000), '2D X-bisection must keep every slice <= budget');
+    assert.ok(tallSplits.some(sl => sl.width < 128), 'expected X-bisection for 256-tall rows under 50k budget');
 });
 
 test('Vanilla Structure (.nbt) and Litematica (.litematic) binary NBT round-trip every voxel exactly', () => {

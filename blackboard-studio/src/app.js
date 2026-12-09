@@ -173,9 +173,9 @@ $('mapAutoFit').onclick=()=>{if(!source)return;const target=+$('mapPresetSize').
 $('optimize1x1').onclick=()=>{
  if(!source)return;
  stopAuxiliary();
- s.mode='mapart';s.mapsWide=1;s.mapsHigh=1;s.fitMode='cover';s.mapLayout='staircase';s.mapMaxHeight=32;s.mapShading='grayscale';s.mapPalette='grayscale6';s.mapDither='floyd';s.mapDitherStrength=65;s.mapAutoLevels=true;s.mapLineBoost=35;s.localContrast=20;s.sharpness=2;s.mapSupport='none';
+ s.mode='mapart';s.mapsWide=1;s.mapsHigh=1;s.fitMode='cover';s.mapLayout='staircase';s.mapMaxHeight=6;s.mapShading='grayscale';s.mapPalette='grayscale6';s.mapDither='floyd';s.mapDitherStrength=65;s.mapAutoLevels=true;s.mapLineBoost=35;s.localContrast=20;s.sharpness=2;s.mapSupport='none';
  remember();sync();scheduleRender();
- toast('Optimized for a crisp 1×1 map (18 B&W shades). Adjust Crop framing on the left to position your subject.');
+ toast('Optimized for a crisp 1×1 map (18 B&W shades, 1 BG2 paste). Adjust Crop framing on the left to position your subject.');
 };
 $('resetCrop').onclick=()=>{s.cropZoom=100;s.cropX=50;s.cropY=50;stopAuxiliary();remember();sync();scheduleRender();};
 for(const id of ['fitMode','mixPreset','mixMethod','mapLayout','mapShading','mapDither','mapSupport'])$(id).onchange=e=>{s[id]=e.target.value;stopAuxiliary();remember();sync();scheduleRender();};
@@ -299,23 +299,29 @@ function renderMaterialList(container,m){
   row.append(left,qty);container.append(row);
  }
 }
+function bg2Budget(){
+ const v=Number($('bg2Budget')?.value);
+ return Number.isFinite(v)&&v>=10000?Math.min(M.BG2_MAX_PACKET_VOLUME,v):M.BG2_MAX_PASTE_VOLUME;
+}
 function updateMapExportsUI(){
  if(!result||!result.map)return;
- const m=result.map, maxVol=M.BG2_MAX_PASTE_VOLUME;
+ const m=result.map, maxVol=bg2Budget();
  mapSlices=M.bg2Splits(m,maxVol);
  const sel=$('bg2SliceSelect');sel.replaceChildren();
  const fullVol=m.w*m.structureHeight*(m.h+1);
- const fullOpt=document.createElement('option');
- fullOpt.value='all';
- fullOpt.textContent=`Whole build · ${m.w}×${m.structureHeight}×${m.h+1}`+(fullVol>maxVol?' (large — consider sections below)':'');
- sel.append(fullOpt);
+ if(fullVol<=M.BG2_MAX_PACKET_VOLUME){
+  const fullOpt=document.createElement('option');
+  fullOpt.value='all';
+  fullOpt.textContent=`Whole build · ${m.w}×${m.structureHeight}×${m.h+1} (${Math.round(fullVol/1000)}k cells)`+(fullVol>maxVol?' · over budget':'');
+  sel.append(fullOpt);
+ }
  mapSlices.forEach((sl,idx)=>{
   const opt=document.createElement('option');
   opt.value=String(idx);
-  opt.textContent=`${sl.label} · ${sl.width}×${sl.height}×${sl.depth} · paste at X:${sl.offsetX}, Y:${sl.offsetY}, Z:${sl.offsetZ}`;
+  opt.textContent=`${sl.label} · ${sl.width}×${sl.height}×${sl.depth} · X:${sl.offsetX}, Y:${sl.offsetY}, Z:${sl.offsetZ}`;
   sel.append(opt);
  });
- if(fullVol>maxVol&&mapSlices.length>0)sel.value='0';
+ if((fullVol>maxVol||fullVol>M.BG2_MAX_PACKET_VOLUME)&&mapSlices.length>0)sel.value='0';
  updateSliceHint();
  renderMaterialList($('mapMaterialList'),m);
  renderMaterialList($('liveMaterialList'),m);
@@ -328,17 +334,24 @@ function selectedSlice(){
 }
 function updateSliceHint(){
  if(!result||!result.map)return;
- const m=result.map, sl=selectedSlice(), maxVol=M.BG2_MAX_PASTE_VOLUME;
+ const m=result.map, sl=selectedSlice(), maxVol=bg2Budget(), sel=$('bg2SliceSelect');
+ const idx=sel.selectedIndex, totalOpts=sel.options.length;
+ $('bg2PrevSlice').disabled=idx<=0;
+ $('bg2NextSlice').disabled=idx<0||idx>=totalOpts-1;
  if(!sl){
-  const vol=m.w*m.structureHeight*(m.h+1);
+  const vol=m.w*m.structureHeight*(m.h+1), nbtKB=Math.ceil(vol*4/1024);
   $('bg2SliceHint').classList.toggle('warning',vol>maxVol);
-  $('bg2SliceHint').textContent=`Bounding box: ${m.w}×${m.structureHeight}×${m.h+1} (${vol.toLocaleString()} cells). Paste at X:0, Y:0, Z:0.`+(vol>maxVol?' Exceeds Minecraft’s 2 MB NBT paste packet limit (~450k cells) — use a section above.':'');
+  $('bg2SliceHint').textContent=`Whole build: ${m.w}×${m.structureHeight}×${m.h+1} · ${m.totalBlocks.toLocaleString()} blocks · ${vol.toLocaleString()} cells (~${nbtKB} KB NBT). Paste at X:0, Y:0, Z:0.`+(vol>maxVol?' Over selected section limit — pick a section above if paste fails.':'');
  }else{
-  $('bg2SliceHint').classList.toggle('warning',sl.volume>maxVol);
-  $('bg2SliceHint').textContent=`${sl.label}: ${sl.width}×${sl.height}×${sl.depth} (${sl.volume.toLocaleString()} cells). Paste relative to build origin at X:${sl.offsetX}, Y:${sl.offsetY}, Z:${sl.offsetZ}.`;
+  const nbtKB=Math.ceil(sl.volume*4/1024);
+  $('bg2SliceHint').classList.toggle('warning',sl.volume>M.BG2_MAX_PACKET_VOLUME);
+  $('bg2SliceHint').textContent=`${sl.label} (${mapSlices.length} section${mapSlices.length===1?'':'s'} total): ${sl.width}×${sl.height}×${sl.depth} · ${(sl.blocksCount||0).toLocaleString()} blocks · ${sl.volume.toLocaleString()} cells (~${nbtKB} KB NBT). Paste at X:${sl.offsetX}, Y:${sl.offsetY}, Z:${sl.offsetZ}.`;
  }
 }
 $('bg2SliceSelect').onchange=updateSliceHint;
+$('bg2Budget').onchange=updateMapExportsUI;
+$('bg2PrevSlice').onclick=()=>{const sel=$('bg2SliceSelect');if(sel.selectedIndex>0){sel.selectedIndex--;updateSliceHint();}};
+$('bg2NextSlice').onclick=()=>{const sel=$('bg2SliceSelect');if(sel.selectedIndex<sel.options.length-1){sel.selectedIndex++;updateSliceHint();}};
 function startRender(){
  if(!source)return;const id=++renderRevision,key=processingKey(),mapMode=isMap();let input;
  try{input=preparedSource();renderWorker=new Worker(workerURL);}catch(err){toast('Unable to start rendering: '+err.message);status('Rendering unavailable.');renderWorker=null;setBusy();updateActions();return;}
@@ -460,14 +473,16 @@ function commitEraseDraw(){
  if(added){retouchRevision++;healedKey='';updateRetouchUI();queueDraft();stopAuxiliary();scheduleRender();status('Erasing text / watermark…');}
  else drawPreview();
 }
-$('preview').addEventListener('pointerdown',e=>{
+function startEraseDraw(e){
  if(!eraseMode||!result||e.button!==0)return;
  e.preventDefault();e.stopPropagation();
  $('preview').setPointerCapture?.(e.pointerId);
  const {x,y}=pixelPosition(e);
  activeDraw=eraseTool==='rect'?{type:'rect',x0:x,y0:y,x1:x,y1:y}:{type:'brush',r:brushRadius,pts:[[x,y]]};
  drawPreview();
-});
+}
+$('preview').addEventListener('pointerdown',startEraseDraw);
+$('stage').addEventListener('pointerdown',e=>{if(eraseMode&&e.target!==$('preview')&&!e.target.closest('#busy'))startEraseDraw(e);});
 window.addEventListener('pointermove',e=>{
  if(activeDraw&&result){
   const {x,y}=pixelPosition(e);
@@ -589,12 +604,13 @@ $('copyInspectedMap').onclick=()=>{
  const cols=Math.floor(result.w/128), mx=boardIndex%cols, mz=Math.floor(boardIndex/cols);
  const matching=mapSlices.filter(sl=>sl.mx===mx&&sl.mz===mz);
  try{
-  if(matching.length===1){
+  if(matching.length>=1){
    const sl=matching[0];
-   copyJSON(M.buildingGadgets(result.map,s,sl),`Copied Map ${mx},${mz} for Building Gadgets 2 (paste at X:${sl.offsetX}, Y:${sl.offsetY}, Z:${sl.offsetZ}).`);
+   const extra=matching.length>1?` Open Export tab for Parts 2–${matching.length}.`:'';
+   copyCompactJSON(M.buildingGadgets(result.map,s,sl),`Copied ${sl.label} for Building Gadgets 2 (paste at X:${sl.offsetX}, Y:${sl.offsetY}, Z:${sl.offsetZ}).${extra}`);
   }else{
    const slice={x0:mx*128,z0:mz*128,x1:Math.min(result.w,(mx+1)*128),z1:Math.min(result.h,(mz+1)*128),label:`Map ${mx},${mz}`};
-   copyJSON(M.buildingGadgets(result.map,s,slice),`Copied Map ${mx},${mz} for Building Gadgets 2.`);
+   copyCompactJSON(M.buildingGadgets(result.map,s,slice),`Copied Map ${mx},${mz} for Building Gadgets 2.`);
   }
  }catch(err){toast(err.message);}
 };
@@ -668,6 +684,8 @@ async function copyText(text,message){
  catch{const area=document.createElement('textarea');area.value=text;area.style.cssText='position:fixed;left:-10000px;top:0';document.body.append(area);area.select();let copied=false;try{copied=document.execCommand('copy');}catch{}area.remove();toast(copied?message:'Clipboard access is unavailable. Download this file and copy its contents instead.');}
 }
 function copyJSON(data,message){return copyText(JSON.stringify(data,null,2),message);}
+function copyCompactJSON(data,message){return copyText(JSON.stringify(data),message);}
+function downloadCompactJSON(value,name){download(new Blob([JSON.stringify(value)],{type:'application/json'}),name);}
 $('copyPlan').onclick=()=>{const data=plan();if(data)copyJSON(data,'Drawing plan copied. For Building Gadgets, use Copy wall template.');};
 $('downloadPNG').onclick=()=>{if(!isCurrent()||isMap())return;const c=document.createElement('canvas');c.width=result.w;c.height=result.h;const mode=s.exportMode==='auto'?s.renderMode:s.exportMode;c.getContext('2d').putImageData(new ImageData(E.rgba(result.mask,c.width,c.height,mode),c.width,c.height),0,0);c.toBlob(blob=>{if(blob)download(blob,filename('.png'));else toast('PNG export failed.');},'image/png');};
 $('downloadWall').onclick=()=>downloadJSON(E.wall(s),filename('-wall.json'));
@@ -678,8 +696,8 @@ function mapBG2Data(){
  if(!isCurrent()||!result.map){toast('Wait for the map art render before exporting.');return null;}
  try{return M.buildingGadgets(result.map,s,selectedSlice());}catch(err){toast(err.message);return null;}
 }
-$('copyMapBG2').onclick=()=>{const data=mapBG2Data();if(!data)return;const sl=selectedSlice();copyJSON(data,sl?`Copied ${sl.label} (paste at X:${sl.offsetX}, Y:${sl.offsetY}, Z:${sl.offsetZ}).`:'Building Gadgets 2 map template copied.');};
-$('downloadMapBG2').onclick=()=>{const data=mapBG2Data();if(!data)return;const sl=selectedSlice();downloadJSON(data,filename(sl?`-bg2-${sl.label.toLowerCase().replace(/[^a-z0-9]+/g,'-')}.json`:'-bg2.json'));};
+$('copyMapBG2').onclick=()=>{const data=mapBG2Data();if(!data)return;const sl=selectedSlice();copyCompactJSON(data,sl?`Copied ${sl.label} (paste at X:${sl.offsetX}, Y:${sl.offsetY}, Z:${sl.offsetZ}).`:'Building Gadgets 2 map template copied.');};
+$('downloadMapBG2').onclick=()=>{const data=mapBG2Data();if(!data)return;const sl=selectedSlice();downloadCompactJSON(data,filename(sl?`-bg2-${sl.label.toLowerCase().replace(/[^a-z0-9]+/g,'-')}.json`:'-bg2.json'));};
 $('downloadLitematic').onclick=async()=>{
  if(!isCurrent()||!result.map)return;
  try{const gz=await M.gzip(M.litematic(result.map,s));download(new Blob([gz],{type:'application/octet-stream'}),filename('.litematic'));toast('Downloaded Litematica schematic (.litematic).');}

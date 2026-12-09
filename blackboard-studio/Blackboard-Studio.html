@@ -178,10 +178,10 @@ details[open]>summary:after{content:'−'}
 .export-card p{font-size:11px;color:var(--muted);line-height:1.7;margin-bottom:12px}
 .export-card select{font-size:11px}
 .material-list{display:flex;flex-direction:column;gap:6px;margin:10px 0 12px;font:10px/1.5 var(--mono)}
-.material-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;background:#ffffff05;border:1px solid #ffffff10}
+.material-row{display:flex;flex-direction:column;gap:3px;padding:7px 9px;border-radius:6px;background:#ffffff05;border:1px solid #ffffff10}
 .material-label{display:flex;align-items:center;gap:7px;min-width:0}
-.material-row strong{color:var(--text);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.material-row span{color:#b6c2ed;text-align:right;white-space:nowrap}
+.material-row strong{color:var(--text);font-weight:550;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.material-row>span:last-child{color:#b6c2ed;font-size:9.5px;padding-left:17px}
 .block-swatch{width:10px;height:10px;border-radius:2px;flex-shrink:0;border:1px solid #ffffff38;display:inline-block}
 .crop-box{margin-top:12px;padding:10px 11px 6px;border-radius:8px;background:#ffffff04;border:1px solid #ffffff14}
 .crop-heading{margin-bottom:4px}
@@ -365,9 +365,9 @@ progress{width:100%;height:4px;accent-color:var(--accent);margin:15px 0 0}
       <div id="mapDims" hidden>
         <div class="dimensions"><label>Maps W<input id="mapsWide" type="number" min="1" max="25" value="1"></label><button id="mapRatioLocked" class="lock-button active" aria-label="Lock aspect ratio" aria-pressed="true" title="Lock aspect ratio">⇄</button><label>Maps H<input id="mapsHigh" type="number" min="1" max="25" value="1"></label></div>
         <div class="field"><label for="mapPresetSize">Map grid target</label><div class="inline-field"><select id="mapPresetSize"><option value="1" selected>1×1 · 128×128</option><option value="2">≈4 maps · 256 px</option><option value="3">≈9 maps · 384 px</option><option value="4">≈16 maps · 512 px</option><option value="6">≈36 maps · 768 px</option><option value="8">≈64 maps · 1,024 px</option></select><button id="mapAutoFit" title="Apply map count to source aspect ratio" disabled>Apply</button></div></div>
-        <button id="optimize1x1" class="wide primary" disabled title="Sets 1×1 Cover, 18-shade Survival B&W staircase, Auto-levels, contour boost, and balanced dithering">✦ &nbsp; Optimize for 1×1 map</button>
+        <button id="optimize1x1" class="wide primary" disabled title="Sets 1×1 Cover, 18-shade Survival B&W staircase (6 blocks tall = 1 BG2 paste), Auto-levels, contour boost, and balanced dithering">✦ &nbsp; Optimize for 1×1 map</button>
         <div class="field"><label for="mapLayout">Map layout</label><select id="mapLayout"><option value="flat">Flat · 1 block tall (2D)</option><option value="staircase" selected>Staircase · 3D shaded (valley)</option></select></div>
-        <div class="field" id="mapMaxHeightField" hidden><label for="mapMaxHeight">Max staircase height</label><select id="mapMaxHeight"><option value="16">16 blocks · compact for BG2</option><option value="32" selected>32 blocks · balanced</option><option value="64">64 blocks · smooth gradients</option><option value="128">128 blocks · tall</option><option value="256">256 blocks · full world height</option></select></div>
+        <div class="field" id="mapMaxHeightField" hidden><label for="mapMaxHeight">Max staircase height</label><select id="mapMaxHeight"><option value="6">6 blocks · 1 paste/map (BG2)</option><option value="8" selected>8 blocks · BG2 compact (recommended)</option><option value="12">12 blocks · balanced</option><option value="16">16 blocks · smooth gradients</option><option value="32">32 blocks · tall</option><option value="64">64 blocks · very tall</option><option value="128">128 blocks · mega</option><option value="256">256 blocks · full world height</option></select></div>
         <div class="field"><label for="mapShading">Black &amp; white shading</label><select id="mapShading"><option value="binary">1-bit B&amp;W · use 30 styles</option><option value="grayscale" selected>Monochrome grayscale · 4–24 shades</option></select></div>
         <div class="field" id="mapDitherField" hidden><label for="mapDither">Grayscale dithering</label><select id="mapDither"><option value="floyd">Floyd-Steinberg · smooth</option><option value="atkinson">Atkinson · crisp contrast</option><option value="bayer8">Bayer 8×8 · ordered pattern</option><option value="none">None · flat posterize</option></select></div>
         <div class="field"><label for="mapPalette">Block palette</label><select id="mapPalette"><option value="concrete">Concrete · 4 tones (4 / 12 shades)</option><option value="wool">Wool · 4 tones (4 / 12 shades)</option><option value="carpet">Carpet · 4 tones (needs support)</option><option value="snow_stone">Snow + Stone + Concrete · 5 tones (5 / 15)</option><option value="grayscale6" selected>Survival B&amp;W · 6 tones (6 / 18 shades)</option><option value="grayscale8">Full Neutral B&amp;W · 8 tones (8 / 24 shades)</option></select></div>
@@ -434,7 +434,7 @@ progress{width:100%;height:4px;accent-color:var(--accent);margin:15px 0 0}
         <div class="export-card"><span class="file-badge">WALL</span><h3>Building Gadgets wall</h3><p>Blank blackboards in the Template Manager format.</p><div class="field"><label for="wallFacing">Wall facing</label><select id="wallFacing"><option value="north">North (default)</option><option value="south">South</option><option value="east">East</option><option value="west">West</option></select></div><button id="copyWall" class="primary wide">Copy wall template</button><button id="downloadWall" class="wide">Download wall JSON ↓</button><p class="hint">Paste this template into Building Gadgets to place the wall. The picture’s pixel instructions are in the drawing plan above.</p></div>
       </div>
       <div id="mapExports" hidden>
-        <div class="export-card"><span class="file-badge">BUILDING GADGETS 2</span><h3>Copy/Paste template</h3><p>Full flat or 3D staircased map art in Building Gadgets 2 format, including the north reference row.</p><div class="field"><label for="bg2SliceSelect">Section to export</label><select id="bg2SliceSelect"></select></div><p id="bg2SliceHint" class="hint">Render a map art to compute sections and paste offsets.</p><button id="copyMapBG2" class="primary wide" disabled>Copy Building Gadgets JSON</button><button id="downloadMapBG2" class="wide" disabled>Download BG2 JSON ↓</button></div>
+        <div class="export-card"><span class="file-badge">BUILDING GADGETS 2</span><h3>Copy/Paste template</h3><p>Compact BG2 JSON (flat or 3D staircase) kept safely under Minecraft’s 1 MB packet limit so pastes never turn blank.</p><div class="field"><label for="bg2Budget">Max section size</label><select id="bg2Budget"><option value="50000">≤ 50k cells · safest (~200 KB NBT)</option><option value="100000" selected>≤ 100k cells · BG2 standard (~400 KB)</option><option value="200000">≤ 200k cells · fewer pastes (~800 KB)</option></select></div><div class="field"><label for="bg2SliceSelect">Section to export</label><div class="inline-field"><select id="bg2SliceSelect"></select><button id="bg2PrevSlice" title="Previous section" aria-label="Previous section" disabled>←</button><button id="bg2NextSlice" title="Next section" aria-label="Next section" disabled>→</button></div></div><p id="bg2SliceHint" class="hint">Render a map art to compute sections and paste offsets.</p><button id="copyMapBG2" class="primary wide" disabled>Copy Building Gadgets JSON</button><button id="downloadMapBG2" class="wide" disabled>Download BG2 JSON ↓</button><p class="hint">In-game: put Paper in the Template Manager’s right slot → Paste → Load into your Copy-Paste Gadget.</p></div>
         <div class="export-card"><span class="file-badge">SCHEMATIC</span><h3>Litematica &amp; Structure</h3><p>Full 3D schematics with exact blocks, heights, and north support row. Works offline.</p><button id="downloadLitematic" class="primary wide" disabled>Download .litematic ↓</button><button id="downloadNBT" class="wide" disabled>Download .nbt (Vanilla / Create) ↓</button></div>
         <div class="export-card"><span class="file-badge">MATERIALS</span><h3>Block list</h3><div id="mapMaterialList" class="material-list"><p class="hint">Render a map art to see exact stacks and shulkers.</p></div><button id="copyMaterials" class="wide subtle" disabled>Copy material list</button></div>
         <div class="export-card"><span class="file-badge">PNG</span><h3>Map preview sheet</h3><p>Native-resolution PNG using true Minecraft map colors or 3D elevation heightmap.</p><label class="sr-only" for="mapExportMode">Map PNG type</label><select id="mapExportMode"><option value="map">Minecraft map colors</option><option value="height">Elevation heightmap</option></select><button id="downloadMapPNG" class="wide" disabled>Download PNG ↓</button></div>
@@ -1403,7 +1403,7 @@ function localStats(gray,w,h,radius) {
     }
     return {mean,std};
 }
-const DEFAULTS={mode:'blackboard',boardsWide:7,boardsHigh:4,mapsWide:1,mapsHigh:1,mapLayout:'staircase',mapShading:'grayscale',mapPalette:'grayscale6',mapDither:'floyd',mapDitherStrength:100,mapAutoLevels:false,mapLineBoost:0,mapMaxHeight:32,mapSupport:'none',cropZoom:100,cropX:50,cropY:50,wallFacing:'north',ratioLocked:true,fitMode:'contain',preset:'manga',labVals:{},gamma:100,denoise:0,localContrast:0,whiteProtect:0,minComponent:0,gapRadius:0,holeFill:0,threshold:128,contrast:0,sharpness:0,extra:3,lineWeight:0,invert:false,smoothing:true,detailboost:false,mixOn:false,mixPreset:'threshold',mixRatio:50,mixMethod:'spatial',mixThresholdB:128,mixExtraB:5,renderMode:'mask',exportMode:'auto',flipOutput:false,planName:'blackboard-plan',quality:18};
+const DEFAULTS={mode:'blackboard',boardsWide:7,boardsHigh:4,mapsWide:1,mapsHigh:1,mapLayout:'staircase',mapShading:'grayscale',mapPalette:'grayscale6',mapDither:'floyd',mapDitherStrength:100,mapAutoLevels:false,mapLineBoost:0,mapMaxHeight:8,mapSupport:'none',cropZoom:100,cropX:50,cropY:50,wallFacing:'north',ratioLocked:true,fitMode:'contain',preset:'manga',labVals:{},gamma:100,denoise:0,localContrast:0,whiteProtect:0,minComponent:0,gapRadius:0,holeFill:0,threshold:128,contrast:0,sharpness:0,extra:3,lineWeight:0,invert:false,smoothing:true,detailboost:false,mixOn:false,mixPreset:'threshold',mixRatio:50,mixMethod:'spatial',mixThresholdB:128,mixExtraB:5,renderMode:'mask',exportMode:'auto',flipOutput:false,planName:'blackboard-plan',quality:18};
 const ranges={boardsWide:[1,200],boardsHigh:[1,200],mapsWide:[1,25],mapsHigh:[1,25],mapDitherStrength:[0,100],mapLineBoost:[0,100],mapMaxHeight:[4,256],cropZoom:[100,300],cropX:[0,100],cropY:[0,100],gamma:[50,200],denoise:[0,4],localContrast:[0,100],whiteProtect:[0,100],minComponent:[0,32],gapRadius:[0,2],holeFill:[0,32],threshold:[0,255],contrast:[0,50],sharpness:[0,10],extra:[1,10],lineWeight:[-3,3],mixRatio:[0,100],mixThresholdB:[0,255],mixExtraB:[1,10],quality:[1,112]};
 function settings(raw={}) {
     if(!raw||typeof raw!=='object'||Array.isArray(raw))raw={};
@@ -1848,7 +1848,9 @@ function build(gray, mask, w, h, s) {
             const e = entries[k];
             if ((e.delta === 1 && !canUp) || (e.delta === -1 && !canDown)) continue;
             const err = Math.abs(target - e.luma);
-            if (err < bestErr) { bestErr = err; best = e; }
+            if (err < bestErr || (err === bestErr && best && e.delta === 0 && best.delta !== 0)) {
+                bestErr = err; best = e;
+            }
         }
         return best;
     }
@@ -2064,17 +2066,20 @@ function requiredItemKey(blockId) {
 }
 
 /**
- * Safe cell budget for Building Gadgets 2 Template Manager paste.
- * BG2's 100k cap only applies to in-world Copy/Cut; Template Manager paste sends a packed
- * IntArrayTag (`statelist`, 4 bytes/cell, air included) over Minecraft's 2 MB COMPOUND_TAG
- * packet limit (2,097,152 bytes), so 450k cells (~1.8 MB) leaves comfortable headroom.
+ * Safe cell budgets for Building Gadgets 2 Template Manager paste.
+ * BG2 sends the entire 3D bounding box as an uncompressed IntArrayTag (`statelist`, 4 bytes/cell,
+ * air included) inside a single CustomPayload packet. Minecraft's ClientboundCustomPayloadPacket
+ * and NeoForge's ServerboundCustomPayloadPacket cap payloads at 1,048,576 bytes (1 MB, ~240k cells
+ * hard ceiling), and BG2's own Copy gadget caps at 100,000 cells (~400 KB). Templates exceeding
+ * the 1 MB packet cap are dropped silently, leaving a blank template in-game.
  */
-const BG2_MAX_PASTE_VOLUME = 450000;
+const BG2_MAX_PASTE_VOLUME = 100000;
+const BG2_MAX_PACKET_VOLUME = 240000;
 
 /**
- * Compute Building Gadgets 2 Template Manager paste-safe slices (per 128x128 map, subdivided
- * along Z only if a 3D staircased map exceeds maxVolume bounding-box cells). Each slice grows
- * greedily to the deepest Z-run whose tight vertical bounds fit within maxVolume.
+ * Compute Building Gadgets 2 Template Manager paste-safe slices (per 128x128 map).
+ * Uses greedy Z-growth with tight per-slice vertical bounds, and automatically splits along X
+ * when a single Z-row would exceed maxVolume or when 2-column splitting reduces total pastes.
  */
 function bg2Splits(mapData, maxVolume = BG2_MAX_PASTE_VOLUME) {
     const { w, h, heights, northHeights, supportKey } = mapData;
@@ -2083,58 +2088,82 @@ function bg2Splits(mapData, maxVolume = BG2_MAX_PASTE_VOLUME) {
     const mapsZ = Math.max(1, Math.ceil(h / 128));
     const slices = [];
 
+    function splitStrip(rx0, rx1, rz0, rz1) {
+        const sw = rx1 - rx0;
+        const out = [];
+        let zCur = rz0;
+        while (zCur < rz1) {
+            const hasNorth = zCur === 0;
+            let minY = Infinity, maxY = -Infinity;
+            if (hasNorth) {
+                for (let x = rx0; x < rx1; x++) {
+                    const ny = northHeights[x] + yShift;
+                    if (ny < minY) minY = ny;
+                    if (ny > maxY) maxY = ny;
+                }
+            }
+            let zEnd = zCur;
+            while (zEnd < rz1) {
+                const row = zEnd * w;
+                let nextMinY = minY, nextMaxY = maxY;
+                for (let x = rx0; x < rx1; x++) {
+                    const bot = heights[row + x];
+                    const top = bot + yShift;
+                    if (bot < nextMinY) nextMinY = bot;
+                    if (top > nextMaxY) nextMaxY = top;
+                }
+                const nextEnd = zEnd + 1;
+                const nextDepth = (nextEnd - zCur) + (hasNorth ? 1 : 0);
+                const nextHeight = nextMaxY - nextMinY + 1;
+                if (sw * nextHeight * nextDepth > maxVolume) {
+                    if (nextEnd === zCur + 1 && sw > 1) {
+                        // Even a single Z row exceeds maxVolume: bisect along X so no slice ever overflows.
+                        const mid = rx0 + (sw >> 1);
+                        return [...splitStrip(rx0, mid, rz0, rz1), ...splitStrip(mid, rx1, rz0, rz1)];
+                    }
+                    if (nextEnd > zCur + 1) break;
+                }
+                minY = nextMinY;
+                maxY = nextMaxY;
+                zEnd = nextEnd;
+            }
+            const height = maxY - minY + 1;
+            const depth = (zEnd - zCur) + (hasNorth ? 1 : 0);
+            const blocksCount = sw * (zEnd - zCur) * (yShift ? 2 : 1) + (hasNorth ? sw : 0);
+            out.push({
+                x0: rx0, z0: zCur, x1: rx1, z1: zEnd,
+                width: sw, height, depth,
+                volume: sw * height * depth,
+                blocksCount,
+                offsetX: rx0,
+                offsetY: minY,
+                offsetZ: hasNorth ? 0 : zCur + 1
+            });
+            zCur = zEnd;
+        }
+        return out;
+    }
+
     for (let mz = 0; mz < mapsZ; mz++) {
         for (let mx = 0; mx < mapsX; mx++) {
             const x0 = mx * 128, x1 = Math.min(w, x0 + 128);
             const mapZ0 = mz * 128, mapZ1 = Math.min(h, mapZ0 + 128);
-            const sw = x1 - x0;
-            let zCur = mapZ0, part = 0;
-            while (zCur < mapZ1) {
-                const hasNorth = zCur === 0;
-                let minY = Infinity, maxY = -Infinity;
-                if (hasNorth) {
-                    for (let x = x0; x < x1; x++) {
-                        const ny = northHeights[x] + yShift;
-                        if (ny < minY) minY = ny;
-                        if (ny > maxY) maxY = ny;
-                    }
-                }
-                let zEnd = zCur;
-                while (zEnd < mapZ1) {
-                    const row = zEnd * w;
-                    let nextMinY = minY, nextMaxY = maxY;
-                    for (let x = x0; x < x1; x++) {
-                        const bot = heights[row + x];
-                        const top = bot + yShift;
-                        if (bot < nextMinY) nextMinY = bot;
-                        if (top > nextMaxY) nextMaxY = top;
-                    }
-                    const nextEnd = zEnd + 1;
-                    const nextDepth = (nextEnd - zCur) + (hasNorth ? 1 : 0);
-                    const nextHeight = nextMaxY - nextMinY + 1;
-                    if (nextEnd > zCur + 1 && sw * nextHeight * nextDepth > maxVolume) break;
-                    minY = nextMinY;
-                    maxY = nextMaxY;
-                    zEnd = nextEnd;
-                }
-                const height = maxY - minY + 1;
-                const depth = (zEnd - zCur) + (hasNorth ? 1 : 0);
-                part++;
-                const multiPart = zCur > mapZ0 || zEnd < mapZ1;
+            let best = splitStrip(x0, x1, mapZ0, mapZ1);
+            // If full-width needed multiple parts, check if splitting X into two 64-wide halves reduces parts.
+            if (best.length > 2 && x1 - x0 >= 64) {
+                const mid = x0 + ((x1 - x0) >> 1);
+                const halved = [...splitStrip(x0, mid, mapZ0, mapZ1), ...splitStrip(mid, x1, mapZ0, mapZ1)];
+                if (halved.length < best.length) best = halved;
+            }
+            const multiPart = best.length > 1;
+            best.forEach((sl, idx) => {
+                const part = idx + 1;
                 slices.push({
                     mx, mz, part, multiPart,
-                    x0, z0: zCur, x1, z1: zEnd,
-                    width: sw,
-                    height,
-                    depth,
-                    volume: sw * height * depth,
-                    offsetX: x0,
-                    offsetY: minY,
-                    offsetZ: hasNorth ? 0 : zCur + 1,
-                    label: multiPart ? `Map ${mx},${mz} · Part ${part}` : `Map ${mx},${mz}`
+                    ...sl,
+                    label: multiPart ? `Map ${mx},${mz} · Part ${part}/${best.length}` : `Map ${mx},${mz}`
                 });
-                zCur = zEnd;
-            }
+            });
         }
     }
     return slices;
@@ -2179,8 +2208,8 @@ function buildingGadgets(mapData, s, slice) {
     }
     const sh = maxY - minY + 1;
     const volume = sw * sh * sd;
-    if (volume > 2500000) {
-        throw Error(`This 3D bounding box (${sw}×${sh}×${sd} = ${volume.toLocaleString()} cells) is too large for a single Building Gadgets template. Pick a section or lower Max height.`);
+    if (volume > BG2_MAX_PACKET_VOLUME) {
+        throw Error(`This 3D bounding box (${sw}×${sh}×${sd} = ${volume.toLocaleString()} cells, ~${Math.ceil(volume * 4 / 1024)} KB NBT) exceeds Minecraft’s 1 MB BG2 packet limit and would paste blank. Pick a smaller section or lower Max staircase height.`);
     }
 
     // Build palette map and statelist in exact Cursor3D order: z outer, y middle, x inner.
@@ -2231,10 +2260,10 @@ function buildingGadgets(mapData, s, slice) {
     for (const [id, count] of itemCounts.entries()) {
         requiredItems[requiredItemKey(id)] = count;
     }
-    const baseName = (s.planName || 'map-art').replace(/[^\w.-]+/g, '-').slice(0, 60) || 'map-art';
-    const suffix = slice ? `-${slice.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}` : '';
+    const baseName = (s.planName || 'map-art').replace(/[^\w.-]+/g, '-').slice(0, 28) || 'map-art';
+    const suffix = slice ? `-m${slice.mx}_${slice.mz}${slice.multiPart ? `_p${slice.part}` : ''}` : '';
     return {
-        name: `${baseName}-${sw}x${sh}x${sd}${suffix}`,
+        name: `${baseName}${suffix}`.slice(0, 48),
         statePosArrayList,
         requiredItems
     };
@@ -2493,7 +2522,7 @@ function materialText(mapData, s) {
     return lines.join('\n');
 }
 
-const api = { PALETTES, SHADE_MULT, NORTH_BLOCK, SUPPORT_BLOCKS, BG2_MAX_PASTE_VOLUME, shadeLuma, toneEntries, build, bg2Splits, buildingGadgets, nbtStructure, litematic, gzip, formatStacks, materialText };
+const api = { PALETTES, SHADE_MULT, NORTH_BLOCK, SUPPORT_BLOCKS, BG2_MAX_PASTE_VOLUME, BG2_MAX_PACKET_VOLUME, shadeLuma, toneEntries, build, bg2Splits, buildingGadgets, nbtStructure, litematic, gzip, formatStacks, materialText };
 root.BlackboardMapArt = api;
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
@@ -2957,9 +2986,9 @@ $('mapAutoFit').onclick=()=>{if(!source)return;const target=+$('mapPresetSize').
 $('optimize1x1').onclick=()=>{
  if(!source)return;
  stopAuxiliary();
- s.mode='mapart';s.mapsWide=1;s.mapsHigh=1;s.fitMode='cover';s.mapLayout='staircase';s.mapMaxHeight=32;s.mapShading='grayscale';s.mapPalette='grayscale6';s.mapDither='floyd';s.mapDitherStrength=65;s.mapAutoLevels=true;s.mapLineBoost=35;s.localContrast=20;s.sharpness=2;s.mapSupport='none';
+ s.mode='mapart';s.mapsWide=1;s.mapsHigh=1;s.fitMode='cover';s.mapLayout='staircase';s.mapMaxHeight=6;s.mapShading='grayscale';s.mapPalette='grayscale6';s.mapDither='floyd';s.mapDitherStrength=65;s.mapAutoLevels=true;s.mapLineBoost=35;s.localContrast=20;s.sharpness=2;s.mapSupport='none';
  remember();sync();scheduleRender();
- toast('Optimized for a crisp 1×1 map (18 B&W shades). Adjust Crop framing on the left to position your subject.');
+ toast('Optimized for a crisp 1×1 map (18 B&W shades, 1 BG2 paste). Adjust Crop framing on the left to position your subject.');
 };
 $('resetCrop').onclick=()=>{s.cropZoom=100;s.cropX=50;s.cropY=50;stopAuxiliary();remember();sync();scheduleRender();};
 for(const id of ['fitMode','mixPreset','mixMethod','mapLayout','mapShading','mapDither','mapSupport'])$(id).onchange=e=>{s[id]=e.target.value;stopAuxiliary();remember();sync();scheduleRender();};
@@ -3083,23 +3112,29 @@ function renderMaterialList(container,m){
   row.append(left,qty);container.append(row);
  }
 }
+function bg2Budget(){
+ const v=Number($('bg2Budget')?.value);
+ return Number.isFinite(v)&&v>=10000?Math.min(M.BG2_MAX_PACKET_VOLUME,v):M.BG2_MAX_PASTE_VOLUME;
+}
 function updateMapExportsUI(){
  if(!result||!result.map)return;
- const m=result.map, maxVol=M.BG2_MAX_PASTE_VOLUME;
+ const m=result.map, maxVol=bg2Budget();
  mapSlices=M.bg2Splits(m,maxVol);
  const sel=$('bg2SliceSelect');sel.replaceChildren();
  const fullVol=m.w*m.structureHeight*(m.h+1);
- const fullOpt=document.createElement('option');
- fullOpt.value='all';
- fullOpt.textContent=`Whole build · ${m.w}×${m.structureHeight}×${m.h+1}`+(fullVol>maxVol?' (large — consider sections below)':'');
- sel.append(fullOpt);
+ if(fullVol<=M.BG2_MAX_PACKET_VOLUME){
+  const fullOpt=document.createElement('option');
+  fullOpt.value='all';
+  fullOpt.textContent=`Whole build · ${m.w}×${m.structureHeight}×${m.h+1} (${Math.round(fullVol/1000)}k cells)`+(fullVol>maxVol?' · over budget':'');
+  sel.append(fullOpt);
+ }
  mapSlices.forEach((sl,idx)=>{
   const opt=document.createElement('option');
   opt.value=String(idx);
-  opt.textContent=`${sl.label} · ${sl.width}×${sl.height}×${sl.depth} · paste at X:${sl.offsetX}, Y:${sl.offsetY}, Z:${sl.offsetZ}`;
+  opt.textContent=`${sl.label} · ${sl.width}×${sl.height}×${sl.depth} · X:${sl.offsetX}, Y:${sl.offsetY}, Z:${sl.offsetZ}`;
   sel.append(opt);
  });
- if(fullVol>maxVol&&mapSlices.length>0)sel.value='0';
+ if((fullVol>maxVol||fullVol>M.BG2_MAX_PACKET_VOLUME)&&mapSlices.length>0)sel.value='0';
  updateSliceHint();
  renderMaterialList($('mapMaterialList'),m);
  renderMaterialList($('liveMaterialList'),m);
@@ -3112,17 +3147,24 @@ function selectedSlice(){
 }
 function updateSliceHint(){
  if(!result||!result.map)return;
- const m=result.map, sl=selectedSlice(), maxVol=M.BG2_MAX_PASTE_VOLUME;
+ const m=result.map, sl=selectedSlice(), maxVol=bg2Budget(), sel=$('bg2SliceSelect');
+ const idx=sel.selectedIndex, totalOpts=sel.options.length;
+ $('bg2PrevSlice').disabled=idx<=0;
+ $('bg2NextSlice').disabled=idx<0||idx>=totalOpts-1;
  if(!sl){
-  const vol=m.w*m.structureHeight*(m.h+1);
+  const vol=m.w*m.structureHeight*(m.h+1), nbtKB=Math.ceil(vol*4/1024);
   $('bg2SliceHint').classList.toggle('warning',vol>maxVol);
-  $('bg2SliceHint').textContent=`Bounding box: ${m.w}×${m.structureHeight}×${m.h+1} (${vol.toLocaleString()} cells). Paste at X:0, Y:0, Z:0.`+(vol>maxVol?' Exceeds Minecraft’s 2 MB NBT paste packet limit (~450k cells) — use a section above.':'');
+  $('bg2SliceHint').textContent=`Whole build: ${m.w}×${m.structureHeight}×${m.h+1} · ${m.totalBlocks.toLocaleString()} blocks · ${vol.toLocaleString()} cells (~${nbtKB} KB NBT). Paste at X:0, Y:0, Z:0.`+(vol>maxVol?' Over selected section limit — pick a section above if paste fails.':'');
  }else{
-  $('bg2SliceHint').classList.toggle('warning',sl.volume>maxVol);
-  $('bg2SliceHint').textContent=`${sl.label}: ${sl.width}×${sl.height}×${sl.depth} (${sl.volume.toLocaleString()} cells). Paste relative to build origin at X:${sl.offsetX}, Y:${sl.offsetY}, Z:${sl.offsetZ}.`;
+  const nbtKB=Math.ceil(sl.volume*4/1024);
+  $('bg2SliceHint').classList.toggle('warning',sl.volume>M.BG2_MAX_PACKET_VOLUME);
+  $('bg2SliceHint').textContent=`${sl.label} (${mapSlices.length} section${mapSlices.length===1?'':'s'} total): ${sl.width}×${sl.height}×${sl.depth} · ${(sl.blocksCount||0).toLocaleString()} blocks · ${sl.volume.toLocaleString()} cells (~${nbtKB} KB NBT). Paste at X:${sl.offsetX}, Y:${sl.offsetY}, Z:${sl.offsetZ}.`;
  }
 }
 $('bg2SliceSelect').onchange=updateSliceHint;
+$('bg2Budget').onchange=updateMapExportsUI;
+$('bg2PrevSlice').onclick=()=>{const sel=$('bg2SliceSelect');if(sel.selectedIndex>0){sel.selectedIndex--;updateSliceHint();}};
+$('bg2NextSlice').onclick=()=>{const sel=$('bg2SliceSelect');if(sel.selectedIndex<sel.options.length-1){sel.selectedIndex++;updateSliceHint();}};
 function startRender(){
  if(!source)return;const id=++renderRevision,key=processingKey(),mapMode=isMap();let input;
  try{input=preparedSource();renderWorker=new Worker(workerURL);}catch(err){toast('Unable to start rendering: '+err.message);status('Rendering unavailable.');renderWorker=null;setBusy();updateActions();return;}
@@ -3244,14 +3286,16 @@ function commitEraseDraw(){
  if(added){retouchRevision++;healedKey='';updateRetouchUI();queueDraft();stopAuxiliary();scheduleRender();status('Erasing text / watermark…');}
  else drawPreview();
 }
-$('preview').addEventListener('pointerdown',e=>{
+function startEraseDraw(e){
  if(!eraseMode||!result||e.button!==0)return;
  e.preventDefault();e.stopPropagation();
  $('preview').setPointerCapture?.(e.pointerId);
  const {x,y}=pixelPosition(e);
  activeDraw=eraseTool==='rect'?{type:'rect',x0:x,y0:y,x1:x,y1:y}:{type:'brush',r:brushRadius,pts:[[x,y]]};
  drawPreview();
-});
+}
+$('preview').addEventListener('pointerdown',startEraseDraw);
+$('stage').addEventListener('pointerdown',e=>{if(eraseMode&&e.target!==$('preview')&&!e.target.closest('#busy'))startEraseDraw(e);});
 window.addEventListener('pointermove',e=>{
  if(activeDraw&&result){
   const {x,y}=pixelPosition(e);
@@ -3373,12 +3417,13 @@ $('copyInspectedMap').onclick=()=>{
  const cols=Math.floor(result.w/128), mx=boardIndex%cols, mz=Math.floor(boardIndex/cols);
  const matching=mapSlices.filter(sl=>sl.mx===mx&&sl.mz===mz);
  try{
-  if(matching.length===1){
+  if(matching.length>=1){
    const sl=matching[0];
-   copyJSON(M.buildingGadgets(result.map,s,sl),`Copied Map ${mx},${mz} for Building Gadgets 2 (paste at X:${sl.offsetX}, Y:${sl.offsetY}, Z:${sl.offsetZ}).`);
+   const extra=matching.length>1?` Open Export tab for Parts 2–${matching.length}.`:'';
+   copyCompactJSON(M.buildingGadgets(result.map,s,sl),`Copied ${sl.label} for Building Gadgets 2 (paste at X:${sl.offsetX}, Y:${sl.offsetY}, Z:${sl.offsetZ}).${extra}`);
   }else{
    const slice={x0:mx*128,z0:mz*128,x1:Math.min(result.w,(mx+1)*128),z1:Math.min(result.h,(mz+1)*128),label:`Map ${mx},${mz}`};
-   copyJSON(M.buildingGadgets(result.map,s,slice),`Copied Map ${mx},${mz} for Building Gadgets 2.`);
+   copyCompactJSON(M.buildingGadgets(result.map,s,slice),`Copied Map ${mx},${mz} for Building Gadgets 2.`);
   }
  }catch(err){toast(err.message);}
 };
@@ -3452,6 +3497,8 @@ async function copyText(text,message){
  catch{const area=document.createElement('textarea');area.value=text;area.style.cssText='position:fixed;left:-10000px;top:0';document.body.append(area);area.select();let copied=false;try{copied=document.execCommand('copy');}catch{}area.remove();toast(copied?message:'Clipboard access is unavailable. Download this file and copy its contents instead.');}
 }
 function copyJSON(data,message){return copyText(JSON.stringify(data,null,2),message);}
+function copyCompactJSON(data,message){return copyText(JSON.stringify(data),message);}
+function downloadCompactJSON(value,name){download(new Blob([JSON.stringify(value)],{type:'application/json'}),name);}
 $('copyPlan').onclick=()=>{const data=plan();if(data)copyJSON(data,'Drawing plan copied. For Building Gadgets, use Copy wall template.');};
 $('downloadPNG').onclick=()=>{if(!isCurrent()||isMap())return;const c=document.createElement('canvas');c.width=result.w;c.height=result.h;const mode=s.exportMode==='auto'?s.renderMode:s.exportMode;c.getContext('2d').putImageData(new ImageData(E.rgba(result.mask,c.width,c.height,mode),c.width,c.height),0,0);c.toBlob(blob=>{if(blob)download(blob,filename('.png'));else toast('PNG export failed.');},'image/png');};
 $('downloadWall').onclick=()=>downloadJSON(E.wall(s),filename('-wall.json'));
@@ -3462,8 +3509,8 @@ function mapBG2Data(){
  if(!isCurrent()||!result.map){toast('Wait for the map art render before exporting.');return null;}
  try{return M.buildingGadgets(result.map,s,selectedSlice());}catch(err){toast(err.message);return null;}
 }
-$('copyMapBG2').onclick=()=>{const data=mapBG2Data();if(!data)return;const sl=selectedSlice();copyJSON(data,sl?`Copied ${sl.label} (paste at X:${sl.offsetX}, Y:${sl.offsetY}, Z:${sl.offsetZ}).`:'Building Gadgets 2 map template copied.');};
-$('downloadMapBG2').onclick=()=>{const data=mapBG2Data();if(!data)return;const sl=selectedSlice();downloadJSON(data,filename(sl?`-bg2-${sl.label.toLowerCase().replace(/[^a-z0-9]+/g,'-')}.json`:'-bg2.json'));};
+$('copyMapBG2').onclick=()=>{const data=mapBG2Data();if(!data)return;const sl=selectedSlice();copyCompactJSON(data,sl?`Copied ${sl.label} (paste at X:${sl.offsetX}, Y:${sl.offsetY}, Z:${sl.offsetZ}).`:'Building Gadgets 2 map template copied.');};
+$('downloadMapBG2').onclick=()=>{const data=mapBG2Data();if(!data)return;const sl=selectedSlice();downloadCompactJSON(data,filename(sl?`-bg2-${sl.label.toLowerCase().replace(/[^a-z0-9]+/g,'-')}.json`:'-bg2.json'));};
 $('downloadLitematic').onclick=async()=>{
  if(!isCurrent()||!result.map)return;
  try{const gz=await M.gzip(M.litematic(result.map,s));download(new Blob([gz],{type:'application/octet-stream'}),filename('.litematic'));toast('Downloaded Litematica schematic (.litematic).');}
