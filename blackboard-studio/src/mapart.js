@@ -164,7 +164,9 @@ function build(gray, mask, w, h, s) {
             const e = entries[k];
             if ((e.delta === 1 && !canUp) || (e.delta === -1 && !canDown)) continue;
             const err = Math.abs(target - e.luma);
-            if (err < bestErr) { bestErr = err; best = e; }
+            if (err < bestErr || (err === bestErr && best && e.delta === 0 && best.delta !== 0)) {
+                bestErr = err; best = e;
+            }
         }
         return best;
     }
@@ -380,17 +382,20 @@ function requiredItemKey(blockId) {
 }
 
 /**
- * Safe cell budget for Building Gadgets 2 Template Manager paste.
- * BG2's 100k cap only applies to in-world Copy/Cut; Template Manager paste sends a packed
- * IntArrayTag (`statelist`, 4 bytes/cell, air included) over Minecraft's 2 MB COMPOUND_TAG
- * packet limit (2,097,152 bytes), so 450k cells (~1.8 MB) leaves comfortable headroom.
+ * Safe cell budgets for Building Gadgets 2 Template Manager paste.
+ * BG2 sends the entire 3D bounding box as an uncompressed IntArrayTag (`statelist`, 4 bytes/cell,
+ * air included) inside a single CustomPayload packet. Minecraft's ClientboundCustomPayloadPacket
+ * and NeoForge's ServerboundCustomPayloadPacket cap payloads at 1,048,576 bytes (1 MB, ~240k cells
+ * hard ceiling), and BG2's own Copy gadget caps at 100,000 cells (~400 KB). Templates exceeding
+ * the 1 MB packet cap are dropped silently, leaving a blank template in-game.
  */
-const BG2_MAX_PASTE_VOLUME = 450000;
+const BG2_MAX_PASTE_VOLUME = 100000;
+const BG2_MAX_PACKET_VOLUME = 240000;
 
 /**
- * Compute Building Gadgets 2 Template Manager paste-safe slices (per 128x128 map, subdivided
- * along Z only if a 3D staircased map exceeds maxVolume bounding-box cells). Each slice grows
- * greedily to the deepest Z-run whose tight vertical bounds fit within maxVolume.
+ * Compute Building Gadgets 2 Template Manager paste-safe slices (per 128x128 map).
+ * Uses greedy Z-growth with tight per-slice vertical bounds, and automatically splits along X
+ * when a single Z-row would exceed maxVolume or when 2-column splitting reduces total pastes.
  */
 function bg2Splits(mapData, maxVolume = BG2_MAX_PASTE_VOLUME) {
     const { w, h, heights, northHeights, supportKey } = mapData;
@@ -399,58 +404,82 @@ function bg2Splits(mapData, maxVolume = BG2_MAX_PASTE_VOLUME) {
     const mapsZ = Math.max(1, Math.ceil(h / 128));
     const slices = [];
 
+    function splitStrip(rx0, rx1, rz0, rz1) {
+        const sw = rx1 - rx0;
+        const out = [];
+        let zCur = rz0;
+        while (zCur < rz1) {
+            const hasNorth = zCur === 0;
+            let minY = Infinity, maxY = -Infinity;
+            if (hasNorth) {
+                for (let x = rx0; x < rx1; x++) {
+                    const ny = northHeights[x] + yShift;
+                    if (ny < minY) minY = ny;
+                    if (ny > maxY) maxY = ny;
+                }
+            }
+            let zEnd = zCur;
+            while (zEnd < rz1) {
+                const row = zEnd * w;
+                let nextMinY = minY, nextMaxY = maxY;
+                for (let x = rx0; x < rx1; x++) {
+                    const bot = heights[row + x];
+                    const top = bot + yShift;
+                    if (bot < nextMinY) nextMinY = bot;
+                    if (top > nextMaxY) nextMaxY = top;
+                }
+                const nextEnd = zEnd + 1;
+                const nextDepth = (nextEnd - zCur) + (hasNorth ? 1 : 0);
+                const nextHeight = nextMaxY - nextMinY + 1;
+                if (sw * nextHeight * nextDepth > maxVolume) {
+                    if (nextEnd === zCur + 1 && sw > 1) {
+                        // Even a single Z row exceeds maxVolume: bisect along X so no slice ever overflows.
+                        const mid = rx0 + (sw >> 1);
+                        return [...splitStrip(rx0, mid, rz0, rz1), ...splitStrip(mid, rx1, rz0, rz1)];
+                    }
+                    if (nextEnd > zCur + 1) break;
+                }
+                minY = nextMinY;
+                maxY = nextMaxY;
+                zEnd = nextEnd;
+            }
+            const height = maxY - minY + 1;
+            const depth = (zEnd - zCur) + (hasNorth ? 1 : 0);
+            const blocksCount = sw * (zEnd - zCur) * (yShift ? 2 : 1) + (hasNorth ? sw : 0);
+            out.push({
+                x0: rx0, z0: zCur, x1: rx1, z1: zEnd,
+                width: sw, height, depth,
+                volume: sw * height * depth,
+                blocksCount,
+                offsetX: rx0,
+                offsetY: minY,
+                offsetZ: hasNorth ? 0 : zCur + 1
+            });
+            zCur = zEnd;
+        }
+        return out;
+    }
+
     for (let mz = 0; mz < mapsZ; mz++) {
         for (let mx = 0; mx < mapsX; mx++) {
             const x0 = mx * 128, x1 = Math.min(w, x0 + 128);
             const mapZ0 = mz * 128, mapZ1 = Math.min(h, mapZ0 + 128);
-            const sw = x1 - x0;
-            let zCur = mapZ0, part = 0;
-            while (zCur < mapZ1) {
-                const hasNorth = zCur === 0;
-                let minY = Infinity, maxY = -Infinity;
-                if (hasNorth) {
-                    for (let x = x0; x < x1; x++) {
-                        const ny = northHeights[x] + yShift;
-                        if (ny < minY) minY = ny;
-                        if (ny > maxY) maxY = ny;
-                    }
-                }
-                let zEnd = zCur;
-                while (zEnd < mapZ1) {
-                    const row = zEnd * w;
-                    let nextMinY = minY, nextMaxY = maxY;
-                    for (let x = x0; x < x1; x++) {
-                        const bot = heights[row + x];
-                        const top = bot + yShift;
-                        if (bot < nextMinY) nextMinY = bot;
-                        if (top > nextMaxY) nextMaxY = top;
-                    }
-                    const nextEnd = zEnd + 1;
-                    const nextDepth = (nextEnd - zCur) + (hasNorth ? 1 : 0);
-                    const nextHeight = nextMaxY - nextMinY + 1;
-                    if (nextEnd > zCur + 1 && sw * nextHeight * nextDepth > maxVolume) break;
-                    minY = nextMinY;
-                    maxY = nextMaxY;
-                    zEnd = nextEnd;
-                }
-                const height = maxY - minY + 1;
-                const depth = (zEnd - zCur) + (hasNorth ? 1 : 0);
-                part++;
-                const multiPart = zCur > mapZ0 || zEnd < mapZ1;
+            let best = splitStrip(x0, x1, mapZ0, mapZ1);
+            // If full-width needed multiple parts, check if splitting X into two 64-wide halves reduces parts.
+            if (best.length > 2 && x1 - x0 >= 64) {
+                const mid = x0 + ((x1 - x0) >> 1);
+                const halved = [...splitStrip(x0, mid, mapZ0, mapZ1), ...splitStrip(mid, x1, mapZ0, mapZ1)];
+                if (halved.length < best.length) best = halved;
+            }
+            const multiPart = best.length > 1;
+            best.forEach((sl, idx) => {
+                const part = idx + 1;
                 slices.push({
                     mx, mz, part, multiPart,
-                    x0, z0: zCur, x1, z1: zEnd,
-                    width: sw,
-                    height,
-                    depth,
-                    volume: sw * height * depth,
-                    offsetX: x0,
-                    offsetY: minY,
-                    offsetZ: hasNorth ? 0 : zCur + 1,
-                    label: multiPart ? `Map ${mx},${mz} · Part ${part}` : `Map ${mx},${mz}`
+                    ...sl,
+                    label: multiPart ? `Map ${mx},${mz} · Part ${part}/${best.length}` : `Map ${mx},${mz}`
                 });
-                zCur = zEnd;
-            }
+            });
         }
     }
     return slices;
@@ -495,8 +524,8 @@ function buildingGadgets(mapData, s, slice) {
     }
     const sh = maxY - minY + 1;
     const volume = sw * sh * sd;
-    if (volume > 2500000) {
-        throw Error(`This 3D bounding box (${sw}×${sh}×${sd} = ${volume.toLocaleString()} cells) is too large for a single Building Gadgets template. Pick a section or lower Max height.`);
+    if (volume > BG2_MAX_PACKET_VOLUME) {
+        throw Error(`This 3D bounding box (${sw}×${sh}×${sd} = ${volume.toLocaleString()} cells, ~${Math.ceil(volume * 4 / 1024)} KB NBT) exceeds Minecraft’s 1 MB BG2 packet limit and would paste blank. Pick a smaller section or lower Max staircase height.`);
     }
 
     // Build palette map and statelist in exact Cursor3D order: z outer, y middle, x inner.
@@ -547,10 +576,10 @@ function buildingGadgets(mapData, s, slice) {
     for (const [id, count] of itemCounts.entries()) {
         requiredItems[requiredItemKey(id)] = count;
     }
-    const baseName = (s.planName || 'map-art').replace(/[^\w.-]+/g, '-').slice(0, 60) || 'map-art';
-    const suffix = slice ? `-${slice.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}` : '';
+    const baseName = (s.planName || 'map-art').replace(/[^\w.-]+/g, '-').slice(0, 28) || 'map-art';
+    const suffix = slice ? `-m${slice.mx}_${slice.mz}${slice.multiPart ? `_p${slice.part}` : ''}` : '';
     return {
-        name: `${baseName}-${sw}x${sh}x${sd}${suffix}`,
+        name: `${baseName}${suffix}`.slice(0, 48),
         statePosArrayList,
         requiredItems
     };
@@ -809,7 +838,7 @@ function materialText(mapData, s) {
     return lines.join('\n');
 }
 
-const api = { PALETTES, SHADE_MULT, NORTH_BLOCK, SUPPORT_BLOCKS, BG2_MAX_PASTE_VOLUME, shadeLuma, toneEntries, build, bg2Splits, buildingGadgets, nbtStructure, litematic, gzip, formatStacks, materialText };
+const api = { PALETTES, SHADE_MULT, NORTH_BLOCK, SUPPORT_BLOCKS, BG2_MAX_PASTE_VOLUME, BG2_MAX_PACKET_VOLUME, shadeLuma, toneEntries, build, bg2Splits, buildingGadgets, nbtStructure, litematic, gzip, formatStacks, materialText };
 root.BlackboardMapArt = api;
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
