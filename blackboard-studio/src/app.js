@@ -318,7 +318,7 @@ function updateMapExportsUI(){
  mapSlices.forEach((sl,idx)=>{
   const opt=document.createElement('option');
   opt.value=String(idx);
-  opt.textContent=`${sl.label} · ${sl.width}×${sl.height}×${sl.depth} · X:${sl.offsetX}, Y:${sl.offsetY}, Z:${sl.offsetZ}`;
+  opt.textContent=`${sl.label} · ${sl.width}×${sl.height}×${sl.depth} · offset (${sl.offsetX}, ${sl.offsetY}, ${sl.offsetZ})`;
   sel.append(opt);
  });
  if((fullVol>maxVol||fullVol>M.BG2_MAX_PACKET_VOLUME)&&mapSlices.length>0)sel.value='0';
@@ -341,11 +341,11 @@ function updateSliceHint(){
  if(!sl){
   const vol=m.w*m.structureHeight*(m.h+1), jsonKB=Math.ceil(vol*2/1024);
   $('bg2SliceHint').classList.toggle('warning',vol>maxVol);
-  $('bg2SliceHint').textContent=`Whole build: ${m.w}×${m.structureHeight}×${m.h+1} · ${m.totalBlocks.toLocaleString()} blocks · ${vol.toLocaleString()} cells (~${jsonKB} KB JSON). Paste at X:0, Y:0, Z:0.`+(vol>maxVol?' Over selected section limit — pick a section above if paste fails.':'');
+  $('bg2SliceHint').textContent=`Whole build: ${m.w}×${m.structureHeight}×${m.h+1} · ${m.totalBlocks.toLocaleString()} blocks · ${vol.toLocaleString()} cells (~${jsonKB} KB JSON).`+(vol>maxVol?' Over selected section limit — pick a section above if paste fails.':'');
  }else{
   const jsonKB=Math.ceil(sl.volume*2/1024);
   $('bg2SliceHint').classList.toggle('warning',sl.volume>M.BG2_MAX_PACKET_VOLUME);
-  $('bg2SliceHint').textContent=`${sl.label} (${mapSlices.length} section${mapSlices.length===1?'':'s'} total): ${sl.width}×${sl.height}×${sl.depth} · ${(sl.blocksCount||0).toLocaleString()} blocks · ${sl.volume.toLocaleString()} cells (~${jsonKB} KB JSON). Paste at X:${sl.offsetX}, Y:${sl.offsetY}, Z:${sl.offsetZ}.`;
+  $('bg2SliceHint').textContent=`${sl.label} (${mapSlices.length} section${mapSlices.length===1?'':'s'} total): ${sl.width}×${sl.height}×${sl.depth} · ${(sl.blocksCount||0).toLocaleString()} blocks · ${sl.volume.toLocaleString()} cells (~${jsonKB} KB JSON). Auto-aligned to your anchor at X:${sl.offsetX}, Y:${sl.offsetY}, Z:${sl.offsetZ}.`;
  }
 }
 $('bg2SliceSelect').onchange=updateSliceHint;
@@ -607,7 +607,7 @@ $('copyInspectedMap').onclick=()=>{
   if(matching.length>=1){
    const sl=matching[0];
    const extra=matching.length>1?` Open Export tab for Parts 2–${matching.length}.`:'';
-   copyCompactJSON(M.buildingGadgets(result.map,s,sl),`Copied ${sl.label} for Building Gadgets 2 (paste at X:${sl.offsetX}, Y:${sl.offsetY}, Z:${sl.offsetZ}).${extra}`);
+   copyCompactJSON(M.buildingGadgets(result.map,s,sl),`Copied ${sl.label} for Building Gadgets 2 (auto-aligned at X:${sl.offsetX}, Y:${sl.offsetY}, Z:${sl.offsetZ}).${extra}`);
   }else{
    const slice={x0:mx*128,z0:mz*128,x1:Math.min(result.w,(mx+1)*128),z1:Math.min(result.h,(mz+1)*128),label:`Map ${mx},${mz}`};
    copyCompactJSON(M.buildingGadgets(result.map,s,slice),`Copied Map ${mx},${mz} for Building Gadgets 2.`);
@@ -696,7 +696,7 @@ function mapBG2Data(){
  if(!isCurrent()||!result.map){toast('Wait for the map art render before exporting.');return null;}
  try{return M.buildingGadgets(result.map,s,selectedSlice());}catch(err){toast(err.message);return null;}
 }
-$('copyMapBG2').onclick=()=>{const data=mapBG2Data();if(!data)return;const sl=selectedSlice();copyCompactJSON(data,sl?`Copied ${sl.label} (paste at X:${sl.offsetX}, Y:${sl.offsetY}, Z:${sl.offsetZ}).`:'Building Gadgets 2 map template copied.');};
+$('copyMapBG2').onclick=()=>{const data=mapBG2Data();if(!data)return;const sl=selectedSlice();copyCompactJSON(data,sl?`Copied ${sl.label} (auto-aligned to your anchor at X:${sl.offsetX}, Y:${sl.offsetY}, Z:${sl.offsetZ}).`:'Building Gadgets 2 map template copied.');};
 $('downloadMapBG2').onclick=()=>{const data=mapBG2Data();if(!data)return;const sl=selectedSlice();downloadCompactJSON(data,filename(sl?`-bg2-${sl.label.toLowerCase().replace(/[^a-z0-9]+/g,'-')}.json`:'-bg2.json'));};
 $('downloadLitematic').onclick=async()=>{
  if(!isCurrent()||!result.map)return;

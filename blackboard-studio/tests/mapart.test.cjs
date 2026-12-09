@@ -70,7 +70,7 @@ function parseBG2(template) {
             }
         }
     }
-    return { W, H, D, palette, blocks };
+    return { W, H, D, start, end, palette, blocks };
 }
 
 // Verify that every pixel's rendered Minecraft shade (from y vs yNorth) matches map.shades 100%.
@@ -187,9 +187,8 @@ test('Building Gadgets 2 split slices reassemble cleanly into the exact full 3D 
         const raw = M.buildingGadgets(map, s, sl);
         assert.ok(raw.name.length <= 48, `BG2 template name too long: ${raw.name}`);
         const part = parseBG2(raw);
-        for (const [key, blockId] of part.blocks.entries()) {
-            const [lx, ly, lz] = key.split(',').map(Number);
-            const gKey = `${sl.offsetX + lx},${sl.offsetY + ly},${sl.offsetZ + lz}`;
+        assert.deepEqual(part.start, { x: sl.offsetX, y: sl.offsetY, z: sl.offsetZ });
+        for (const [gKey, blockId] of part.blocks.entries()) {
             assert.ok(!combined.has(gKey), `duplicate block at ${gKey}`);
             combined.set(gKey, blockId);
         }
