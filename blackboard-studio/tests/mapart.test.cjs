@@ -109,7 +109,7 @@ test('staircase valley solver reproduces 100% exact Minecraft shades within maxH
             for (const mapDither of ['floyd', 'atkinson', 'bayer8', 'none']) {
                 if (mapShading === 'binary' && mapDither !== 'floyd') continue;
                 for (const mapPalette of Object.keys(M.PALETTES)) {
-                    for (const mapMaxHeight of (mapLayout === 'staircase' ? [4, 16, 32] : [1])) {
+                    for (const mapMaxHeight of (mapLayout === 'staircase' ? [3, 4, 16, 32] : [1])) {
                         const s = E.settings({ mode: 'mapart', mapLayout, mapShading, mapDither, mapPalette, mapMaxHeight });
                         const map = M.build(gray, mask, w, h, s);
                         assertExactMinecraftShades(map, mapLayout === 'staircase' ? mapMaxHeight : 1);
@@ -205,8 +205,8 @@ test('Building Gadgets 2 split slices reassemble cleanly into the exact full 3D 
     }
 });
 
-test('bg2Splits stays safely under 100k default, fits 6-tall maps in 1 paste, and bisects X for very tall slices', () => {
-    assert.equal(M.BG2_MAX_PASTE_VOLUME, 100000);
+test('bg2Splits stays safely under 50k default, fits 3-tall maps in 1 paste, and bisects X for very tall slices', () => {
+    assert.equal(M.BG2_MAX_PASTE_VOLUME, 50000);
     assert.equal(M.BG2_MAX_PACKET_VOLUME, 240000);
     // Synthetic 128x128 map whose top 90 rows are flat (height 1) and bottom 38 rows span height 33.
     const w = 128, h = 128;
@@ -216,16 +216,23 @@ test('bg2Splits stays safely under 100k default, fits 6-tall maps in 1 paste, an
         for (let x = 0; x < w; x++) heights[z * w + x] = z - 90 < 32 ? (z - 90) : 32;
     }
     const synthetic = { w, h, heights, northHeights, supportKey: 'none' };
-    // Greedy-grow keeps all 90 flat rows inside Part 1 under the 100k default cap.
-    const shallowSplits = M.bg2Splits(synthetic, 100000);
+    // Greedy-grow keeps all 90 flat rows inside Part 1 under the 50k default cap.
+    const shallowSplits = M.bg2Splits(synthetic);
     assert.ok(shallowSplits[0].depth >= 91, `Part 1 should include all 90 flat rows + north row, got depth ${shallowSplits[0].depth}`);
-    assert.ok(shallowSplits.every(sl => sl.volume <= 100000));
+    assert.ok(shallowSplits.every(sl => sl.volume <= 50000));
 
-    // A 6-block-tall 128x128 staircase map fits in 1 single BG2 paste under 100k cells (99,072 cells).
-    const compactH = new Int16Array(w * h).map((_, i) => i % 6);
-    const compactSplits = M.bg2Splits({ w, h, heights: compactH, northHeights, supportKey: 'none' });
-    assert.equal(compactSplits.length, 1);
-    assert.ok(compactSplits[0].volume <= 100000);
+    // A 3-block-tall 128x128 staircase map fits in 1 single BG2 paste under 50k cells (49,536 cells).
+    const compactH3 = new Int16Array(w * h).map((_, i) => i % 3);
+    const compactSplits3 = M.bg2Splits({ w, h, heights: compactH3, northHeights, supportKey: 'none' });
+    assert.equal(compactSplits3.length, 1);
+    assert.equal(compactSplits3[0].volume, 49536);
+
+    // A 6-block-tall 128x128 staircase map splits cleanly into 2 pastes under 50k (or 1 under 100k).
+    const compactH6 = new Int16Array(w * h).map((_, i) => i % 6);
+    const compactSplits6 = M.bg2Splits({ w, h, heights: compactH6, northHeights, supportKey: 'none' });
+    assert.equal(compactSplits6.length, 2);
+    assert.ok(compactSplits6.every(sl => sl.volume <= 50000));
+    assert.equal(M.bg2Splits({ w, h, heights: compactH6, northHeights, supportKey: 'none' }, 100000).length, 1);
 
     // Extreme 256-tall map with a 50k budget must bisect along X so NO slice exceeds 50k cells.
     const tallH = new Int16Array(w * h).map((_, i) => i % 256);
