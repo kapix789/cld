@@ -434,7 +434,7 @@ progress{width:100%;height:4px;accent-color:var(--accent);margin:15px 0 0}
         <div class="export-card"><span class="file-badge">WALL</span><h3>Building Gadgets wall</h3><p>Blank blackboards in the Template Manager format.</p><div class="field"><label for="wallFacing">Wall facing</label><select id="wallFacing"><option value="north">North (default)</option><option value="south">South</option><option value="east">East</option><option value="west">West</option></select></div><button id="copyWall" class="primary wide">Copy wall template</button><button id="downloadWall" class="wide">Download wall JSON ↓</button><p class="hint">Paste this template into Building Gadgets to place the wall. The picture’s pixel instructions are in the drawing plan above.</p></div>
       </div>
       <div id="mapExports" hidden>
-        <div class="export-card"><span class="file-badge">BUILDING GADGETS 2</span><h3>Copy/Paste template</h3><p>Compact BG2 JSON (flat or 3D staircase) split at ≤ 50k cells (~100 KB) by default so it pastes cleanly in ATM11 / Minecraft 26.1 and older versions.</p><div class="field"><label for="bg2Budget">Max section size</label><select id="bg2Budget"><option value="50000" selected>≤ 50k cells · safest / ATM11 &amp; 26.1 (recommended)</option><option value="100000">≤ 100k cells · 1.20.1 / 1.21.1 standard</option><option value="200000">≤ 200k cells · large (older BG2 only)</option></select></div><div class="field"><label for="bg2SliceSelect">Section to export</label><div class="inline-field"><select id="bg2SliceSelect"></select><button id="bg2PrevSlice" title="Previous section" aria-label="Previous section" disabled>←</button><button id="bg2NextSlice" title="Next section" aria-label="Next section" disabled>→</button></div></div><p id="bg2SliceHint" class="hint">Render a map art to compute sections and paste offsets.</p><button id="copyMapBG2" class="primary wide" disabled>Copy Building Gadgets JSON</button><button id="downloadMapBG2" class="wide" disabled>Download BG2 JSON ↓</button><p class="hint">In-game: put Paper in the Template Manager’s right slot → Paste → Load into your Copy-Paste Gadget.</p></div>
+        <div class="export-card"><span class="file-badge">BUILDING GADGETS 2</span><h3>Copy/Paste template</h3><p>Compact BG2 JSON (flat or 3D staircase) split at ≤ 50k cells (~100 KB) by default so it pastes cleanly in ATM11 / Minecraft 26.1 and older versions.</p><div class="field"><label for="bg2Budget">Max section size</label><select id="bg2Budget"><option value="50000" selected>≤ 50k cells · safest / ATM11 &amp; 26.1 (recommended)</option><option value="100000">≤ 100k cells · 1.20.1 / 1.21.1 standard</option><option value="200000">≤ 200k cells · large (older BG2 only)</option></select></div><div class="field"><label for="bg2SliceSelect">Section to export</label><div class="inline-field"><select id="bg2SliceSelect"></select><button id="bg2PrevSlice" title="Previous section" aria-label="Previous section" disabled>←</button><button id="bg2NextSlice" title="Next section" aria-label="Next section" disabled>→</button></div></div><p id="bg2SliceHint" class="hint">Render a map art to compute sections and paste offsets.</p><button id="copyMapBG2" class="primary wide" disabled>Copy Building Gadgets JSON</button><button id="downloadMapBG2" class="wide" disabled>Download BG2 JSON ↓</button><p class="hint">In-game: anchor your Copy-Paste Gadget once at the start corner, then Paste → Load each section — Parts 2+ snap into place automatically.</p></div>
         <div class="export-card"><span class="file-badge">SCHEMATIC</span><h3>Litematica &amp; Structure</h3><p>Full 3D schematics with exact blocks, heights, and north support row. Works offline.</p><button id="downloadLitematic" class="primary wide" disabled>Download .litematic ↓</button><button id="downloadNBT" class="wide" disabled>Download .nbt (Vanilla / Create) ↓</button></div>
         <div class="export-card"><span class="file-badge">MATERIALS</span><h3>Block list</h3><div id="mapMaterialList" class="material-list"><p class="hint">Render a map art to see exact stacks and shulkers.</p></div><button id="copyMaterials" class="wide subtle" disabled>Copy material list</button></div>
         <div class="export-card"><span class="file-badge">PNG</span><h3>Map preview sheet</h3><p>Native-resolution PNG using true Minecraft map colors or 3D elevation heightmap.</p><label class="sr-only" for="mapExportMode">Map PNG type</label><select id="mapExportMode"><option value="map">Minecraft map colors</option><option value="height">Elevation heightmap</option></select><button id="downloadMapPNG" class="wide" disabled>Download PNG ↓</button></div>
@@ -2251,8 +2251,11 @@ function buildingGadgets(mapData, s, slice) {
         }
     }
 
+    const ox = x0;
+    const oy = minY;
+    const oz = hasNorthRow ? 0 : z0 + 1;
     const bsmStr = blockStateMap.map(id => `{Name:"${id}"}`).join(',');
-    const statePosArrayList = `{blockstatemap:[${bsmStr}],endpos:{X:${sw - 1},Y:${sh - 1},Z:${sd - 1}},startpos:{X:0,Y:0,Z:0},statelist:[I;${stateList.join(',')}]}`;
+    const statePosArrayList = `{blockstatemap:[${bsmStr}],endpos:{X:${ox + sw - 1},Y:${oy + sh - 1},Z:${oz + sd - 1}},startpos:{X:${ox},Y:${oy},Z:${oz}},statelist:[I;${stateList.join(',')}]}`;
     const requiredItems = {};
     for (const [id, count] of itemCounts.entries()) {
         requiredItems[requiredItemKey(id)] = count;
@@ -3128,7 +3131,7 @@ function updateMapExportsUI(){
  mapSlices.forEach((sl,idx)=>{
   const opt=document.createElement('option');
   opt.value=String(idx);
-  opt.textContent=`${sl.label} · ${sl.width}×${sl.height}×${sl.depth} · X:${sl.offsetX}, Y:${sl.offsetY}, Z:${sl.offsetZ}`;
+  opt.textContent=`${sl.label} · ${sl.width}×${sl.height}×${sl.depth} · offset (${sl.offsetX}, ${sl.offsetY}, ${sl.offsetZ})`;
   sel.append(opt);
  });
  if((fullVol>maxVol||fullVol>M.BG2_MAX_PACKET_VOLUME)&&mapSlices.length>0)sel.value='0';
@@ -3151,11 +3154,11 @@ function updateSliceHint(){
  if(!sl){
   const vol=m.w*m.structureHeight*(m.h+1), jsonKB=Math.ceil(vol*2/1024);
   $('bg2SliceHint').classList.toggle('warning',vol>maxVol);
-  $('bg2SliceHint').textContent=`Whole build: ${m.w}×${m.structureHeight}×${m.h+1} · ${m.totalBlocks.toLocaleString()} blocks · ${vol.toLocaleString()} cells (~${jsonKB} KB JSON). Paste at X:0, Y:0, Z:0.`+(vol>maxVol?' Over selected section limit — pick a section above if paste fails.':'');
+  $('bg2SliceHint').textContent=`Whole build: ${m.w}×${m.structureHeight}×${m.h+1} · ${m.totalBlocks.toLocaleString()} blocks · ${vol.toLocaleString()} cells (~${jsonKB} KB JSON).`+(vol>maxVol?' Over selected section limit — pick a section above if paste fails.':'');
  }else{
   const jsonKB=Math.ceil(sl.volume*2/1024);
   $('bg2SliceHint').classList.toggle('warning',sl.volume>M.BG2_MAX_PACKET_VOLUME);
-  $('bg2SliceHint').textContent=`${sl.label} (${mapSlices.length} section${mapSlices.length===1?'':'s'} total): ${sl.width}×${sl.height}×${sl.depth} · ${(sl.blocksCount||0).toLocaleString()} blocks · ${sl.volume.toLocaleString()} cells (~${jsonKB} KB JSON). Paste at X:${sl.offsetX}, Y:${sl.offsetY}, Z:${sl.offsetZ}.`;
+  $('bg2SliceHint').textContent=`${sl.label} (${mapSlices.length} section${mapSlices.length===1?'':'s'} total): ${sl.width}×${sl.height}×${sl.depth} · ${(sl.blocksCount||0).toLocaleString()} blocks · ${sl.volume.toLocaleString()} cells (~${jsonKB} KB JSON). Auto-aligned to your anchor at X:${sl.offsetX}, Y:${sl.offsetY}, Z:${sl.offsetZ}.`;
  }
 }
 $('bg2SliceSelect').onchange=updateSliceHint;
@@ -3417,7 +3420,7 @@ $('copyInspectedMap').onclick=()=>{
   if(matching.length>=1){
    const sl=matching[0];
    const extra=matching.length>1?` Open Export tab for Parts 2–${matching.length}.`:'';
-   copyCompactJSON(M.buildingGadgets(result.map,s,sl),`Copied ${sl.label} for Building Gadgets 2 (paste at X:${sl.offsetX}, Y:${sl.offsetY}, Z:${sl.offsetZ}).${extra}`);
+   copyCompactJSON(M.buildingGadgets(result.map,s,sl),`Copied ${sl.label} for Building Gadgets 2 (auto-aligned at X:${sl.offsetX}, Y:${sl.offsetY}, Z:${sl.offsetZ}).${extra}`);
   }else{
    const slice={x0:mx*128,z0:mz*128,x1:Math.min(result.w,(mx+1)*128),z1:Math.min(result.h,(mz+1)*128),label:`Map ${mx},${mz}`};
    copyCompactJSON(M.buildingGadgets(result.map,s,slice),`Copied Map ${mx},${mz} for Building Gadgets 2.`);
@@ -3506,7 +3509,7 @@ function mapBG2Data(){
  if(!isCurrent()||!result.map){toast('Wait for the map art render before exporting.');return null;}
  try{return M.buildingGadgets(result.map,s,selectedSlice());}catch(err){toast(err.message);return null;}
 }
-$('copyMapBG2').onclick=()=>{const data=mapBG2Data();if(!data)return;const sl=selectedSlice();copyCompactJSON(data,sl?`Copied ${sl.label} (paste at X:${sl.offsetX}, Y:${sl.offsetY}, Z:${sl.offsetZ}).`:'Building Gadgets 2 map template copied.');};
+$('copyMapBG2').onclick=()=>{const data=mapBG2Data();if(!data)return;const sl=selectedSlice();copyCompactJSON(data,sl?`Copied ${sl.label} (auto-aligned to your anchor at X:${sl.offsetX}, Y:${sl.offsetY}, Z:${sl.offsetZ}).`:'Building Gadgets 2 map template copied.');};
 $('downloadMapBG2').onclick=()=>{const data=mapBG2Data();if(!data)return;const sl=selectedSlice();downloadCompactJSON(data,filename(sl?`-bg2-${sl.label.toLowerCase().replace(/[^a-z0-9]+/g,'-')}.json`:'-bg2.json'));};
 $('downloadLitematic').onclick=async()=>{
  if(!isCurrent()||!result.map)return;

@@ -567,8 +567,11 @@ function buildingGadgets(mapData, s, slice) {
         }
     }
 
+    const ox = x0;
+    const oy = minY;
+    const oz = hasNorthRow ? 0 : z0 + 1;
     const bsmStr = blockStateMap.map(id => `{Name:"${id}"}`).join(',');
-    const statePosArrayList = `{blockstatemap:[${bsmStr}],endpos:{X:${sw - 1},Y:${sh - 1},Z:${sd - 1}},startpos:{X:0,Y:0,Z:0},statelist:[I;${stateList.join(',')}]}`;
+    const statePosArrayList = `{blockstatemap:[${bsmStr}],endpos:{X:${ox + sw - 1},Y:${oy + sh - 1},Z:${oz + sd - 1}},startpos:{X:${ox},Y:${oy},Z:${oz}},statelist:[I;${stateList.join(',')}]}`;
     const requiredItems = {};
     for (const [id, count] of itemCounts.entries()) {
         requiredItems[requiredItemKey(id)] = count;
