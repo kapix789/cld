@@ -707,7 +707,7 @@ export function compileSong({
     const inst = INSTRUMENTS[ch.instrument];
     addBlock(inst.blockId, `${inst.blockLabel} (under ${inst.label})`, 1, inst.color);
   }
-  addBlock('little_big_redstone:white_microchip', 'White Microchip (hand-placed Controller)', 1, '#e8e6df');
+  addBlock('__controller_chip__', 'Any Microchip (Controller, place by hand)', 1, '#e8e6df');
   addBlock('minecraft:lever', 'Lever (or Button, on top of Controller)', 1, '#a69d90');
   for (const ch of chips) {
     const hex = colorCodeMicrochips ? ch.dye.hex : '#d93829';
