@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Note Block Studio — MIDI to Little Big Redstone Music Box</title>
+  <meta name="description" content="Convert any MIDI (.mid) song into a compact Minecraft Note Block Music Box powered by Little Big Redstone (.snbt Floppy Disks) and pre-tuned Building Gadgets 2 JSON.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%234a2d18'/%3E%3Crect x='3' y='3' width='26' height='26' rx='4' fill='%238c562c'/%3E%3Cpath d='M19 8v11.2a3.3 3.3 0 1 1-2-3V11.5l-5 1.4v8.3a3.3 3.3 0 1 1-2-3V10.8L19 8z' fill='%23ffe18f'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">♪</div>
+      <div>
+        <h1>Note Block Studio</h1>
+        <p class="subtitle">MIDI Music Box · Little Big Redstone (26.1.2) + Pre-Tuned Building Gadgets 2</p>
+      </div>
+    </div>
+
+    <div class="preset-bar" aria-label="Built-in songs">
+      <span class="preset-label">Songs:</span>
+      <div id="songButtons" class="preset-buttons"></div>
+    </div>
+
+    <div class="topbar-actions">
+      <button id="copyBg2Btn" class="btn btn-secondary" type="button" title="Copy Building Gadgets 2 JSON (pre-tuned Note Blocks + instrument blocks + Microchips)">
+        Copy BG2 JSON
+      </button>
+      <button id="downloadZipBtn" class="btn btn-primary" type="button" title="Download all Little Big Redstone .snbt Floppy Disk files as a ZIP">
+        Download Disks (.zip)
+      </button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Left Sidebar -->
+    <aside class="sidebar" aria-label="Song and build settings">
+      <section class="panel">
+        <div class="panel-head">
+          <h2>1. MIDI Song</h2>
+          <span id="songBadge" class="meta-tag">Built-in</span>
+        </div>
+        <label id="dropZone" class="dropzone" for="midiInput">
+          <input id="midiInput" type="file" accept=".mid,.midi,audio/midi,audio/x-midi" hidden>
+          <strong>Drop a .mid file here</strong>
+          <span>Standard MIDI Format 0 or 1 — auto-maps instruments &amp; folds octaves into Minecraft's range</span>
+        </label>
+        <div id="songMeta" class="muted-note">Korobeiniki (Chiptune) · 138 BPM</div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>2. Timing &amp; Clip</h2>
+          <span id="clipBadge" class="meta-tag">0.0s – 14.0s</span>
+        </div>
+
+        <label class="field">
+          <div class="field-row">
+            <span>Playback Speed</span>
+            <strong id="speedVal" class="mono">1.00×</strong>
+          </div>
+          <input id="speedInput" type="range" min="0.5" max="2.0" step="0.05" value="1.0">
+        </label>
+
+        <label class="field">
+          <div class="field-row">
+            <span>Transpose (Semitones)</span>
+            <strong id="transposeVal" class="mono">0</strong>
+          </div>
+          <input id="transposeInput" type="range" min="-12" max="12" step="1" value="0">
+        </label>
+
+        <div class="field-grid-2">
+          <label class="field">
+            <span>Start (sec)</span>
+            <input id="startSecInput" type="number" min="0" max="600" step="1" value="0">
+          </label>
+          <label class="field">
+            <span>Max Length (sec)</span>
+            <input id="maxDurInput" type="number" min="4" max="180" step="2" value="60">
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Project Prefix (Tag &amp; File Names)</span>
+          <input id="prefixInput" type="text" maxlength="14" value="korobeiniki" placeholder="mysong">
+          <span id="prefixPreview" class="field-hint mono">Tag: korobeiniki/go · Ctrl: korobeiniki_ctrl.snbt</span>
+        </label>
+
+        <label class="toggle">
+          <input id="colorCodeInput" type="checkbox" checked>
+          <span>Color-code Microchips (16 dye colors)</span>
+        </label>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>3. Tracks &amp; Instruments</h2>
+          <span id="trackCountBadge" class="meta-tag">4 tracks</span>
+        </div>
+        <div id="trackList" class="track-list"></div>
+      </section>
+    </aside>
+
+    <!-- Main Stage -->
+    <section class="stage">
+      <!-- Live Summary Strip -->
+      <div class="stats-strip" aria-label="Build summary">
+        <div class="stat">
+          <span class="stat-label">Note Blocks</span>
+          <strong id="statNoteBlocks" class="mono">0</strong>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Total Notes</span>
+          <strong id="statNotes" class="mono">0</strong>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Duration</span>
+          <strong id="statDuration" class="mono">0.0s</strong>
+        </div>
+        <div class="stat stat-accent">
+          <span class="stat-label">Floppy Disks</span>
+          <strong id="statDisks" class="mono">0 + Ctrl</strong>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Platform Size</span>
+          <strong id="statPlatform" class="mono">0 × 2 × 0</strong>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <nav class="tabs" role="tablist" aria-label="Workspace views">
+        <button class="tab active" role="tab" aria-selected="true" data-tab="player">Piano Roll &amp; Audio Preview</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="map">Platform Map (Top-Down)</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="disks">Floppy Disks &amp; Circuits</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="materials">Materials &amp; Guide</button>
+      </nav>
+
+      <!-- TAB 1: Piano Roll & Live Audio Player -->
+      <div id="tab-player" class="tab-panel active">
+        <div class="player-bar">
+          <div class="btn-group">
+            <button id="playBtn" class="btn btn-primary btn-sm" type="button">▶ Play Preview</button>
+            <button id="stopBtn" class="btn btn-secondary btn-sm" type="button">■ Stop</button>
+            <label class="toggle compact-toggle">
+              <input id="loopInput" type="checkbox" checked>
+              <span>Loop</span>
+            </label>
+          </div>
+          <div class="time-readout mono" id="timeReadout">0.0s / 0.0s · 20 TPS</div>
+        </div>
+
+        <div class="roll-stage">
+          <canvas id="pianoRollCanvas" width="920" height="390" aria-label="Minecraft Note Block piano roll"></canvas>
+          <div class="roll-footer">
+            <span id="rollHint" class="muted-note">Click anywhere on the piano roll to jump playback. Exact 20 TPS Minecraft timing.</span>
+            <div id="instLegend" class="inst-legend"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: Platform Map (Top-Down) -->
+      <div id="tab-map" class="tab-panel" hidden>
+        <div class="canvas-toolbar">
+          <div class="muted-note">
+            Top-down view of the pasted platform (<strong>North = top, East = right</strong>). Every Note Block arrives pre-tuned with its instrument block underneath.
+          </div>
+          <div class="btn-group">
+            <span class="toolbar-label">Highlight:</span>
+            <select id="mapFilterSelect"></select>
+          </div>
+        </div>
+
+        <div class="map-layout">
+          <div class="canvas-stage">
+            <canvas id="platformCanvas" width="600" height="460" aria-label="Top-down Note Block platform map"></canvas>
+            <div id="mapHoverInfo" class="canvas-coord mono">Hover or click any Microchip / Note Block to inspect its Floppy Disk</div>
+          </div>
+
+          <div class="map-sidebar">
+            <h3>Stamp Checklist</h3>
+            <p class="muted-note">Click a row to highlight its spot on the map, or click the circuit icon to view its <code>.snbt</code>.</p>
+            <div id="stampChecklist" class="checklist"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: Floppy Disks & SVG Schematics -->
+      <div id="tab-disks" class="tab-panel" hidden>
+        <div class="disks-layout">
+          <div class="disk-sidebar">
+            <div class="disk-sidebar-head">
+              <h3>Programs (<span id="diskTotalLabel">0</span>)</h3>
+              <button id="downloadZipBtn2" class="btn btn-primary btn-sm" type="button">Download .zip</button>
+            </div>
+            <div id="diskList" class="disk-list"></div>
+          </div>
+
+          <div class="circuit-detail">
+            <div class="circuit-head">
+              <div>
+                <h3 id="circuitTitle" class="mono">ctrl</h3>
+                <p id="circuitSubtitle" class="muted-note"></p>
+              </div>
+              <div class="btn-group">
+                <button id="copySnbtBtn" class="btn btn-secondary btn-sm" type="button">Copy .snbt</button>
+                <button id="downloadSnbtBtn" class="btn btn-primary btn-sm" type="button">Download .snbt</button>
+              </div>
+            </div>
+
+            <div class="schematic-wrap">
+              <svg id="circuitSvg" viewBox="0 0 480 256" role="img" aria-label="Microchip circuit diagram"></svg>
+            </div>
+
+            <div class="circuit-meta">
+              <h4>Circuit Details</h4>
+              <ul id="circuitSteps" class="step-list"></ul>
+              <details class="snbt-details">
+                <summary>View raw Little Big Redstone <code>.snbt</code></summary>
+                <pre id="snbtPreview" class="code-box"></pre>
+              </details>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: Survival Materials & Guide -->
+      <div id="tab-materials" class="tab-panel" hidden>
+        <div class="callout-warn">
+          <strong>Important ATM11 tip:</strong> Little Big Redstone Floppy Disks pull parts directly from your <strong>regular player inventory</strong> — they do <strong>not</strong> read inside a Logic Array bag. Move your Sequencers, Tags, I/O Ports, OR Gates, and Redstone Bits out of your Logic Array before stamping!
+        </div>
+
+        <div class="materials-grid">
+          <div class="mat-card">
+            <div class="mat-head">
+              <h3>Physical Platform Blocks</h3>
+              <span class="meta-tag">For BG2 Paste</span>
+            </div>
+            <div id="blockMatList" class="mat-list"></div>
+          </div>
+
+          <div class="mat-card">
+            <div class="mat-head">
+              <h3>Player Inventory Parts</h3>
+              <span class="meta-tag">For Floppy Disks</span>
+            </div>
+            <div id="logicMatList" class="mat-list"></div>
+          </div>
+        </div>
+
+        <div class="guide-card">
+          <div class="mat-head">
+            <h3>How to Build in Survival (ATM11 · Zero Tuning, Zero Wiring)</h3>
+            <div class="btn-group">
+              <button id="copyBg2Btn2" class="btn btn-secondary btn-sm" type="button">Copy BG2 JSON</button>
+              <button id="downloadBg2Btn" class="btn btn-ghost btn-sm" type="button">Download BG2 .json</button>
+            </div>
+          </div>
+          <ol id="buildGuideSteps" class="guide-steps"></ol>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>
