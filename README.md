@@ -10,4 +10,5 @@ Source, tests and build instructions are in [`blackboard-studio/`](blackboard-st
 
 ## Also in this repository
 
-[**Kratka**](kratka/README.md): practice tasks with step-by-step solutions for linear algebra, physics and operating systems (Polish, with an English switch): https://kapix789.github.io/cld/kratka/
+- [**Lamp Studio**](lamp-studio/README.md): standalone Redstone Lamp animator for Little Big Redstone (`.snbt` Floppy Disks + Building Gadgets 2 JSON): https://kapix789.github.io/cld/lamp-studio/
+- [**Kratka**](kratka/README.md): practice tasks with step-by-step solutions for linear algebra, physics and operating systems (Polish, with an English switch): https://kapix789.github.io/cld/kratka/
