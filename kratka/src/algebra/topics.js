@@ -283,6 +283,21 @@ KINDS.num={
   show:a=>`${a.lab} = ${a.v.html()}`,
   inp:(a,inp)=>inpT(inp[0])
 };
+KINDS.vec={
+  note:FRAC_NOTE,
+  fields:a=>a.v.map((_,k)=>k),
+  html(a,id){
+    if(a.tuple)return `<span class="gv vec-in"><span>${a.lab} = (</span>${a.v.map((_,k)=>`${k?', ':''}<input id="${id}-${k}" ${INPA} aria-label="${$t('współrzędna','coordinate')} ${k+1}">`).join('')}<span>)</span></span>`;
+    return `<div class="nums">${a.v.map((_,k)=>`<label class="ans-in" for="${id}-${k}"><span>${a.labs[k]} =</span><input id="${id}-${k}" ${INPA}></label>`).join('')}</div>`;
+  },
+  check(a,inp){
+    const marks={};let good=0,empty=0;
+    inp.forEach((s,k)=>{if(!String(s).trim())empty++;const v=parseFr(s),ok=!!(v&&v.eq(a.v[k]));marks[k]=ok;if(ok)good++});
+    return {score:good/a.v.length,empty:empty===a.v.length,partEmpty:empty,marks,msg:good===a.v.length?'':$t(`Poprawnych współrzędnych: ${good} z ${a.v.length}.`,`Correct coordinates: ${good} of ${a.v.length}.`)};
+  },
+  show:a=>a.tuple?`${a.lab} = ${vecH(a.v)}`:a.labs.map((l,k)=>`${l} = ${a.v[k].html()}`).join(', '),
+  inp:(a,inp)=>a.tuple?`${a.lab} = (${inp.map(inpT).join(', ')})`:a.labs.map((l,k)=>`${l} = ${inpT(inp[k])}`).join(', ')
+};
 KINDS.formula={
   fields:()=>['f'],
   html:(a,id)=>`<label class="ans-in wide" for="${id}-f"><span><i>X</i> =</span><input id="${id}-f" class="code" ${INPA} placeholder="${$t('np.','e.g.')} A^-1(C-B)"></label>`,
@@ -331,10 +346,11 @@ KINDS.param={
   read:id=>[0,1,2].map(k=>({a:fieldVal(id,'a'+k),type:fieldVal(id,'t'+k)})),
   fill(id,a,inp){inp.forEach((r,k)=>{const x=document.getElementById(id+'-a'+k),t=document.getElementById(id+'-t'+k);if(x)x.value=r.a;if(t)t.value=r.type})},
   check(a,inp){
-    const marks={};let good=0,extra=0,filled=0;
+    const marks={},seen=new Set();let good=0,extra=0,filled=0;
     inp.forEach((r,k)=>{
       if(!String(r.a).trim())return;filled++;
-      const v=parseFr(r.a),hit=v?a.roots.find(o=>o.a.eq(v)):null;
+      const v=parseFr(r.a),hi=v?a.roots.findIndex(o=>o.a.eq(v)):-1,hit=hi>=0&&!seen.has(hi)?a.roots[hi]:null;
+      if(hit)seen.add(hi);
       marks['a'+k]=!!hit;marks['t'+k]=!!(hit&&hit.type===r.type);
       if(!hit)extra++;else if(hit.type===r.type)good++;
     });
@@ -598,13 +614,22 @@ const TOPICS=[
   {id:'cra1',en:'Cramer: one unknown',sec:'Wyznaczniki',name:'Cramer: jedna niewiadoma',gen:craOneTopic(3),det:true},
   {id:'cra4',en:'Cramer 4×4: only <i>x</i><sub>4</sub>',sec:'Wyznaczniki',name:'Cramer 4×4: tylko <i>x</i><sub>4</sub>',gen:craOneTopic(4),det:true},
   {id:'rank',en:'Rank of a matrix',sec:'Rząd macierzy',name:'Rząd macierzy',gen:rankTopic},
+  {id:'vecsub',en:'Is it a subspace?',sec:'Przestrzenie wektorowe',name:'Czy to podprzestrzeń?',gen:vecSubspaceTopic},
+  {id:'veccomb',en:'Linear combination',sec:'Przestrzenie wektorowe',name:'Kombinacja liniowa',gen:vecCombTopic,noFrac:true},
+  {id:'veclin',en:'Linear independence',sec:'Przestrzenie wektorowe',name:'Liniowa niezależność',gen:vecLinTopic,noFrac:true,det:true},
+  {id:'vecparam',en:'Dependence with parameter <i>p</i>',sec:'Przestrzenie wektorowe',name:'Zależność z parametrem <i>p</i>',gen:vecParamTopic},
+  {id:'vecbasis',en:'Is this a basis?',sec:'Przestrzenie wektorowe',name:'Czy układ jest bazą?',gen:vecBasisTopic,det:true},
+  {id:'vecdim',en:'Dimension of a subspace',sec:'Przestrzenie wektorowe',name:'Wymiar podprzestrzeni',gen:vecDimTopic,noFrac:true},
+  {id:'veccoord',en:'Coordinates in a basis',sec:'Przestrzenie wektorowe',name:'Współrzędne w bazie',gen:vecCoordTopic,noFrac:true},
+  {id:'vecchange',en:'Change-of-basis matrix',sec:'Przestrzenie wektorowe',name:'Macierz przejścia',gen:vecChangeTopic,noFrac:true},
+  {id:'vecort',en:'Dot product and orthogonality',sec:'Przestrzenie wektorowe',name:'Iloczyn skalarny i ortogonalność',gen:vecOrtTopic},
 ];
 TOPICS.forEach(t=>{if(['Macierz odwrotna','Równania macierzowe','Układy równań','Rząd macierzy'].includes(t.sec))t.noFrac=true});
 const SECTIONS=[...new Set(TOPICS.map(t=>t.sec))];
 addSubject({
   id:'algebra',name:'Algebra liniowa',en:'Linear algebra',topics:TOPICS,start:'sys3',prKey:'algebra-postep-v1',
-  secEn:{'Działania':'Operations','Macierz odwrotna':'Inverse matrix','Równania macierzowe':'Matrix equations','Układy równań':'Systems of equations','Wyznaczniki':'Determinants','Rząd macierzy':'Rank'},
+  secEn:{'Działania':'Operations','Macierz odwrotna':'Inverse matrix','Równania macierzowe':'Matrix equations','Układy równań':'Systems of equations','Wyznaczniki':'Determinants','Rząd macierzy':'Rank','Przestrzenie wektorowe':'Vector spaces'},
   sheet:{name:'Ściąga',en:'Cheat sheet'},
   tools:[{id:'liczby',name:'<i>X</i> na liczbach',en:'<i>X</i> with numbers'},{id:'rownania',name:'<i>X</i> na literach',en:'<i>X</i> symbolically'},{id:'uklady',name:'Układy równań',en:'Systems of equations'},{id:'blad',name:'Znajdź błąd',en:'Find my mistake'}],
-  opts:t=>(t&&t.sec==='Wyznaczniki'?'':`<label class="chk" for="nfCw"><input type="checkbox" id="nfCw" data-nofrac${OPT.noFrac?' checked':''}> <span>${$t('Rozwiązania bez ułamków, jeśli się da','Solutions without fractions where possible')}</span></label>`)+(t&&t.det?`<span class="lbl" id="detL">${$t('Wyznacznik 3×3','3×3 determinant')}</span><div class="seg small" role="group" aria-labelledby="detL">${[['sarrus','Sarrus'],['laplace','Laplace'],['mix','Mix']].map(([k,n])=>`<button type="button" data-det="${k}"${OPT.det===k?' class="on" aria-pressed="true"':' aria-pressed="false"'}>${n}</button>`).join('')}</div>`:'')
+  opts:t=>(t&&t.noFrac?`<label class="chk" for="nfCw"><input type="checkbox" id="nfCw" data-nofrac${OPT.noFrac?' checked':''}> <span>${$t('Rozwiązania bez ułamków, jeśli się da','Solutions without fractions where possible')}</span></label>`:'')+(t&&t.det?`<span class="lbl" id="detL">${$t('Wyznacznik 3×3','3×3 determinant')}</span><div class="seg small" role="group" aria-labelledby="detL">${[['sarrus','Sarrus'],['laplace','Laplace'],['mix','Mix']].map(([k,n])=>`<button type="button" data-det="${k}"${OPT.det===k?' class="on" aria-pressed="true"':' aria-pressed="false"'}>${n}</button>`).join('')}</div>`:'')
 });

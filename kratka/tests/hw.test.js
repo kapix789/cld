@@ -132,5 +132,18 @@ ok(good / tot >= .85, `działania czytane za słabo: ${good} z ${tot}`);
   const r2 = K.hwRead(write('3+[1/2]'))[0], c2 = r2 && K.calcText(r2.text)[0];
   ok(c2 && /7\/2/.test(c2.html), 'ułamek piętrowy liczy się jak ułamek: ' + (r2 && r2.text) + ' → ' + (c2 && c2.html));
 }
+{
+  const seg = (a, b, n = 8) => Array.from({ length: n + 1 }, (_, k) => [a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]);
+  const poly = pts => ({ c: 'pen', p: pts.slice(1).reduce((acc, q, i) => acc.concat(seg(pts[i], q).flat()), []) });
+  let oneOk = 0, sevenOk = 0;
+  for (let k = 0; k < 10; k++) {
+    const f1 = poly([[40, 62 + u(-3, 3)], [62 + u(-2, 2), 40], [60 + u(-2, 2), 92]]);
+    if (read([f1])[0] === '1') oneOk++;
+    const s7 = [poly([[40, 42], [74, 41], [52, 92]]), poly([[46, 66], [70, 65]])];
+    if (read(s7)[0] === '7') sevenOk++;
+  }
+  ok(oneOk >= 9, `jedynka z długim daszkiem czytana jako 1: ${oneOk} z 10`);
+  ok(sevenOk >= 9, `przekreślona siódemka czytana jako 7: ${sevenOk} z 10`);
+}
 console.log(fails ? `BŁĘDY: ${fails} z ${checks}` : `pismo: wszystko w porządku (${checks} sprawdzeń)`);
 process.exit(fails ? 1 : 0);

@@ -55,6 +55,11 @@ for(const [text,want] of [
   ['B =\n[1 2; 3 4]\nB^T',[null,'note: macierz 2×2','= [1 3; 2 4]']],
   ['C =\n\n[1 0\n0 1]\ndet C',[null,null,null,'note: macierz 2×2','= 1']],
   ['x =\n5',[null,null]],
+  ['1/2 + 1/3\nans * 6\nans + 1',['= 5/6 ≈ 0,8333','= 5','= 6']],
+  ['u = [1 2 2]\nv = [2 -1 0]\ndot(u, v)\nnorm(u)\ncross(u, v)\nproj(u, [1 0 0])\nangle([1 0], [0 1])\nangle([1 1], [1 0])',
+   ['note: macierz 1×3','note: macierz 1×3','= 0','= 3','= [2 4 −5]','= [1 0 0]','= 90','= 45']],
+  ['dot([1 2], [1 2 3])\ncross([1 2], [3 4])\ndot([1 2])\nnorm(5)',
+   ['err: wymiary macierzy nie pasują','err: iloczyn wektorowy działa tylko w ℝ³ (3 współrzędne)','err: zła liczba argumentów funkcji','err: tu potrzebny jest wektor (np. [1 2 3])']],
 ])eq(text,want);
 
 for(const [line,want] of [['sin(30)','≈ −0,988032'],['sin(30°)','= 1/2 = 0,5'],['sin(pi/6)','= 1/2 = 0,5'],['arctg(1)','≈ 0,785398'],['cos(π)','= −1']])eq(line,[want],{deg:false});
@@ -96,7 +101,8 @@ for(let t=0;t<500;t++){
   const squash=s=>s.replace(/[\s\[\];]/g,'');
   const plainH=h=>String(h||'').replace(/<span class="fr"><span>(.*?)<\/span><span>(.*?)<\/span><\/span>/g,'$1/$2').replace(/<sup>(.*?)<\/sup>/g,'^$1').replace(/<sub>(.*?)<\/sub>/g,'_$1').replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ').replace(/\u202f/g,' ');
   const page=['1/2 + 1/3','2 + 3·4','(1+2)·(3+4) - 2^3','2/3 : 4/5','v0 = 72/3,6','s = v0^2/(2·4)','sin(30) + √16','10/3 = 3,33','2/3 + 1/4 = 10/12','hex(255)','0b1101 + 1','bin(5,75)','0b0.101 + 1',
-    'A = [2 1','5 3]','det(A)','A^-1','B = [1 2; 3 4]','A*B + 2B','A^T','A^3','rz(A)','tr(A)','C = [1 0 2 0; 3 1 0 1; 0 2 1 0; 1 0 0 3]','det(C)','5!','20%·50','log2(1024)','ln(e)','arcsin(1/2)','2^0,5','x = -3','x^2 - 2x','|x|','B/2','-A','√2·√2'].join('\n');
+    'A = [2 1','5 3]','det(A)','A^-1','B = [1 2; 3 4]','A*B + 2B','A^T','A^3','rz(A)','rref(B)','tr(A)','u = [1 2 2]','v = [2 -1 0]','dot(u, v)','norm(u)','cross(u, v)','proj(u, [1 0 0])','angle(u, v)',
+    'C = [1 0 2 0; 3 1 0 1; 0 2 1 0; 1 0 0 3]','det(C)','5!','20%·50','log2(1024)','ln(e)','arcsin(1/2)','2^0,5','x = -3','x^2 - 2x','|x|','B/2','-A','√2·√2'].join('\n');
   for(const lang of ['pl','en']){
     K.LANG.cur=lang;
     const recs=K.calcLines(page);

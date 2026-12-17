@@ -431,5 +431,65 @@ x - y + 2z = 5
 </ul>
 ⟧</div>
 
+<div class="thm">⟦
+<div class="thm-h">Definicja · podprzestrzeń wektorowa</div>
+<p>Podzbiór <span class="f"><i>W</i> ⊂ ℝ<sup><i>n</i></sup></span> jest podprzestrzenią wektorową, gdy spełnia trzy warunki:</p>
+<ol>
+<li><b>Wektor zerowy:</b> <span class="f"><b>0</b> ∈ <i>W</i></span> (najszybszy test — jeśli 0 nie spełnia równania, to od razu „nie”).</li>
+<li><b>Zamkniętość na dodawanie:</b> <span class="f"><i>u</i>, <i>v</i> ∈ <i>W</i> ⇒ <i>u</i> + <i>v</i> ∈ <i>W</i></span>.</li>
+<li><b>Zamkniętość na mnożenie przez skalar:</b> <span class="f"><i>u</i> ∈ <i>W</i>, α ∈ ℝ ⇒ α<i>u</i> ∈ <i>W</i></span>.</li>
+</ol>
+<p>Zbiór rozwiązań jednorodnego układu równań (<span class="f"><i>AX</i> = 0</span>) oraz powłoka <span class="f">lin{<i>v</i><sub>1</sub>, …}</span> zawsze są podprzestrzeniami.</p>
+⫽
+<div class="thm-h">Definition · vector subspace</div>
+<p>A subset <span class="f"><i>W</i> ⊂ ℝ<sup><i>n</i></sup></span> is a vector subspace when it satisfies three conditions:</p>
+<ol>
+<li><b>Zero vector:</b> <span class="f"><b>0</b> ∈ <i>W</i></span> (the fastest check — if 0 fails the equation, the answer is immediately “no”).</li>
+<li><b>Closed under addition:</b> <span class="f"><i>u</i>, <i>v</i> ∈ <i>W</i> ⇒ <i>u</i> + <i>v</i> ∈ <i>W</i></span>.</li>
+<li><b>Closed under scalar multiplication:</b> <span class="f"><i>u</i> ∈ <i>W</i>, α ∈ ℝ ⇒ α<i>u</i> ∈ <i>W</i></span>.</li>
+</ol>
+<p>The solution set of a homogeneous system (<span class="f"><i>AX</i> = 0</span>) and any span <span class="f">span{<i>v</i><sub>1</sub>, …}</span> are always subspaces.</p>
+⟧</div>
+
+<div class="thm">⟦
+<div class="thm-h">Przepis · liniowa niezależność, baza i wymiar</div>
+<ul class="rules">
+<li><b>Liniowa niezależność:</b> wpisujemy wektory jako wiersze (lub kolumny) macierzy <i>A</i>. Dla <i>n</i> wektorów w ℝ<sup><i>n</i></sup>: niezależne ⇔ <span class="f">det <i>A</i> ≠ 0</span>. Ogólnie: niezależne ⇔ <span class="f">rz <i>A</i> = liczba wektorów</span>.</li>
+<li>Więcej niż <i>n</i> wektorów w ℝ<sup><i>n</i></sup> jest <b>zawsze</b> liniowo zależnych.</li>
+<li><b>Baza ℝ<sup><i>n</i></sup>:</b> dokładnie <i>n</i> liniowo niezależnych wektorów.</li>
+<li><b>Wymiar powłoki:</b> <span class="f">dim lin{<i>v</i><sub>1</sub>, …, <i>v<sub>m</sub></i>} = rz <i>A</i></span>.</li>
+<li><b>Wymiar przestrzeni rozwiązań <i>AX</i> = 0 w ℝ<sup><i>n</i></sup>:</b> <span class="f">dim <i>W</i> = <i>n</i> − rz <i>A</i></span>.</li>
+</ul>
+⫽
+<div class="thm-h">Recipe · linear independence, basis and dimension</div>
+<ul class="rules">
+<li><b>Linear independence:</b> put the vectors as rows (or columns) of a matrix <i>A</i>. For <i>n</i> vectors in ℝ<sup><i>n</i></sup>: independent ⇔ <span class="f">det <i>A</i> ≠ 0</span>. In general: independent ⇔ <span class="f">rank <i>A</i> = number of vectors</span>.</li>
+<li>More than <i>n</i> vectors in ℝ<sup><i>n</i></sup> are <b>always</b> linearly dependent.</li>
+<li><b>Basis of ℝ<sup><i>n</i></sup>:</b> exactly <i>n</i> linearly independent vectors.</li>
+<li><b>Dimension of a span:</b> <span class="f">dim span{<i>v</i><sub>1</sub>, …, <i>v<sub>m</sub></i>} = rank <i>A</i></span>.</li>
+<li><b>Dimension of the solution space of <i>AX</i> = 0 in ℝ<sup><i>n</i></sup>:</b> <span class="f">dim <i>W</i> = <i>n</i> − rank <i>A</i></span>.</li>
+</ul>
+⟧</div>
+
+<div class="thm">⟦
+<div class="thm-h">Wzory · współrzędne, macierz przejścia i iloczyn skalarny</div>
+<ul class="rules">
+<li><b>Współrzędne [<i>v</i>]<sub><i>B</i></sub>:</b> rozwiązujemy układ <span class="f">[<i>B</i> | <i>v</i>]</span> (wektory bazy <i>B</i> w <b>kolumnach</b>).</li>
+<li><b>Macierz przejścia <span class="f"><i>P</i><sub><i>B</i>→<i>B</i>′</sub></span>:</b> wektory obu baz wpisujemy w kolumnach: <span class="f">[<i>B</i> | <i>B</i>′] → [<i>I</i> | <i>P</i><sub><i>B</i>→<i>B</i>′</sub>]</span>. Wtedy <span class="f">[<i>v</i>]<sub><i>B</i></sub> = <i>P</i><sub><i>B</i>→<i>B</i>′</sub> · [<i>v</i>]<sub><i>B</i>′</sub></span>.</li>
+<li><b>Iloczyn skalarny:</b> <span class="f">⟨<i>u</i>, <i>v</i>⟩ = <i>u</i><sub>1</sub><i>v</i><sub>1</sub> + … + <i>u<sub>n</sub>v<sub>n</sub></i></span>.</li>
+<li><b>Ortogonalność:</b> <span class="f"><i>u</i> ⊥ <i>v</i> ⇔ ⟨<i>u</i>, <i>v</i>⟩ = 0</span>.</li>
+<li><b>Długość (norma):</b> <span class="f">‖<i>u</i>‖ = √⟨<i>u</i>, <i>u</i>⟩ = √(<i>u</i><sub>1</sub><sup>2</sup> + … + <i>u<sub>n</sub></i><sup>2</sup>)</span>.</li>
+</ul>
+⫽
+<div class="thm-h">Formulas · coordinates, change of basis and dot product</div>
+<ul class="rules">
+<li><b>Coordinates [<i>v</i>]<sub><i>B</i></sub>:</b> solve the system <span class="f">[<i>B</i> | <i>v</i>]</span> (vectors of basis <i>B</i> as <b>columns</b>).</li>
+<li><b>Change-of-basis matrix <span class="f"><i>P</i><sub><i>B</i>→<i>B</i>′</sub></span>:</b> place both bases as columns: <span class="f">[<i>B</i> | <i>B</i>′] → [<i>I</i> | <i>P</i><sub><i>B</i>→<i>B</i>′</sub>]</span>. Then <span class="f">[<i>v</i>]<sub><i>B</i></sub> = <i>P</i><sub><i>B</i>→<i>B</i>′</sub> · [<i>v</i>]<sub><i>B</i>′</sub></span>.</li>
+<li><b>Dot product:</b> <span class="f">⟨<i>u</i>, <i>v</i>⟩ = <i>u</i><sub>1</sub><i>v</i><sub>1</sub> + … + <i>u<sub>n</sub>v<sub>n</sub></i></span>.</li>
+<li><b>Orthogonality:</b> <span class="f"><i>u</i> ⊥ <i>v</i> ⇔ ⟨<i>u</i>, <i>v</i>⟩ = 0</span>.</li>
+<li><b>Length (norm):</b> <span class="f">‖<i>u</i>‖ = √⟨<i>u</i>, <i>u</i>⟩ = √(<i>u</i><sub>1</sub><sup>2</sup> + … + <i>u<sub>n</sub></i><sup>2</sup>)</span>.</li>
+</ul>
+⟧</div>
+
 </div>
 </section>
