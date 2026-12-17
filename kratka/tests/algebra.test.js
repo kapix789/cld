@@ -22,6 +22,8 @@ function frames(fr,tag){
 function goodInput(ans){
   if(ans.kind==='mat')return ans.M.flat().map(s);
   if(ans.kind==='num')return [s(ans.v)];
+  if(ans.kind==='vec')return ans.v.map(s);
+  if(ans.kind==='choice')return ans.opts.map((_,k)=>ans.ok.includes(k));
   if(ans.kind==='formula')return [E.rP(ans.sol.P).replace(/<sup>T<\/sup>/g,'^T').replace(/<sup>−1<\/sup>/g,'^-1').replace(/<sup>(\d)<\/sup>/g,'^$1').replace(/<span class="fr"><span>(\d+)<\/span><span>(\d+)<\/span><\/span>/g,'$1/$2').replace(/<[^>]+>/g,'').replace(/−/g,'-').replace(/\s/g,'')];
   if(ans.kind==='sys')return {type:ans.type,vals:ans.type==='one'?ans.vals.map(s):ans.type==='inf'?genText(ans):ans.names.map(()=> '')};
   if(ans.kind==='param')return [0,1,2].map(k=>ans.roots[k]?{a:s(ans.roots[k].a),type:ans.roots[k].type}:{a:'',type:''});
@@ -49,10 +51,15 @@ for(const t of E.TOPICS){
   }
 }
 for(const t of E.TOPICS){const task=t.gen(),a=task.ans;
-  const empty=a.kind==='mat'?a.M.flat().map(()=> ''):a.kind==='sys'?{type:'one',vals:a.names.map(()=> '')}:a.kind==='param'?[0,1,2].map(()=>({a:'',type:''})):[''];
+  const empty=a.kind==='mat'?a.M.flat().map(()=> ''):a.kind==='vec'?a.v.map(()=> ''):a.kind==='choice'?a.opts.map(()=>false):a.kind==='sys'?{type:'one',vals:a.names.map(()=> '')}:a.kind==='param'?[0,1,2].map(()=>({a:'',type:''})):[''];
   ok(E.ansCheck(a,empty).empty,t.id+': pusta odpowiedź nie jest pusta');
-  if(a.kind==='mat'){const g=goodInput(a);g[0]=g[0]==='999'?'998':'999';ok(E.ansCheck(a,g).score<1,t.id+': zła macierz zaliczona')}
+  if(a.kind==='mat'||a.kind==='vec'){const g=goodInput(a);g[0]=g[0]==='999'?'998':'999';ok(E.ansCheck(a,g).score<1,t.id+': zła odpowiedź zaliczona')}
   if(a.kind==='num')ok(E.ansCheck(a,['12345']).score===0,t.id+': zła liczba zaliczona');
+  if(a.kind==='choice'){const bad=a.opts.map((_,k)=>k===(a.ok[0]+1)%a.opts.length);ok(E.ansCheck(a,bad).score===0,t.id+': zły wybór zaliczony')}
+}
+{
+  const pa={kind:'param',roots:[{a:F(1),type:'none'},{a:F(2),type:'inf'}]};
+  ok(E.ansCheck(pa,[{a:'1',type:'none'},{a:'1',type:'none'},{a:'',type:''}]).score<1,'param: powtórzony ten sam pierwiastek nie może dać 100%');
 }
 for(let i=0;i<40;i++){const A=M.make(4,4,()=>F(Math.floor(Math.random()*9)-4));const {t}=E.laplaceTerms(A);ok(t.reduce((x,o)=>x.add(o.v),F(0)).eq(E.detF(A)),'Laplace ≠ det')}
 for(let i=0;i<20;i++){const P=E.genParam();ok(P&&P.roots.length>=1,'genParam pusty');P.roots.forEach((r,k)=>{ok(E.polyAt(P.c,r).z,'pierwiastek nie zeruje W');ok(E.rref(E.paramAt(P,r),P.names.length).type===P.types[k],'zły typ')});

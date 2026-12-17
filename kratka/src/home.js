@@ -19,7 +19,8 @@ function homeRender(){
   const q=$('#homeQ').value.trim().toLowerCase(),d=NB.d||nbLoad();
   const pages=d.pages.map((p,k)=>{
     const name=p.name||$t(`Strona ${k+1}`,`Page ${k+1}`),lines=p.text.split('\n').map(l=>l.trim()).filter(Boolean);
-    const hitLine=q?lines.find(l=>l.toLowerCase().includes(q)):lines.find(l=>!/^(#|\/\/)/.test(l))||lines[0];
+    const hwLines=Object.values(p.hw||{}).map(s=>String(s).trim()).filter(Boolean);
+    const hitLine=q?(lines.find(l=>l.toLowerCase().includes(q))||hwLines.find(l=>l.toLowerCase().includes(q))):(lines.find(l=>!/^(#|\/\/)/.test(l))||lines[0]||hwLines[0]);
     return {k,name,line:hitLine||'',strokes:p.strokes.length,hit:!q||name.toLowerCase().includes(q)||!!(q&&hitLine)};
   }).filter(p=>p.hit);
   $('#homePages').innerHTML=pages.length?pages.map(p=>`<a href="#zeszyt" class="home-pg" data-page="${p.k}"><span class="home-pn">${p.k+1}</span><span class="home-pt"><b>${homeMark(p.name,q)}</b><small>${homeMark(p.line,q)||$t('pusta strona','empty page')}${p.strokes?' · '+$t('pismo','handwriting'):''}</small></span></a>`).join('')

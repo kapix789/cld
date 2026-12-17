@@ -38,7 +38,7 @@ function stFrom(n,X){
     }
     case 'pow':return {t:'pow',a:stFrom(n.a,X),b:stFrom(n.b,X)};
     case 'post':return {t:'post',o:n.o,a:stFrom(n.a,X)};
-    case 'call':return {t:'call',f:n.f,a:stFrom(n.a,X)};
+    case 'call':return n.b?{t:'call',f:n.f,a:stFrom(n.a,X),b:stFrom(n.b,X)}:{t:'call',f:n.f,a:stFrom(n.a,X)};
     case 'mat':{
       const rows=n.rows.map(r=>r.map(c=>stFrom(c,X)));
       if(rows.every(r=>r.every(c=>c.t==='lit'&&!isMat(c.v))))return stLit({mat:rows.map(r=>r.map(c=>c.v))});
@@ -47,10 +47,10 @@ function stFrom(n,X){
   }
   throw new CalcErr('?');
 }
-const stKids=n=>n.t==='bin'||n.t==='pow'?[n.a,n.b]:n.t==='mat'?n.rows.flat():n.t==='lit'?[]:[n.a];
+const stKids=n=>n.t==='bin'||n.t==='pow'||(n.t==='call'&&n.b)?[n.a,n.b]:n.t==='mat'?n.rows.flat():n.t==='lit'?[]:[n.a];
 const stNeg=n=>n.t==='neg'||n.t==='lit'&&!isMat(n.v)&&!n.name&&toNum(n.v)<0;
 const stAtom=n=>n.t==='lit'&&(isMat(n.v)||n.lab||!stNeg(n)&&(!isFr(n.v)||n.v.d===1||n.txt))||n.t==='call';
-const ST_FN={sqrt:'√',sin:'sin',cos:'cos',tg:'tg',tan:'tg',ctg:'ctg',cot:'ctg',arcsin:'arcsin',asin:'arcsin',arccos:'arccos',acos:'arccos',arctg:'arctg',arctan:'arctg',atan:'arctg',ln:'ln',log:'log',lg:'log',log2:'log<sub>2</sub>',exp:'exp',det:'det',rz:'rz',rank:'rz',tr:'tr',rref:'rref'};
+const ST_FN={sqrt:'√',sin:'sin',cos:'cos',tg:'tg',tan:'tg',ctg:'ctg',cot:'ctg',arcsin:'arcsin',asin:'arcsin',arccos:'arccos',acos:'arccos',arctg:'arctg',arctan:'arctg',atan:'arctg',ln:'ln',log:'log',lg:'log',log2:'log<sub>2</sub>',exp:'exp',det:'det',rz:'rz',rank:'rz',tr:'tr',rref:'rref',dot:'dot',norm:'norm',cross:'cross',proj:'proj',angle:'angle'};
 function stH(n,mk,o){
   const prec=x=>x.t==='bin'?(x.o==='+'||x.o==='-'?1:2):stNeg(x)?3:x.t==='pow'?4:x.t==='post'?5:9;
   const sub=(c,need)=>{const h=stH(c,mk,o);return need?`(${h})`:h};
@@ -73,7 +73,13 @@ function stH(n,mk,o){
   else if(n.t==='post')h=sub(n.a,!stAtom(n.a))+{'!':'!','°':'°','%':'%',T:'<sup>T</sup>'}[n.o];
   else if(n.t==='call'){
     const a=stH(n.a,mk,o);
-    if(n.f==='abs')h=`|${a}|`;
+    if(n.b){
+      const b=stH(n.b,mk,o);
+      if(n.f==='dot')h=`⟨${a}, ${b}⟩`;
+      else if(n.f==='cross')h=`${a} × ${b}`;
+      else h=`${ST_FN[n.f]||n.f}(${a}, ${b})`;
+    }else if(n.f==='abs')h=`|${a}|`;
+    else if(n.f==='norm')h=`‖${a}‖`;
     else if(n.f==='inv')h=sub(n.a,!stAtom(n.a))+'<sup>−1</sup>';
     else if(n.f==='sqrt'||n.f==='√')h='√'+(stAtom(n.a)?a:`(${a})`);
     else if(['det','rz','rank','tr'].includes(n.f))h=`${ST_FN[n.f]} ${stAtom(n.a)?a:`(${a})`}`;
@@ -86,7 +92,7 @@ function stReady(n,out=[]){if(n.t==='lit')return out;const k=stKids(n);if(k.ever
 function stSwap(n,map){
   if(map.has(n))return map.get(n);
   if(n.t==='lit')return n;
-  if(n.t==='bin'||n.t==='pow')return {...n,a:stSwap(n.a,map),b:stSwap(n.b,map)};
+  if(n.t==='bin'||n.t==='pow'||(n.t==='call'&&n.b))return {...n,a:stSwap(n.a,map),b:stSwap(n.b,map)};
   if(n.t==='mat')return {...n,rows:n.rows.map(r=>r.map(c=>stSwap(c,map)))};
   return {...n,a:stSwap(n.a,map)};
 }
@@ -223,9 +229,54 @@ function stMatOp(n,r,X){
   if(n.t==='call'&&(n.f==='rz'||n.f==='rank')){
     const lab=`rz ${stPar(la)}`;
     if(!ok)return {frames:[{sec,t:`${lab} = ${stNum(r,X.dec)}`}],scalar:true};
-    const g=gaussFrames(A.mat,A.mat[0].length,{mode:'rank',lab:la,sec});
+    const g=gaussFrames(A.mat,A.mat[0].length,{mode:'rank',down:true,lab:la,sec});
     g.frames.push({sec,t:`${lab} = ${stNum(r,X.dec)}`,x:$t(`Rząd to liczba niezerowych wierszy w postaci schodkowej: ${stNum(r,X.dec)}.`,`The rank is the number of nonzero rows in row echelon form: ${stNum(r,X.dec)}.`),B:[bd(g.A,{lab:la})]});
     return {frames:g.frames,scalar:true};
+  }
+  if(n.t==='call'&&n.f==='rref'){
+    const lab=`rref(${la})`;
+    if(!ok)return fallback(lab);
+    const g=gaussFrames(A.mat,A.mat[0].length,{mode:'rref',lab:la,sec});
+    g.frames.push({sec,t:`${lab}`,x:$t('Gotowa postać schodkowa zredukowana (RREF).','Reduced row echelon form (RREF) is ready.'),B:[bd(g.A,{lab})]});
+    return done(g.frames,lab);
+  }
+  if(n.t==='call'&&n.f==='norm'){
+    const u=A.mat.flat(),vsec=$t('Wektory','Vectors'),N=x=>stNum(x,X.dec),P=x=>toNum(x)<0?`(${N(x)})`:N(x);
+    const sqs=u.map(x=>cMul(x,x)),sum=sqs.reduce((s,x)=>cAdd(s,x),F(0));
+    return {frames:[{sec:vsec,t:`‖${la}‖ = ${N(r)}`,x:$t('Długość (norma) wektora to pierwiastek z sumy kwadratów współrzędnych.','The length (norm) of a vector is the square root of the sum of squares of its coordinates.'),
+      C:[{h:`‖${la}‖<sup>2</sup> = ${u.map(x=>`${P(x)}<sup>2</sup>`).join(' + ')} = ${sqs.map(N).join(' + ')} = ${N(sum)}`,full:true},{h:`‖${la}‖ = √${N(sum)} ${stEq(r)} <b>${N(r)}</b>`,full:true}],U:[{t:.4,line:0},{t:1.4,line:1}]}],scalar:true};
+  }
+  if(n.t==='call'&&n.f==='dot'){
+    const u=A.mat.flat(),v=B.mat.flat(),vsec=$t('Wektory','Vectors'),N=x=>stNum(x,X.dec),P=x=>toNum(x)<0?`(${N(x)})`:N(x);
+    const ps=u.map((x,i)=>cMul(x,v[i]));
+    return {frames:[{sec:vsec,t:`⟨${la}, ${lb}⟩ = ${N(r)}`,x:$t('Iloczyn skalarny to suma iloczynów odpowiednich współrzędnych.','The dot product is the sum of products of corresponding coordinates.'),
+      C:[...u.map((x,i)=>`${P(x)} · ${P(v[i])} = ${N(ps[i])}`),{h:`⟨${la}, ${lb}⟩ = ${ps.map(P).join(' + ')} ${stEq(r)} <b>${N(r)}</b>`,full:true}],
+      U:[...u.map((_,i)=>({t:.4+i*.5,line:i})),{t:.5+u.length*.5,line:u.length}]}],scalar:true};
+  }
+  if(n.t==='call'&&n.f==='cross'){
+    const u=A.mat.flat(),v=B.mat.flat(),vsec=$t('Wektory','Vectors'),N=x=>stNum(x,X.dec),P=x=>toNum(x)<0?`(${N(x)})`:N(x),out=r.mat[0];
+    const lab=`${stPar(la)} × ${stPar(lb)}`;
+    const C=[
+      `<i>c</i><sub>1</sub> = ${P(u[1])}·${P(v[2])} − ${P(u[2])}·${P(v[1])} = <b>${N(out[0])}</b>`,
+      `<i>c</i><sub>2</sub> = ${P(u[2])}·${P(v[0])} − ${P(u[0])}·${P(v[2])} = <b>${N(out[1])}</b>`,
+      `<i>c</i><sub>3</sub> = ${P(u[0])}·${P(v[1])} − ${P(u[1])}·${P(v[0])} = <b>${N(out[2])}</b>`,
+    ];
+    return done([{sec:vsec,t:lab,x:$t('Iloczyn wektorowy w ℝ³ liczymy z trzech wyznaczników 2×2.','The cross product in ℝ³ comes from three 2×2 determinants.'),C,U:[...C.map((_,i)=>({t:.4+i*.8,line:i})),{t:2.8,show:1}],S:`<div class="eq" data-show="1">${lab} = ${stMatH(r,X.dec)}</div>`}],lab);
+  }
+  if(n.t==='call'&&n.f==='proj'){
+    const u=A.mat.flat(),v=B.mat.flat(),vsec=$t('Wektory','Vectors'),N=x=>stNum(x,X.dec);
+    const uv=u.reduce((s,x,i)=>cAdd(s,cMul(x,v[i])),F(0)),vv=v.reduce((s,x)=>cAdd(s,cMul(x,x)),F(0)),k=cDiv(uv,vv),lab=`proj(${la}, ${lb})`;
+    return done([{sec:vsec,t:lab,x:$t('Rzut ortogonalny wektora na wektor to (⟨u, v⟩ / ⟨v, v⟩) · v.','The orthogonal projection of one vector onto another is (⟨u, v⟩ / ⟨v, v⟩) · v.'),
+      C:[{h:`⟨${la}, ${lb}⟩ = ${N(uv)}, &nbsp; ⟨${lb}, ${lb}⟩ = ${N(vv)}`,full:true},{h:`<i>k</i> = ${N(uv)} : ${N(vv)} = ${N(k)}`,full:true},{h:`${lab} = ${N(k)} · ${lb} = <b>${stMatH(r,X.dec)}</b>`,full:true}],
+      U:[{t:.4,line:0},{t:1.2,line:1},{t:2,line:2}]}],lab);
+  }
+  if(n.t==='call'&&n.f==='angle'){
+    const u=A.mat.flat(),v=B.mat.flat(),vsec=$t('Wektory','Vectors'),N=x=>stNum(x,X.dec);
+    const uv=u.reduce((s,x,i)=>cAdd(s,cMul(x,v[i])),F(0)),nu=Math.sqrt(toNum(u.reduce((s,x)=>cAdd(s,cMul(x,x)),F(0)))),nv=Math.sqrt(toNum(v.reduce((s,x)=>cAdd(s,cMul(x,x)),F(0))));
+    const cos=toNum(uv)/(nu*nv);
+    return {frames:[{sec:vsec,t:$t(`Kąt między ${la} i ${lb}`,`Angle between ${la} and ${lb}`),x:$t('Korzystamy ze wzoru cos φ = ⟨u, v⟩ / (‖u‖·‖v‖).','Using cos φ = ⟨u, v⟩ / (‖u‖·‖v‖).'),
+      C:[{h:`⟨${la}, ${lb}⟩ = ${N(uv)}, &nbsp; ‖${la}‖ ≈ ${N(nu)}, &nbsp; ‖${lb}‖ ≈ ${N(nv)}`,full:true},{h:`cos φ ≈ ${N(cos)} &nbsp;⇒&nbsp; φ ${stEq(r)} <b>${N(r)}${X.o.deg?'°':''}</b>`,full:true}],
+      U:[{t:.4,line:0},{t:1.4,line:1}]}],scalar:true};
   }
   if(n.t==='call'&&n.f==='tr'){
     const lab=`tr ${stPar(la)}`,d=A.mat.map((row,i)=>row[i]);
@@ -299,7 +350,7 @@ function stExpr(src,X,sec){
   X.bases.forEach(b=>fr.push(stBaseIn(b.raw,b.v)));
   for(let guard=0;tree.t!=='lit'&&guard<200;guard++){
     const ready=stReady(tree),first=ready[0];
-    const isM=x=>stKids(x).some(c=>isMat(c.v))||(x.t==='call'&&['det','rz','rank','tr','inv','rref'].includes(x.f));
+    const isM=x=>stKids(x).some(c=>isMat(c.v))||(x.t==='call'&&['det','rz','rank','tr','inv','rref','dot','norm','cross','proj','angle'].includes(x.f));
     if(isM(first)){
       const r=calcEval(first,X.env,X.o),m=stMatOp(first,r,X);
       const lit=isMat(r)?stLit(r,{lab:m&&m.lab}):stLit(r);

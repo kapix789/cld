@@ -6,4 +6,4 @@
 2. ~~Zrobione~~ **Macierze pisane piórem**: nawiasy `[ ]`, liczby w wierszach i kolumnach jako macierz,
    litery `A`, `B`, `C` jako nazwy (np. `A·4=`, `[2 4; 1 2]·[1 3; 5 6]`).
 3. ~~Zrobione~~ **Ułamki w systemie dwójkowym**, np. `0.101` w systemie dwójkowym ↔ 0,625, oraz `bin(0,625)`.
-4. Sprawdzić czytanie pisma na prawdziwym telefonie: „1” z długim daszkiem bywa czytane jako „7”.
+4. ~~Poprawione~~ Czytanie „1” z długim daszkiem vs „7” (dodana heurystyka geometryczna w `src/hw.js`, warto jeszcze potwierdzić na prawdziwym telefonie).

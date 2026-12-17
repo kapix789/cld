@@ -68,9 +68,20 @@ function hwLearn(h,ch){
   try{localStorage.setItem(HW_ME.key,JSON.stringify({m:HW_MODEL.c1.q.slice(0,24),s:L}))}catch(e){}
 }
 const hwCos=(a,b)=>{let s=0,na=0,nb=0;for(let i=0;i<a.length;i++){s+=a[i]*b[i];na+=a[i]*a[i];nb+=b[i]*b[i]}return s/Math.sqrt(na*nb+1e-9)};
+function hwFlaggedOne(strokes){
+  if(strokes.length!==1)return false;
+  const s=strokes[0],n=s.length;if(n<6)return false;
+  let x1=1e9,y1=1e9,x2=-1e9,y2=-1e9,ti=0;
+  for(let i=0;i<n;i+=2){const x=s[i],y=s[i+1];if(x<x1)x1=x;if(x>x2)x2=x;if(y<y1){y1=y;ti=i}if(y>y2)y2=y}
+  const w=x2-x1,h=y2-y1;if(h<10||w<h*.15||w>h*1.1||ti<2||ti>n-4)return false;
+  const rise=s[1]-y1,dxUp=s[ti]-s[0],drop=s[n-1]-y1,dxDn=s[n-2]-s[ti];
+  return rise>=h*.18&&dxUp>=w*.22&&drop>=h*.72&&dxDn>=-w*.28;
+}
 function hwClassify(strokes){
   const img=hwRaster(strokes),f=hwForward(img),N=hwNet(),p=Array.from(f.p);
   for(const s of hwMine()){const sim=hwCos(f.h,s.h);if(sim>.9){const k=N.cls.indexOf(s.c);if(k>=0)p[k]+=(sim-.9)*8}}
+  const i1=N.cls.indexOf('1'),i7=N.cls.indexOf('7');
+  if(i1>=0&&i7>=0&&p[i7]>p[i1]&&p[i1]>0.02&&hwFlaggedOne(strokes))p[i1]+=p[i7]*1.35;
   const ord=p.map((v,k)=>[v,k]).sort((a,b)=>b[0]-a[0]),z=p.reduce((s,v)=>s+v,0);
   return {ch:N.cls[ord[0][1]],p:ord[0][0]/z,alt:N.cls[ord[1][1]],pAlt:ord[1][0]/z,h:f.h,ps:p.map(v=>v/z)};
 }
