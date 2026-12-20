@@ -60,6 +60,13 @@ for(const t of E.TOPICS){const task=t.gen(),a=task.ans;
 {
   const pa={kind:'param',roots:[{a:F(1),type:'none'},{a:F(2),type:'inf'}]};
   ok(E.ansCheck(pa,[{a:'1',type:'none'},{a:'1',type:'none'},{a:'',type:''}]).score<1,'param: powtórzony ten sam pierwiastek nie może dać 100%');
+  const eig={kind:'vec',v:[F(-2),F(5)],labs:['λ1','λ2'],unordered:true};
+  ok(E.ansCheck(eig,['5','-2']).score===1,'unordered vec: odwrócona kolejność powinna przejść');
+  ok(E.ansCheck(eig,['5','5']).score<1,'unordered vec: powtórzona wartość nie może dać 100%');
+  const ev={kind:'vec',v:[F(2),F(-3)],lab:'v',tuple:true,collinear:true};
+  ok(E.ansCheck(ev,['-6','9']).score===1,'collinear vec: wielokrotność wektora własnego powinna przejść');
+  ok(E.ansCheck(ev,['0','0']).score===0,'collinear vec: wektor zerowy musi zostać odrzucony');
+  ok(E.ansCheck(ev,['2','3']).score===0,'collinear vec: nierównoległy wektor musi zostać odrzucony');
 }
 for(let i=0;i<40;i++){const A=M.make(4,4,()=>F(Math.floor(Math.random()*9)-4));const {t}=E.laplaceTerms(A);ok(t.reduce((x,o)=>x.add(o.v),F(0)).eq(E.detF(A)),'Laplace ≠ det')}
 for(let i=0;i<20;i++){const P=E.genParam();ok(P&&P.roots.length>=1,'genParam pusty');P.roots.forEach((r,k)=>{ok(E.polyAt(P.c,r).z,'pierwiastek nie zeruje W');ok(E.rref(E.paramAt(P,r),P.names.length).type===P.types[k],'zły typ')});

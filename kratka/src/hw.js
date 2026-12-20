@@ -101,39 +101,68 @@ function hwMatrices(items,depth){
   const hs=items.filter(t=>t.b.h>=t.b.w*.5&&t.b.h>4).map(t=>t.b.h),base=hwMed(hs);
   const tall=items.filter(t=>t.b.h>Math.max(base*1.6,24)&&t.b.w<t.b.h*.9).sort((a,b)=>a.b.x1-b.b.x1);
   const used=new Set(),tokens=[];
+  const ovY=(a,b)=>Math.min(a.b.y2,b.b.y2)-Math.max(a.b.y1,b.b.y1)>Math.min(a.b.h,b.b.h)*.45;
   const side=t=>{
     const p=t.p,n=p.length/2;let mx=0,c=0;
     for(let i=Math.floor(n/3);i<Math.max(Math.ceil(2*n/3),Math.floor(n/3)+1);i++){mx+=p[2*i];c++}
     const d=mx/c-(p[0]+p[p.length-2])/2;
-    if(d<-t.b.h*.06)return 'L';if(d>t.b.h*.06)return 'R';
+    if(d<-t.b.h*.045)return 'L';if(d>t.b.h*.045)return 'R';
     const hk=items.filter(h=>hwHook(t,h));
     if(hk.length){const hx=hk.reduce((s,h)=>s+h.b.cx,0)/hk.length;return hx>t.b.cx?'L':'R'}
     return '';
   };
-  const stack=[],pairs=[];
-  for(const t of tall){const s=side(t)||(stack.length?'R':'L');if(s==='L')stack.push(t);else if(stack.length)pairs.push([stack.pop(),t])}
+  const sides=tall.map(side),bars=new Set(),stack=[],pairs=[];
+  for(let i=0;i<tall.length;i++){
+    const t=tall[i];let s=sides[i];
+    if(!s&&stack.length){
+      const top=stack[stack.length-1];
+      let hasR=false;
+      for(let k=i+1;k<tall.length;k++){
+        if(!ovY(top,tall[k]))continue;
+        if(sides[k]==='L')break;
+        if(sides[k]==='R'){hasR=true;break}
+      }
+      if(hasR){bars.add(t);continue}
+    }
+    s=s||(stack.length?'R':'L');
+    if(s==='L')stack.push(t);else if(stack.length)pairs.push([stack.pop(),t]);
+  }
   pairs.sort((a,b)=>a[0].b.x1-b[0].b.x1);
+  const parseCells=(row)=>{
+    if(!row.length)return [];
+    const h=Math.max(8,hwMed(row.map(t=>Math.max(t.b.h,t.b.w*.6)))),ord=row.slice().sort((a,b)=>a.b.x1-b.b.x1),cells=[];let cur=[],right=-1e9;
+    for(const t of ord){if(cur.length&&t.b.x1-right>h*.55){cells.push(cur);cur=[]}cur.push(t);right=Math.max(right,t.b.x2)}
+    if(cur.length)cells.push(cur);
+    const was=HW_CELL;HW_CELL=true;const txt=cells.map(c=>hwParse(c,depth+1)).filter(Boolean);HW_CELL=was;
+    return txt;
+  };
   for(const [L,R] of pairs){
     if(used.has(L)||used.has(R))continue;
-    const y1=Math.min(L.b.y1,R.b.y1),y2=Math.max(L.b.y2,R.b.y2);
+    const y1=Math.min(L.b.y1,R.b.y1),y2=Math.max(L.b.y2,R.b.y2),span={b:{y1,y2,h:y2-y1}};
+    const bar=tall.find(t=>bars.has(t)&&!used.has(t)&&t.b.cx>L.b.x1+Math.min(L.b.w*.3,12)&&t.b.cx<R.b.x2-Math.min(R.b.w*.3,12)&&ovY(span,t))||null;
     const hook=hwHook;
-    const hooks=items.filter(t=>!used.has(t)&&(hook(L,t)||hook(R,t)));
-    const inside=items.filter(t=>t!==L&&t!==R&&!hooks.includes(t)&&!used.has(t)&&t.b.cx>L.b.x1+Math.min(L.b.w*.3,12)&&t.b.cx<R.b.x2-Math.min(R.b.w*.3,12)&&t.b.cy>y1&&t.b.cy<y2);
+    const hooks=items.filter(t=>!used.has(t)&&t!==bar&&(hook(L,t)||hook(R,t)));
+    const inside=items.filter(t=>t!==L&&t!==R&&t!==bar&&!hooks.includes(t)&&!used.has(t)&&t.b.cx>L.b.x1+Math.min(L.b.w*.3,12)&&t.b.cx<R.b.x2-Math.min(R.b.w*.3,12)&&t.b.cy>y1&&t.b.cy<y2);
     if(!inside.length)continue;
     const rows=[];
     const gh=hwMed(inside.map(t=>t.b.h).filter(h=>h>3))||12,byY=inside.slice().sort((a,b)=>a.b.cy-b.b.cy),rowsI=[];
     for(const t of byY){const r=rowsI[rowsI.length-1];if(r&&t.b.cy-r.cy<gh*.6){r.items.push(t);r.cy=r.items.reduce((s,x)=>s+x.b.cy,0)/r.items.length}else rowsI.push({items:[t],cy:t.b.cy})}
     for(const row of rowsI.map(r=>r.items)){
-      const h=Math.max(8,hwMed(row.map(t=>Math.max(t.b.h,t.b.w*.6)))),ord=row.slice().sort((a,b)=>a.b.x1-b.b.x1),cells=[];let cur=[],right=-1e9;
-      for(const t of ord){if(cur.length&&t.b.x1-right>h*.55){cells.push(cur);cur=[]}cur.push(t);right=Math.max(right,t.b.x2)}
-      if(cur.length)cells.push(cur);
-      const was=HW_CELL;HW_CELL=true;const txt=cells.map(c=>hwParse(c,depth+1)).filter(Boolean);HW_CELL=was;
-      if(txt.length)rows.push(txt);
+      if(bar){
+        const lt=parseCells(row.filter(t=>t.b.cx<bar.b.cx)),rt=parseCells(row.filter(t=>t.b.cx>bar.b.cx));
+        if(lt.length&&rt.length)rows.push({cells:[...lt,...rt],text:lt.map(c=>c.text).join(' ')+' | '+rt.map(c=>c.text).join(' ')});
+        else{const all=parseCells(row);if(all.length)rows.push({cells:all,text:all.map(c=>c.text).join(' ')})}
+      }else{
+        const txt=parseCells(row);
+        if(txt.length)rows.push({cells:txt,text:txt.map(c=>c.text).join(' ')});
+      }
     }
     if(!rows.length)continue;
-    [L,R,...hooks,...inside].forEach(t=>used.add(t));
-    const text='['+rows.map(r=>r.map(c=>c.text).join(' ')).join('; ')+']';
-    tokens.push({x:L.b.x1,x2:R.b.x2,text,show:text,syms:rows.flat().flatMap(c=>c.syms),items:[L,R,...hooks,...inside],conf:Math.min(...rows.flat().map(c=>c.conf))});
+    const grp=[L,R,...(bar?[bar]:[]),...hooks,...inside];
+    grp.forEach(t=>used.add(t));
+    const flat=rows.flatMap(r=>r.cells);
+    const text='['+rows.map(r=>r.text).join('; ')+']';
+    tokens.push({x:L.b.x1,x2:R.b.x2,text,show:text,syms:flat.flatMap(c=>c.syms),items:grp,conf:Math.min(...flat.map(c=>c.conf))});
   }
   return {tokens,used};
 }

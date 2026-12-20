@@ -1222,3 +1222,37 @@ function numbersSolve(src,env){
   return {html:(why?$t(`<div class="tip">${why} Liczymy <b>przez niewiadome</b>; ta metoda działa zawsze.</div>`,`<div class="tip">${why} We compute <b>using unknowns</b>; this method always works.</div>`):'')+L.html,X:L.X,
     fr:()=>(why?[{sec:$t('Dlaczego nie wzorem?','Why not a formula?'),t:$t('Wzór tu nie zadziała','The formula will not work here'),x:why+$t(' Dlatego liczymy <b>przez niewiadome</b>; ta metoda działa zawsze.',' So we compute <b>using unknowns</b>; this method always works.')}]:[]).concat(linFrames(L))};
 }
+const rankOf=A=>rref(A.map(r=>[...r,F(0)]),A[0].length).rank;
+const rrefKey=A=>JSON.stringify(rref(A.map(r=>[...r,F(0)]),A[0].length).A.map(r=>r.slice(0,A[0].length).map(x=>x.str())));
+function opText(d){
+  if(d.t==='copy')return $t(`przepisany ${rw(d.i)}`,`${rw(d.i)} copied`);
+  if(d.t==='scale'){const c=d.c;return c.n===1&&c.d!==1?`${rw(d.i)} : ${c.d}`:c.n===-1&&c.d!==1?`${rw(d.i)} : (−${c.d})`:`${rw(d.i)} · ${fmt(c)}`}
+  const a=d.c.abs();return `${rw(d.i)} ${d.c.n<0?'−':'+'} ${a.one?'':a.d===1?a.str():'('+a.str()+')'}${rw(d.j)}`;
+}
+function guessRow(old,R){
+  const m=old.length,w=R.length;let best=null;
+  const consider=(exp,d,cost)=>{const ok=exp.map((x,q)=>x.eq(R[q])),n=ok.filter(Boolean).length;if(!best||n>best.n||(n===best.n&&cost<best.cost))best={n,exp,ok,d,cost}};
+  for(let i=0;i<m;i++){
+    consider(old[i],{t:'copy',i},0);
+    for(let j=0;j<m;j++){
+      if(j===i)continue;const cs=new Map();
+      for(let q=0;q<w;q++)if(!old[j][q].z){const c=R[q].sub(old[i][q]).div(old[j][q]);if(!c.z)cs.set(c.str(),c)}
+      for(const c of cs.values())consider(old[i].map((x,q)=>x.add(c.mul(old[j][q]))),{t:'comb',i,j,c},1+Math.abs(c.n)/10+(c.d!==1?.5:0));
+    }
+    const ss=new Map();for(let q=0;q<w;q++)if(!old[i][q].z){const c=R[q].div(old[i][q]);if(!c.z&&!c.one)ss.set(c.str(),c)}
+    for(const c of ss.values())consider(old[i].map(x=>x.mul(c)),{t:'scale',i,c},1.2);
+  }
+  return best&&best.n>=Math.ceil(w/2)&&best.n<w?best:null;
+}
+function checkChain(mats){
+  const steps=[];
+  for(let k=1;k<mats.length;k++){
+    const A=mats[k-1],B=mats[k];
+    if(A.length!==B.length||A[0].length!==B[0].length){steps.push({k,ok:false,dims:true});continue}
+    if(rrefKey(A)===rrefKey(B)){steps.push({k,ok:true});continue}
+    const rA=rankOf(A),bad=[];
+    B.forEach((R,i)=>{if(rankOf([...A,R])>rA)bad.push({i,g:guessRow(A,R)})});
+    steps.push({k,ok:false,bad,lost:!bad.length});
+  }
+  return steps;
+}

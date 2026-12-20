@@ -1,6 +1,7 @@
 class CalcErr extends Error{}
-const C_FUN=new Set(['sqrt','√','sin','cos','tg','tan','ctg','cot','arcsin','asin','arccos','acos','arctg','arctan','atan','ln','log','lg','log2','exp','abs','det','inv','rank','rz','tr','rref','dot','norm','cross','proj','angle']);
+const C_FUN=new Set(['sqrt','√','sin','cos','tg','tan','ctg','cot','arcsin','asin','arccos','acos','arctg','arctan','atan','ln','log','lg','log2','exp','abs','det','inv','rank','rz','tr','rref','dot','norm','cross','proj','angle','solve']);
 const C_FUN2=new Set(['dot','cross','proj','angle']);
+const C_FUN12=new Set(['solve']);
 const C_L='A-Za-zÀ-ÖØ-öø-ÿĀ-žΑ-Ωα-ω_';
 const C_NUM=/^((?:\d+(?:[.,]\d+)?|\.\d+)(?:[eE][-+]?\d+)?)/;
 const C_ID=new RegExp(`^[${C_L}][${C_L}0-9]*`);
@@ -62,12 +63,27 @@ function calcParse(tokens,has){
   };
   const postLoop=a=>{for(;;){if(is('!')||is('°')||is('%')){a={t:'post',o:tokens[p++].v,a}}else if(is("'")){p++;a={t:'post',o:'T',a}}else return a}};
   const post=()=>postLoop(primary());
-  const cells=r=>(/,\s/.test(r)||!/\s/.test(r)?r.split(','):r.split(/\s+/)).map(e=>e.trim()).filter(Boolean).map(e=>calcParse(calcTokens(e,has),has));
+  const cells=r=>(/,\s/.test(r)||(!/\s/.test(r)&&r.includes(',')&&!/^[+-−]?\d+,\d+$/.test(r.trim()))?r.split(','):r.split(/\s+/)).map(e=>e.trim()).filter(Boolean).map(e=>calcParse(calcTokens(e,has),has));
   const primary=()=>{
     const x=tokens[p++];if(!x)throw new CalcErr('end');
     if(x.k==='num')return x.raw?{t:'num',v:x.v,raw:x.raw}:{t:'num',v:x.v};
     if(x.k==='frac')return {t:'bin',o:'/',a:{t:'num',v:x.a},b:{t:'num',v:x.b},tight:true};
-    if(x.k==='mat')return {t:'mat',rows:x.v.split(';').map(r=>r.trim()).filter(Boolean).map(cells)};
+    if(x.k==='mat'){
+      const rs=x.v.split(';').map(r=>r.trim()).filter(Boolean);
+      let bar=null;
+      const rows=rs.map(r=>{
+        if(r.includes('|')){
+          const ps=r.split('|');if(ps.length!==2)throw new CalcErr('ragged');
+          const L=cells(ps[0].trim()),R=cells(ps[1].trim());
+          if(!L.length||!R.length)throw new CalcErr('ragged');
+          if(bar===null)bar=L.length;else if(bar!==L.length)throw new CalcErr('ragged');
+          return [...L,...R];
+        }
+        if(bar!==null&&bar>0)throw new CalcErr('ragged');
+        bar=0;return cells(r);
+      });
+      return bar?{t:'mat',rows,bar}:{t:'mat',rows};
+    }
     if(x.k==='op'&&x.v==='('){const a=expr();if(!is(')'))throw new CalcErr(')');p++;return a}
     if(x.k==='op'&&x.v==='|'){const a=expr();if(!is('|'))throw new CalcErr('|');p++;return {t:'call',f:'abs',a}}
     if(x.k==='op'&&x.v==='√')return {t:'call',f:'sqrt',a:post()};
@@ -78,6 +94,7 @@ function calcParse(tokens,has){
           while(is(',')||is(';')){p++;args.push(expr())}
           if(!is(')'))throw new CalcErr(')');
           p++;
+          if(C_FUN12.has(x.v)){if(args.length<1||args.length>2)throw new CalcErr('args');return args.length===2?{t:'call',f:x.v,a:args[0],b:args[1]}:{t:'call',f:x.v,a:args[0]}}
           if(C_FUN2.has(x.v)){if(args.length!==2)throw new CalcErr('args');return {t:'call',f:x.v,a:args[0],b:args[1]}}
           if(args.length!==1)throw new CalcErr('args');
           return {t:'call',f:x.v,a:args[0]};
@@ -95,6 +112,7 @@ function calcParse(tokens,has){
 }
 
 const isMat=v=>!!(v&&v.mat);
+const isSys=v=>!!(v&&v.sys);
 const isFr=v=>v instanceof Fr;
 const toNum=v=>isFr(v)?v.n/v.d:v;
 const SAFE=9e15;
@@ -128,8 +146,8 @@ function cMatMul(A,B){
 }
 const cT=A=>A[0].map((_,j)=>A.map(r=>r[j]));
 // dla liczb dziesiętnych największy element w kolumnie
-function cElim(A0,full){
-  const A=A0.map(r=>r.slice()),m=A.length,n=A[0].length;let row=0,sign=1;const piv=[];
+function cElim(A0,full,nv){
+  const A=A0.map(r=>r.slice()),m=A.length,n=nv>0&&nv<A[0].length?nv:A[0].length;let row=0,sign=1;const piv=[];
   for(let j=0;j<n&&row<m;j++){
     let best=-1;
     for(let i=row;i<m;i++)if(!cZero(A[i][j])&&(best<0||Math.abs(toNum(A[i][j]))>Math.abs(toNum(A[best][j]))))best=i;
@@ -189,11 +207,12 @@ function calcEval(n,env,o){
       if(n.n==='e')return Math.E;
       throw Object.assign(new CalcErr('var'),{name:n.n});
     }
-    case 'neg':{const a=ev(n.a);return isMat(a)?{mat:a.mat.map(r=>r.map(cNeg))}:cNeg(a)}
+    case 'neg':{const a=ev(n.a);if(isSys(a))throw new CalcErr('scalar');return isMat(a)?{mat:a.mat.map(r=>r.map(cNeg)),...(a.bar?{bar:a.bar}:{})}:cNeg(a)}
     case 'bin':return calcBin(n.o,ev(n.a),ev(n.b));
-    case 'pow':{const a=ev(n.a),b=ev(n.b);if(isMat(b))throw new CalcErr('matexp');return isMat(a)?{mat:cMatPow(a.mat,b)}:cPowS(a,b)}
+    case 'pow':{const a=ev(n.a),b=ev(n.b);if(isSys(a)||isSys(b))throw new CalcErr('scalar');if(isMat(b))throw new CalcErr('matexp');return isMat(a)?{mat:cMatPow(a.mat,b)}:cPowS(a,b)}
     case 'post':{
       const a=ev(n.a);
+      if(isSys(a))throw new CalcErr('scalar');
       if(n.o==='T'){if(!isMat(a))return a;return {mat:cT(a.mat)}}
       if(isMat(a))throw new CalcErr('scalar');
       if(n.o==='°')return o.deg?a:cMul(a,Math.PI/180);
@@ -202,13 +221,32 @@ function calcEval(n,env,o){
       let r=F(1);for(let k=2;k<=v;k++)r=cMul(r,F(k));return r;
     }
     case 'mat':{
-      const rows=n.rows.map(r=>r.map(x=>{const v=ev(x);if(isMat(v))throw new CalcErr('nested');return v}));
+      const rows=n.rows.map(r=>r.map(x=>{const v=ev(x);if(isMat(v)||isSys(v))throw new CalcErr('nested');return v}));
       if(!rows.length||rows.some(r=>r.length!==rows[0].length))throw new CalcErr('ragged');
-      return {mat:rows};
+      return n.bar?{mat:rows,bar:n.bar}:{mat:rows};
     }
     case 'call':{
       const a=ev(n.a),f=n.f;
+      if(isSys(a))throw new CalcErr('scalar');
       if(f==='abs'&&isMat(a))return cDet(a.mat);
+      if(f==='solve'){
+        let Ab,nv;
+        if(n.b){
+          const b=ev(n.b);if(!isMat(a)||!isMat(b))throw new CalcErr('needmat');
+          const bv=b.mat[0].length===1?b.mat:b.mat.length===1?b.mat[0].map(x=>[x]):null;
+          if(!bv||a.mat.length!==bv.length)throw new CalcErr('dims:solve');
+          Ab=a.mat.map((r,i)=>[...r,...bv[i]]);nv=a.mat[0].length;
+        }else{
+          if(!isMat(a))throw new CalcErr('needmat');
+          nv=a.bar>0&&a.bar<a.mat[0].length?a.bar:a.mat[0].length-1;
+          if(nv<1||a.mat[0].length-nv!==1)throw new CalcErr('solve');
+          Ab=a.mat;
+        }
+        const toFr=x=>isFr(x)?x:F(Math.round(toNum(x)*1e4),1e4);
+        Ab=Ab.map(r=>r.map(toFr));
+        const names=stdNames(nv),res=rref(Ab,nv),sol=sysSolution(res,nv);
+        return {sys:{Ab,nv,names,res,sol}};
+      }
       if(f==='norm'||C_FUN2.has(f)){
         const vec=v=>{if(!isMat(v)||v.mat.length>1&&v.mat[0].length>1)throw new CalcErr('vec');return v.mat.flat()};
         const u=vec(a);
@@ -218,7 +256,8 @@ function calcEval(n,env,o){
           if(isFr(s)){const rn=Math.round(Math.sqrt(s.n)),rd=Math.round(Math.sqrt(s.d));if(rn*rn===s.n&&rd*rd===s.d)return F(rn,rd)}
           return Math.sqrt(v);
         }
-        const b=ev(n.b),w=vec(b);
+        const b=ev(n.b);if(isSys(b))throw new CalcErr('scalar');
+        const w=vec(b);
         if(f==='dot')return dotP(u,w);
         if(f==='cross'){
           if(u.length!==3||w.length!==3)throw new CalcErr('vec3');
@@ -241,7 +280,7 @@ function calcEval(n,env,o){
         if(f==='inv')return {mat:cInv(a.mat)};
         if(f==='rank'||f==='rz')return F(cElim(a.mat,false).rank);
         if(f==='tr'){if(a.mat.length!==a.mat[0].length)throw new CalcErr('square');return a.mat.reduce((s,r,i)=>cAdd(s,r[i]),F(0))}
-        return {mat:cElim(a.mat,true).A};
+        return a.bar?{mat:cElim(a.mat,true,a.bar).A,bar:a.bar}:{mat:cElim(a.mat,true).A};
       }
       if(isMat(a))throw new CalcErr('scalar');
       if(f==='abs')return isFr(a)?a.abs():Math.abs(a);
@@ -264,6 +303,7 @@ function calcEval(n,env,o){
 }
 const hasPi=n=>!!n&&(n.t==='var'&&/π|^pi$/.test(n.n)||n.t==='lit'&&!!n.pi||['a','b'].some(k=>n[k]&&typeof n[k]==='object'&&hasPi(n[k])));
 function calcBin(op,a,b){
+  if(isSys(a)||isSys(b))throw new CalcErr('scalar');
   const A=isMat(a),B=isMat(b);
   if(op==='+'||op==='-'){
     const s=op==='+'?1:-1;
@@ -281,7 +321,21 @@ function calcBin(op,a,b){
   if(A)return {mat:a.mat.map(r=>r.map(x=>cDiv(x,b)))};
   return cDiv(a,b);
 }
+function cSysShow(sy){
+  const {names,res,sol}=sy;
+  if(res.type==='none')return $t('sprzeczny (brak rozwiązań)','inconsistent (no solutions)');
+  const lfStr=f=>{
+    const p=[];
+    names.forEach((v,j)=>{const c=f.c[j];if(c.z)return;const a=c.abs();p.push([c.n<0,(a.one?'':a.str())+nmHtml(v)])});
+    if(!f.k.z||!p.length)p.unshift([f.k.n<0,f.k.abs().str()]);
+    return p.map(([ng,b],i)=>(i?(ng?' − ':' + '):(ng?'−':''))+b).join('');
+  };
+  if(res.type==='one')return names.map((v,j)=>`${nmHtml(v)} = ${sol.forms[j].k.str()}`).join(', ');
+  const pv=names.map((v,j)=>sol.free.includes(j)?null:`${nmHtml(v)} = ${lfStr(sol.forms[j])}`).filter(Boolean);
+  return pv.join(', ')+(pv.length?', ':'')+sol.free.map(j=>nmHtml(names[j])).join(', ')+' ∈ ℝ';
+}
 function cSame(a,b,tol=0){
+  if(isSys(a)||isSys(b))return isSys(a)&&isSys(b)&&cSysShow(a.sys)===cSysShow(b.sys);
   if(isMat(a)||isMat(b))return isMat(a)&&isMat(b)&&a.mat.length===b.mat.length&&a.mat[0].length===b.mat[0].length&&a.mat.every((r,i)=>r.every((x,j)=>cSame(x,b.mat[i][j],tol)));
   if(isFr(a)&&isFr(b)&&a.n===b.n&&a.d===b.d)return true;
   const x=toNum(a),y=toNum(b);
@@ -339,10 +393,12 @@ function cFmt(v,dec,grp){
   return cNumF(v);
 }
 function calcShow(v,dec,short){
+  if(isSys(v))return '= '+cSysShow(v.sys);
   if(isMat(v)){
     let ap=false;
     const cell=x=>{const f=cFmt(x,dec,false);if(f.eq)return f.eq;ap=true;return f.ap};
-    const body=v.mat.map(r=>r.map(cell).join(' ')).join('; ');
+    const rowS=r=>v.bar>0&&v.bar<r.length?r.slice(0,v.bar).map(cell).join(' ')+' | '+r.slice(v.bar).map(cell).join(' '):r.map(cell).join(' ');
+    const body=v.mat.map(rowS).join('; ');
     return (ap?'≈ [':'= [')+body+']';
   }
   const f=cFmt(v,dec,true);
@@ -362,6 +418,7 @@ function calcErrText(e){
     base:$t('ta cyfra nie pasuje do systemu liczby','a digit does not fit the number base'),int:$t('tu potrzebna jest liczba ≥ 0','a number ≥ 0 is needed here'),
     vec:$t('tu potrzebny jest wektor (np. [1 2 3])','a vector is needed here (e.g. [1 2 3])'),
     vec3:$t('iloczyn wektorowy działa tylko w ℝ³ (3 współrzędne)','cross product only works in ℝ³ (3 coordinates)'),
+    solve:$t('do układu potrzebna jedna kolumna wyrazów wolnych','need one constants column to solve a system'),
     args:$t('zła liczba argumentów funkcji','wrong number of function arguments')}[k]||$t('błąd','error');
 }
 const C_UNITS=new Set('m s g kg dag mg t km cm mm dm µm μm nm h min ms µs μs ns N kN mN J kJ MJ eV W kW MW Pa kPa hPa MPa bar Hz kHz MHz GHz V mV kV A mA Ω kΩ K mol l L ml C rad B kB KB MB GB TB KiB MiB GiB b kb Mb Gb bit bps'.split(' '));
@@ -370,7 +427,7 @@ const C_UNIT_RE=/^(.*?[\d)\]°!%])\s*([^\s\d()[\]+\-−*·×÷/:^|'=.,]\S*)$/;
 function calcJoin(text){
   const raw=String(text).split('\n'),clean=s=>s.replace(/(^|\s)(#|\/\/).*$/,'').trim();
   const bal=s=>(s.match(/\[/g)||[]).length-(s.match(/\]/g)||[]).length,out=[];
-  const nameEq=new RegExp(`^[${C_L}][${C_L}0-9]*\\s*=$`);
+  const nameEq=new RegExp(`^(?:[${C_L}][${C_L}0-9]*\\s*=|->|→|~)$`);
   for(let i=0;i<raw.length;i++){
     let s=clean(raw[i]),j0=i;
     if(nameEq.test(s)){let k=i+1;while(k<raw.length&&!clean(raw[k]))k++;if(k<raw.length&&clean(raw[k]).startsWith('[')){s+=' '+clean(raw[k]);j0=k}}
@@ -384,17 +441,17 @@ function calcJoin(text){
   return out;
 }
 function calcLines(text,o={deg:true}){
-  const env=new Map(),decV=new Set();
+  const env=new Map(),decV=new Set();let lastMat=null;
   const known=x=>env.has(x)||C_FUN.has(x)||x==='pi'||x==='π';
   const isDec=s=>/\d[.,]\d/.test(s)||(s.match(C_IDS)||[]).some(x=>decV.has(x));
   const has=x=>env.has(x);
-  const parse=s=>{try{return calcParse(calcTokens(cNorm(s),has),has)}catch(e){if(e.message==='base'||e.message==='args')throw e;return null}};
+  const parse=s=>{try{return calcParse(calcTokens(cNorm(s),has),has)}catch(e){if(e.message==='base'||e.message==='args'||e.message==='ragged')throw e;return null}};
   const value=src=>{
     src=src.trim();
     const bm=src.match(/^(bin|hex|oct)(?:\s*\((.+)\)|\s+(.+))$/i);
     if(bm){
       const r=value(bm[2]||bm[3]);if(!r)return null;
-      if(!isFr(r.v)&&typeof r.v!=='number'||isMat(r.v)||toNum(r.v)<0)throw new CalcErr('int');
+      if(!isFr(r.v)&&typeof r.v!=='number'||isMat(r.v)||isSys(r.v)||toNum(r.v)<0)throw new CalcErr('int');
       if(!isFr(r.v))r.v=F(Math.round(r.v*1e6),1e6);
       return {...r,base:{bin:2,hex:16,oct:8}[bm[1].toLowerCase()],lit:false,litMat:false};
     }
@@ -412,11 +469,11 @@ function calcLines(text,o={deg:true}){
   };
   const show=(r,dec,short)=>{
     if(r.base)return `= ${cBaseStr(r.v,r.base)}<sub>${r.base}</sub>`;
-    return calcShow(r.v,dec,short)+(r.unit&&!isMat(r.v)?' '+escH(r.unit):'');
+    return calcShow(r.v,dec,short)+(r.unit&&!isMat(r.v)&&!isSys(r.v)?' '+escH(r.unit):'');
   };
-  const dims=v=>$t(`macierz ${v.mat.length}×${v.mat[0].length}`,`${v.mat.length}×${v.mat[0].length} matrix`);
+  const dims=v=>v.bar>0&&v.bar<v.mat[0].length?$t(`macierz ${v.mat.length}×${v.bar}|${v.mat[0].length-v.bar}`,`${v.mat.length}×${v.bar}|${v.mat[0].length-v.bar} augmented`):$t(`macierz ${v.mat.length}×${v.mat[0].length}`,`${v.mat.length}×${v.mat[0].length} matrix`);
   const fail=e=>({kind:'err',cls:'err',html:e instanceof CalcErr?calcErrText(e):$t('błąd','error')});
-  const setAns=(v,dec)=>{env.set('ans',v);if(dec)decV.add('ans');else decV.delete('ans')};
+  const setAns=(v,dec)=>{env.set('ans',v);if(dec)decV.add('ans');else decV.delete('ans');if(isMat(v))lastMat=v};
   return calcJoin(text).map(L=>{
     if(L.cont||!L.src)return null;
     let line=L.src.replace(/^(?:[a-zA-Z]|\d{1,2})[).]\s+/,'');
@@ -427,6 +484,21 @@ function calcLines(text,o={deg:true}){
     if(!line)return null;
     const ctx={env:new Map(env),deg:!!o.deg};
     try{
+      const gm=line.match(/^(?:->|→|~)\s*(.+)$/);
+      if(gm){
+        const r=value(gm[1]);if(!r||!isMat(r.v))return null;
+        if(!lastMat)return {kind:'err',cls:'err',html:$t('najpierw wpisz macierz wyżej','type a matrix above first')};
+        const toFrM=M_=>M_.every(rw_=>rw_.every(isFr))?M_:M_.map(rw_=>rw_.map(x=>isFr(x)?x:F(Math.round(toNum(x)*1e4),1e4)));
+        const prevM=lastMat,A=toFrM(prevM.mat),B=toFrM(r.v.mat),st=checkChain([A,B])[0];
+        setAns(r.v,false);
+        const gs={prev:A,cur:B,bar:r.v.bar||prevM.bar||0,st};
+        if(st.ok)return {kind:'check',cls:'ok',ok:true,gaussStep:gs,html:$t('poprawny krok Gaussa','valid Gauss step'),verdict:$t('poprawny krok','valid step'),...ctx};
+        if(st.dims)return {kind:'check',cls:'bad',ok:false,gaussStep:gs,html:$t('błąd: inny wymiar macierzy','mistake: different matrix size'),verdict:$t('błąd kroku','step error'),...ctx};
+        if(st.lost)return {kind:'check',cls:'bad',ok:false,gaussStep:gs,html:$t('błąd: rząd spadł (zgubiony wiersz)','mistake: rank dropped (lost row)'),verdict:$t('błąd kroku','step error'),...ctx};
+        const o=st.bad[0];let det=$t(`błąd w ${rw(o.i)}`,`mistake in ${rw(o.i)}`);
+        if(o.g){const wq=o.g.ok.map((v,q)=>v?null:q).filter(q=>q!==null);det+=` (${opText(o.g.d)}: `+wq.map(q=>$t(`kol. ${q+1} → ${o.g.exp[q].str()}`,`col. ${q+1} → ${o.g.exp[q].str()}`)).join(', ')+')'}
+        return {kind:'check',cls:'bad',ok:false,gaussStep:gs,html:det,verdict:$t('błąd kroku','step error'),...ctx};
+      }
       const m=line.match(C_ASG);
       if(m&&!C_FUN.has(m[1])){
         let r;
@@ -435,7 +507,7 @@ function calcLines(text,o={deg:true}){
         const dec=isDec(m[2]);
         env.set(m[1],r.v);if(dec)decV.add(m[1]);else decV.delete(m[1]);
         setAns(r.v,dec);
-        if(r.litMat)return {kind:'note',cls:'note',html:dims(r.v),name:m[1],src:r.src,dec,...ctx};
+        if(r.litMat)return {kind:'note',cls:'note',html:dims(r.v),bar:r.v.bar||0,rhs:r.v.bar?r.v.mat[0].length-r.v.bar:0,name:m[1],src:r.src,dec,...ctx};
         if(r.lit)return null;
         return {kind:'val',cls:'',html:show(r,dec),name:m[1],src:r.src,unit:r.unit,base:r.base,dec,...ctx};
       }
@@ -461,7 +533,7 @@ function calcLines(text,o={deg:true}){
       const r=value(line);if(!r)return null;
       const dec=isDec(line);
       if(!r.lit)setAns(r.v,dec);
-      if(r.litMat)return {kind:'note',cls:'note',html:dims(r.v),src:r.src,dec,...ctx};
+      if(r.litMat)return {kind:'note',cls:'note',html:dims(r.v),bar:r.v.bar||0,rhs:r.v.bar?r.v.mat[0].length-r.v.bar:0,src:r.src,dec,...ctx};
       return r.lit?null:{kind:'val',cls:'',html:show(r,dec),src:r.src,unit:r.unit,base:r.base,dec,...ctx};
     }catch(e){return fail(e)}
   });

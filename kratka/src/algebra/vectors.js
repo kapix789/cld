@@ -524,3 +524,201 @@ function vecOrtTopic(){
     body,ans:{kind:'num',v:F(norm),lab:'‖<i>u</i>‖'},sol,fr,
     hint:$t('Wzór na długość: ‖<i>u</i>‖ = √(<i>u</i><sub>1</sub><sup>2</sup> + <i>u</i><sub>2</sub><sup>2</sup> + …).','Norm formula: ‖<i>u</i>‖ = √(<i>u</i><sub>1</sub><sup>2</sup> + <i>u</i><sub>2</sub><sup>2</sup> + …).')};
 }
+
+function vecKerImTopic(){
+  let A;
+  for(;;){
+    const [m,n]=pick([[3,3],[3,4],[4,3]]),r=n===4?pick([2,2,3]):pick([1,2,2,3]);
+    const base=Array.from({length:r},()=>Array.from({length:n},()=>F(rich(-3,4))));
+    if(vRank(base)<r)continue;
+    const rows=base.slice();let fail=false;
+    while(rows.length<m){
+      let row=null;
+      for(let t=0;t<40&&!row;t++){const k=base.map(()=>rnd(-2,2));if(k.filter(x=>x).length<Math.min(2,r))continue;const c=vLinComb(k.map(x=>F(x)),base);if(c.every(x=>Math.abs(x.n)<=8)&&c.some(x=>!x.z))row=c}
+      if(!row){fail=true;break}rows.push(row);
+    }
+    if(fail)continue;
+    for(let i=rows.length-1;i>0;i--){const j=rnd(0,i);[rows[i],rows[j]]=[rows[j],rows[i]]}
+    if(planMax(elimPlan(rows,n,{down:true,norm:false}))<=12){A=rows;break}
+  }
+  const m=A.length,n=A[0].length,Ab0=A.map(r=>[...r,F(0)]),R=rref(Ab0,n),sol0=sysSolution(R,n);
+  const dimIm=R.rank,dimKer=n-dimIm;
+  const imBasis=R.piv.map(j=>A.map(r=>r[j]));
+  const kerBasis=sol0.free.map(f=>{
+    const raw=Array.from({length:n},(_,j)=>sol0.forms[j].c[f]);
+    const L=raw.reduce((a,x)=>lcmN(a,x.d),1);
+    let w=raw.map(x=>x.mul(F(L)));
+    const g=w.reduce((a,x)=>gcd(a,x.n),0)||1;
+    return w.map(x=>F(x.n/g));
+  });
+  const body=givenH([['A',A]]);
+  const sec=$t('Jądro i obraz macierzy','Kernel and image of a matrix');
+  const pivCols=R.piv.map(j=>j+1).join(', ');
+  const imTxt=`{ ${imBasis.map(vecH).join(', ')} }`;
+  const kerTxt=kerBasis.length?`{ ${kerBasis.map(vecH).join(', ')} }`:'{ <b>0</b> }';
+  const sol=()=>{
+    const rA=R.A.map(r=>r.slice(0,n));
+    return $t(`<p>Macierz <i>A</i> ma wymiar ${m}×${n}, więc zadaje przekształcenie ℝ<sup>${n}</sup> → ℝ<sup>${m}</sup>. Sprowadzamy <i>A</i> do postaci schodkowej / RREF:</p>`,
+      `<p>The matrix <i>A</i> is ${m}×${n}, so it defines a map ℝ<sup>${n}</sup> → ℝ<sup>${m}</sup>. We reduce <i>A</i> to echelon / RREF form:</p>`)
+      +rankHtml(A)
+      +`<div class="line">RREF(<i>A</i>) = ${M.html(rA)}</div>`
+      +$t(`<ul class="rules"><li><b>Obraz (im <i>A</i>):</b> wymiar to rząd macierzy: <b>dim im <i>A</i> = rz <i>A</i> = ${dimIm}</b>. Bazę im <i>A</i> tworzą kolumny bazowe (nr ${pivCols}) z oryginalnej macierzy <i>A</i>: ${imTxt}.</li><li><b>Jądro (ker <i>A</i>):</b> wymiar to liczba zmiennych swobodnych układu <i>Ax</i> = 0: <b>dim ker <i>A</i> = <i>n</i> − rz <i>A</i> = ${n} − ${dimIm} = ${dimKer}</b>.${kerBasis.length?` Przykładowa baza ker <i>A</i>: ${kerTxt}.`:` Jądro jest trywialne: ker <i>A</i> = ${kerTxt}.`}</li><li><b>Twierdzenie o rzędzie:</b> dim im <i>A</i> + dim ker <i>A</i> = ${dimIm} + ${dimKer} = ${n}.</li></ul>`,
+        `<ul class="rules"><li><b>Image (im <i>A</i>):</b> its dimension is the rank: <b>dim im <i>A</i> = rank <i>A</i> = ${dimIm}</b>. A basis of im <i>A</i> consists of the pivot columns (#${pivCols}) of the original matrix <i>A</i>: ${imTxt}.</li><li><b>Kernel (ker <i>A</i>):</b> its dimension is the number of free variables of <i>Ax</i> = 0: <b>dim ker <i>A</i> = <i>n</i> − rank <i>A</i> = ${n} − ${dimIm} = ${dimKer}</b>.${kerBasis.length?` Sample basis of ker <i>A</i>: ${kerTxt}.`:` The kernel is trivial: ker <i>A</i> = ${kerTxt}.`}</li><li><b>Rank–nullity check:</b> dim im <i>A</i> + dim ker <i>A</i> = ${dimIm} + ${dimKer} = ${n}.</li></ul>`)
+      +`<div class="line res">dim im <i>A</i> = <b>${dimIm}</b>, &nbsp; dim ker <i>A</i> = <b>${dimKer}</b></div>`;
+  };
+  const fr=()=>{
+    const g=gaussFrames(A,n,{mode:'rref',lab:'<i>A</i>',sec});
+    const colsHl=Object.fromEntries(R.piv.map(j=>[j,'res']));
+    g.frames.push({sec,t:$t(`dim im A = ${dimIm}, dim ker A = ${dimKer}`,`dim im A = ${dimIm}, dim ker A = ${dimKer}`),
+      x:$t(`W RREF mamy ${dimIm} ${pl(dimIm,'kolumnę bazową','kolumny bazowe','kolumn bazowych')} (zielone, nr ${pivCols}), więc dim im <i>A</i> = ${dimIm}. Z twierdzenia o rzędzie dim ker <i>A</i> = ${n} − ${dimIm} = ${dimKer}.`,`In RREF there ${dimIm===1?'is':'are'} ${dimIm} pivot ${dimIm===1?'column':'columns'} (green, #${pivCols}), so dim im <i>A</i> = ${dimIm}. By rank–nullity, dim ker <i>A</i> = ${n} − ${dimIm} = ${dimKer}.`),
+      B:[bd(g.A,{bar:n,lab:'RREF(<i>A</i>)',hl:{cols:colsHl}})],
+      C:[{h:`dim im <i>A</i> = ${$t('rz','rank')} <i>A</i> = <b>${dimIm}</b> &nbsp; (${$t('baza','basis')}: ${imTxt})`,full:true},
+        {h:`dim ker <i>A</i> = ${n} − ${dimIm} = <b>${dimKer}</b> &nbsp; (${$t('baza','basis')}: ${kerTxt})`,full:true}],
+      U:[{t:.4,line:0},{t:1.4,line:1}]});
+    return g.frames;
+  };
+  return {q:$t('Wyznacz wymiary obrazu i jądra macierzy <i>A</i>','Find the dimensions of the image and kernel of the matrix <i>A</i>'),
+    body,ans:{kind:'vec',v:[F(dimIm),F(dimKer)],labs:['dim im <i>A</i>','dim ker <i>A</i>']},get sol(){return sol()},fr,
+    hint:$t(`Policz rząd macierzy <i>A</i> metodą Gaussa: dim im <i>A</i> = rz <i>A</i>, a z twierdzenia o rzędzie dim ker <i>A</i> = ${n} − rz <i>A</i> (liczba kolumn minus rząd).`,`Compute rank <i>A</i> by Gaussian elimination: dim im <i>A</i> = rank <i>A</i>, and by rank–nullity dim ker <i>A</i> = ${n} − rank <i>A</i> (columns minus rank).`)};
+}
+
+function vecGsTopic(){
+  let v1,v2,d12,d11,k,proj,u2;
+  for(;;){
+    const dim=Math.random()<.25?2:3;
+    v1=Array.from({length:dim},()=>F(rnd(-2,2)));
+    if(v1.filter(x=>!x.z).length<2)continue;
+    d11=vDot(v1,v1);if(d11.n>9)continue;
+    v2=Array.from({length:dim},()=>F(rich(-4,4)));
+    if(vRank([v1,v2])<2)continue;
+    d12=vDot(v2,v1);if(d12.z)continue;
+    k=d12.div(d11);if(k.d>2||Math.abs(k.n)>4)continue;
+    proj=v1.map(x=>x.mul(k));
+    u2=v2.map((x,i)=>x.sub(proj[i]));
+    if(u2.every(x=>x.d<=2&&Math.abs(x.n)<=9)&&u2.some(x=>!x.z))break;
+  }
+  const body=vecGivenH([[vLab('v',1),v1],[vLab('v',2),v2]]);
+  const sec=$t('Ortogonalizacja Grama–Schmidta','Gram–Schmidt orthogonalization');
+  const dot12Expr=v2.map((x,i)=>`${fmt(x)}·${fmt(v1[i])}`).join(' + ');
+  const dot11Expr=v1.map(x=>`${fmt(x)}<sup>2</sup>`).join(' + ');
+  const chkExpr=v1.map((x,i)=>`${fmt(x)}·${fmt(u2[i])}`).join(' + ');
+  const sol=$t(`<p>Przyjmujemy <i>u</i><sub>1</sub> = <i>v</i><sub>1</sub> = ${vecH(v1)}. Od wektora <i>v</i><sub>2</sub> odejmujemy jego rzut ortogonalny na <i>u</i><sub>1</sub>:</p>`,
+    `<p>Set <i>u</i><sub>1</sub> = <i>v</i><sub>1</sub> = ${vecH(v1)}. Subtract from <i>v</i><sub>2</sub> its orthogonal projection onto <i>u</i><sub>1</sub>:</p>`)
+    +`<div class="line"><i>u</i><sub>2</sub> = <i>v</i><sub>2</sub> − <span class="fr"><span>⟨<i>v</i><sub>2</sub>, <i>u</i><sub>1</sub>⟩</span><span>⟨<i>u</i><sub>1</sub>, <i>u</i><sub>1</sub>⟩</span></span> · <i>u</i><sub>1</sub></div>`
+    +`<div class="line">⟨<i>v</i><sub>2</sub>, <i>u</i><sub>1</sub>⟩ = ${dot12Expr} = <b>${d12.html()}</b></div>`
+    +`<div class="line">⟨<i>u</i><sub>1</sub>, <i>u</i><sub>1</sub>⟩ = ${dot11Expr} = <b>${d11.html()}</b></div>`
+    +`<div class="line"><i>k</i> = <span class="fr"><span>${d12.html()}</span><span>${d11.html()}</span></span> = <b>${k.html()}</b> &nbsp;⇒&nbsp; ${fmt(k)} · ${vecH(v1)} = ${vecH(proj)}</div>`
+    +`<div class="line res"><i>u</i><sub>2</sub> = ${vecH(v2)} − ${vecH(proj)} = <b>${vecH(u2)}</b></div>`
+    +`<p class="mute">${$t('Sprawdzenie ortogonalności:','Orthogonality check:')} ⟨<i>u</i><sub>1</sub>, <i>u</i><sub>2</sub>⟩ = ${chkExpr} = 0.</p>`;
+  const fr=()=>[
+    {sec,t:$t('Wzór Grama–Schmidta','Gram–Schmidt formula'),
+      x:$t('Pierwszy wektor bazy ortogonalnej to <i>u</i><sub>1</sub> = <i>v</i><sub>1</sub>. Drugi powstaje przez odjęcie od <i>v</i><sub>2</sub> składowej równoległej do <i>u</i><sub>1</sub>.','The first orthogonal vector is <i>u</i><sub>1</sub> = <i>v</i><sub>1</sub>. The second comes from subtracting the component of <i>v</i><sub>2</sub> parallel to <i>u</i><sub>1</sub>.'),
+      S:body+`<div class="eq"><i>u</i><sub>2</sub> = <i>v</i><sub>2</sub> − <span class="fr"><span>⟨<i>v</i><sub>2</sub>, <i>u</i><sub>1</sub>⟩</span><span>⟨<i>u</i><sub>1</sub>, <i>u</i><sub>1</sub>⟩</span></span> · <i>u</i><sub>1</sub></div>`},
+    {sec,t:$t('Liczymy iloczyny skalarne i współczynnik <i>k</i>','Computing the dot products and coefficient <i>k</i>'),
+      x:$t('Liczymy licznik ⟨<i>v</i><sub>2</sub>, <i>u</i><sub>1</sub>⟩ oraz mianownik ⟨<i>u</i><sub>1</sub>, <i>u</i><sub>1</sub>⟩ = ‖<i>u</i><sub>1</sub>‖<sup>2</sup>.','Compute the numerator ⟨<i>v</i><sub>2</sub>, <i>u</i><sub>1</sub>⟩ and the denominator ⟨<i>u</i><sub>1</sub>, <i>u</i><sub>1</sub>⟩ = ‖<i>u</i><sub>1</sub>‖<sup>2</sup>.'),
+      C:[{h:`⟨<i>v</i><sub>2</sub>, <i>u</i><sub>1</sub>⟩ = ${dot12Expr} = <b>${d12.html()}</b>`,full:true},
+        {h:`⟨<i>u</i><sub>1</sub>, <i>u</i><sub>1</sub>⟩ = ${dot11Expr} = <b>${d11.html()}</b>`,full:true},
+        {h:`<i>k</i> = ${d12.html()} : ${d11.html()} = <b>${k.html()}</b>`,full:true}],
+      U:[{t:.4,line:0},{t:1.3,line:1},{t:2.2,line:2}]},
+    {sec,t:$t('Odejmujemy rzut od <i>v</i><sub>2</sub>','Subtracting the projection from <i>v</i><sub>2</sub>'),
+      x:$t('Mnożymy <i>u</i><sub>1</sub> przez <i>k</i> i odejmujemy od <i>v</i><sub>2</sub> po współrzędnych. Na koniec sprawdzamy, czy ⟨<i>u</i><sub>1</sub>, <i>u</i><sub>2</sub>⟩ = 0.','Multiply <i>u</i><sub>1</sub> by <i>k</i> and subtract from <i>v</i><sub>2</sub> coordinate by coordinate. Finally check that ⟨<i>u</i><sub>1</sub>, <i>u</i><sub>2</sub>⟩ = 0.'),
+      C:[{h:`<i>k</i> · <i>u</i><sub>1</sub> = ${fmt(k)} · ${vecH(v1)} = ${vecH(proj)}`,full:true},
+        {h:`<i>u</i><sub>2</sub> = ${vecH(v2)} − ${vecH(proj)} = <b>${vecH(u2)}</b>`,full:true},
+        {h:`${$t('Sprawdzenie:','Check:')} ⟨<i>u</i><sub>1</sub>, <i>u</i><sub>2</sub>⟩ = ${chkExpr} = <b>0</b>`,full:true}],
+      U:[{t:.4,line:0},{t:1.3,line:1},{t:2.2,line:2}]}
+  ];
+  return {q:$t('Wyznacz drugi wektor ortogonalny <i>u</i><sub>2</sub> metodą Grama–Schmidta (dla <i>u</i><sub>1</sub> = <i>v</i><sub>1</sub>)','Find the second orthogonal vector <i>u</i><sub>2</sub> using Gram–Schmidt (with <i>u</i><sub>1</sub> = <i>v</i><sub>1</sub>)'),
+    body,ans:{kind:'vec',v:u2,lab:'<i>u</i><sub>2</sub>',tuple:true},sol,fr,
+    hint:$t('Skorzystaj ze wzoru <i>u</i><sub>2</sub> = <i>v</i><sub>2</sub> − (⟨<i>v</i><sub>2</sub>, <i>v</i><sub>1</sub>⟩ / ⟨<i>v</i><sub>1</sub>, <i>v</i><sub>1</sub>⟩) · <i>v</i><sub>1</sub>. Na końcu sprawdź, że ⟨<i>v</i><sub>1</sub>, <i>u</i><sub>2</sub>⟩ = 0.','Use the formula <i>u</i><sub>2</sub> = <i>v</i><sub>2</sub> − (⟨<i>v</i><sub>2</sub>, <i>v</i><sub>1</sub>⟩ / ⟨<i>v</i><sub>1</sub>, <i>v</i><sub>1</sub>⟩) · <i>v</i><sub>1</sub>. At the end verify ⟨<i>v</i><sub>1</sub>, <i>u</i><sub>2</sub>⟩ = 0.')};
+}
+
+function genEig2(){
+  for(;;){
+    let l1=rnd(-5,5),l2=rnd(-5,5);
+    if(l1===l2)continue;
+    if(l1>l2)[l1,l2]=[l2,l1];
+    const P=unimod2(),Pi=M.inv(P);
+    if(!Pi||P[0][0].z||P[1][0].z)continue;
+    const D=M.ints([[l1,0],[0,l2]]),A=M.mul(M.mul(P,D),Pi);
+    if(A[0][1].z||A[1][0].z)continue;
+    if(A.flat().every(x=>x.d===1&&Math.abs(x.n)<=10)){
+      const normV=c=>{const g=gcd(c[0].n,c[1].n)||1;let w=c.map(x=>F(x.n/g));if(w[0].n<0)w=w.map(x=>x.neg());return w};
+      const v1=normV([P[0][0],P[1][0]]),v2=[P[0][1],P[1][1]];
+      if(!v2[0].z&&!v2[1].z&&Math.random()<.5)return {A,l1:F(l1),l2:F(l2),lam:F(l2),v:normV(v2)};
+      return {A,l1:F(l1),l2:F(l2),lam:F(l1),v:v1};
+    }
+  }
+}
+const diagLam=a=>a.z?'−<i>λ</i>':`${a.html()} − <i>λ</i>`;
+const quadLam=(b,c)=>{
+  let s='<i>λ</i><sup>2</sup>';
+  if(!b.z)s+=(b.n<0?' − ':' + ')+(b.abs().one?'':b.abs().html())+'<i>λ</i>';
+  if(!c.z)s+=(c.n<0?' − ':' + ')+c.abs().html();
+  return s;
+};
+function vecEigTopic(){
+  const {A,l1,l2}=genEig2();
+  const tr=A[0][0].add(A[1][1]),dt=detF(A),b=tr.neg(),delta=tr.mul(tr).sub(F(4).mul(dt)),sq=l2.sub(l1);
+  const Mlam=[[diagLam(A[0][0]),A[0][1].html()],[A[1][0].html(),diagLam(A[1][1])]];
+  const body=givenH([['A',A]]);
+  const sec=$t('Wartości własne 2×2','Eigenvalues 2×2');
+  const poly=quadLam(b,dt);
+  const sol=$t('<p>Wartości własne to pierwiastki wielomianu charakterystycznego det(<i>A</i> − <i>λI</i>) = 0:</p>','<p>Eigenvalues are the roots of the characteristic polynomial det(<i>A</i> − <i>λI</i>) = 0:</p>')
+    +`<div class="line">det(<i>A</i> − <i>λI</i>) = ${matH(Mlam,{det:true})} = (${diagLam(A[0][0])})(${diagLam(A[1][1])}) − ${fmt(A[0][1])}·${fmt(A[1][0])} = 0</div>`
+    +`<div class="line">${poly} = 0 &nbsp; <span class="mute">(tr <i>A</i> = ${tr.html()}, det <i>A</i> = ${dt.html()})</span></div>`
+    +`<div class="line">Δ = (${b.html()})<sup>2</sup> − 4·1·${fmt(dt)} = ${delta.html()}, &nbsp; √Δ = ${sq.html()}</div>`
+    +`<div class="line res"><i>λ</i><sub>1</sub> = <span class="fr"><span>${tr.html()} − ${sq.html()}</span><span>2</span></span> = <b>${l1.html()}</b>, &nbsp; <i>λ</i><sub>2</sub> = <span class="fr"><span>${tr.html()} + ${sq.html()}</span><span>2</span></span> = <b>${l2.html()}</b></div>`
+    +`<p class="mute">${$t('Szybkie sprawdzenie:','Quick check:')} <i>λ</i><sub>1</sub> + <i>λ</i><sub>2</sub> = ${l1.add(l2).html()} = tr <i>A</i>, &nbsp; <i>λ</i><sub>1</sub>·<i>λ</i><sub>2</sub> = ${l1.mul(l2).html()} = det <i>A</i>.</p>`;
+  const fr=()=>[
+    {sec,t:$t('Równanie charakterystyczne det(<i>A</i> − <i>λI</i>) = 0','Characteristic equation det(<i>A</i> − <i>λI</i>) = 0'),
+      x:$t('Odejmujemy <i>λ</i> od przekątnej macierzy <i>A</i> i przyrównujemy wyznacznik do zera.','Subtract <i>λ</i> from the diagonal of <i>A</i> and set the determinant to zero.'),
+      B:[bd(A,{lab:'<i>A</i>'}),bd(Mlam,{det:true,lab:'det(<i>A</i> − <i>λI</i>)'})],J:['→']},
+    {sec,t:$t('Wielomian charakterystyczny','Characteristic polynomial'),
+      x:$t('Rozwijamy wyznacznik 2×2. Dla macierzy 2×2 zawsze wychodzi <i>λ</i><sup>2</sup> − (tr <i>A</i>)<i>λ</i> + det <i>A</i> = 0.','Expand the 2×2 determinant. For a 2×2 matrix this always gives <i>λ</i><sup>2</sup> − (tr <i>A</i>)<i>λ</i> + det <i>A</i> = 0.'),
+      C:[{h:`(${diagLam(A[0][0])})(${diagLam(A[1][1])}) − ${fmt(A[0][1])}·${fmt(A[1][0])} = 0`,full:true},
+        {h:`<b>${poly} = 0</b>`,full:true}],
+      U:[{t:.4,line:0},{t:1.4,line:1}]},
+    {sec,t:$t('Rozwiązujemy równanie kwadratowe','Solving the quadratic equation'),
+      x:$t('Liczymy deltę i dwa pierwiastki. Na końcu warto sprawdzić wzory Viète’a: suma równa śladowi, iloczyn równy wyznacznikowi.','Compute the discriminant and both roots. Finally check Vieta’s formulas: sum equals trace, product equals determinant.'),
+      C:[{h:`Δ = ${delta.html()}, &nbsp; √Δ = ${sq.html()}`,full:true},
+        {h:`<i>λ</i><sub>1</sub> = <b>${l1.html()}</b>, &nbsp; <i>λ</i><sub>2</sub> = <b>${l2.html()}</b>`,full:true},
+        {h:`${$t('Sprawdzenie:','Check:')} ${l1.html()} + ${fmt(l2)} = ${tr.html()} = tr <i>A</i>, &nbsp; ${fmt(l1)}·${fmt(l2)} = ${dt.html()} = det <i>A</i>`,full:true}],
+      U:[{t:.4,line:0},{t:1.3,line:1},{t:2.2,line:2}]}
+  ];
+  return {q:$t('Wyznacz wartości własne macierzy <i>A</i>','Find the eigenvalues of the matrix <i>A</i>'),
+    body,ans:{kind:'vec',v:[l1,l2],labs:['<i>λ</i><sub>1</sub>','<i>λ</i><sub>2</sub>'],unordered:true},sol,fr,
+    hint:$t('Ułóż i rozwiąż równanie det(<i>A</i> − <i>λI</i>) = 0 (dla 2×2 to <i>λ</i><sup>2</sup> − (tr <i>A</i>)<i>λ</i> + det <i>A</i> = 0).','Set up and solve det(<i>A</i> − <i>λI</i>) = 0 (for 2×2 it is <i>λ</i><sup>2</sup> − (tr <i>A</i>)<i>λ</i> + det <i>A</i> = 0).')};
+}
+
+function vecEigVecTopic(){
+  const {A,lam,v}=genEig2();
+  const B=[[A[0][0].sub(lam),A[0][1]],[A[1][0],A[1][1].sub(lam)]];
+  const Ab=B.map(r=>[...r,F(0)]),names=['v1','v2'];
+  const Av=[A[0][0].mul(v[0]).add(A[0][1].mul(v[1])),A[1][0].mul(v[0]).add(A[1][1].mul(v[1]))];
+  const body=givenH([['A',A]])+`<div class="eq"><i>λ</i> = ${lam.html()}</div>`;
+  const sec=$t('Wektor własny 2×2','Eigenvector 2×2');
+  const sol=()=>{
+    const g=gaussSys(Ab,names);
+    return $t(`<p>Wektor własny <i>v</i> ≠ <b>0</b> dla <i>λ</i> = ${lam.html()} spełnia równanie (<i>A</i> − <i>λI</i>)<i>v</i> = 0. Liczymy macierz <i>A</i> − <i>λI</i>:</p>`,
+      `<p>An eigenvector <i>v</i> ≠ <b>0</b> for <i>λ</i> = ${lam.html()} satisfies (<i>A</i> − <i>λI</i>)<i>v</i> = 0. Compute <i>A</i> − <i>λI</i>:</p>`)
+      +`<div class="line"><i>A</i> − ${fmt(lam)}<i>I</i> = ${M.html(B)}</div>`
+      +g.html
+      +$t(`<p>Wybieramy dowolną niezerową wartość parametru (np. taką, żeby uniknąć ułamków):</p>`,`<p>Choose any nonzero value of the free parameter (e.g. to avoid fractions):</p>`)
+      +`<div class="line res"><i>v</i> = <b>${vecH(v)}</b> <span class="mute">${$t('(albo dowolna niezerowa wielokrotność <i>t</i>·<i>v</i>)','(or any nonzero multiple <i>t</i>·<i>v</i>)')}</span></div>`
+      +`<p class="mute">${$t('Sprawdzenie:','Check:')} <i>Av</i> = ${vecH(Av)} = ${fmt(lam)}·${vecH(v)} = <i>λv</i>.</p>`;
+  };
+  const fr=()=>{
+    const out=[{sec,t:$t(`Obliczamy macierz A − λI dla λ = ${lam.html()}`,`Computing A − λI for λ = ${lam.html()}`),
+      x:$t(`Odejmujemy <i>λ</i> = ${lam.html()} od elementów na przekątnej macierzy <i>A</i>. Rozwiązujemy układ jednorodny (<i>A</i> − <i>λI</i>)<i>v</i> = 0.`,`Subtract <i>λ</i> = ${lam.html()} from the diagonal entries of <i>A</i>, then solve the homogeneous system (<i>A</i> − <i>λI</i>)<i>v</i> = 0.`),
+      B:[bd(A,{lab:'<i>A</i>'}),bd(B,{lab:`<i>A</i> − ${fmt(lam)}<i>I</i>`})],J:['→']}];
+    out.push(...sysGaussFrames(Ab,names,sec,true));
+    out.push({sec,t:$t(`Przykładowy wektor własny: v = ${vecH(v)}`,`Sample eigenvector: v = ${vecH(v)}`),
+      x:$t('Każda niezerowa wielokrotność wektora bazowego jest poprawnym wektorem własnym. Sprawdzamy warunek <i>Av</i> = <i>λv</i>.','Any nonzero multiple of the basis vector is a valid eigenvector. Verify the condition <i>Av</i> = <i>λv</i>.'),
+      C:[{h:`<i>v</i> = <b>${vecH(v)}</b>`,full:true},{h:`<i>Av</i> = ${vecH(Av)} = ${fmt(lam)}·${vecH(v)} = <i>λv</i>`,full:true}],
+      U:[{t:.4,line:0},{t:1.4,line:1}]});
+    return out;
+  };
+  return {q:$t(`Wyznacz dowolny niezerowy wektor własny dla <i>λ</i> = ${lam.html()}`,`Find any nonzero eigenvector for <i>λ</i> = ${lam.html()}`),
+    body,ans:{kind:'vec',v,lab:'<i>v</i>',tuple:true,collinear:true},get sol(){return sol()},fr,
+    hint:$t(`Odejmij <i>λ</i> = ${lam.html()} od przekątnej macierzy <i>A</i>, rozwiąż (<i>A</i> − <i>λI</i>)<i>v</i> = 0 i podstaw dowolną niezerową liczbę za parametr.`,`Subtract <i>λ</i> = ${lam.html()} from the diagonal of <i>A</i>, solve (<i>A</i> − <i>λI</i>)<i>v</i> = 0, and substitute any nonzero number for the parameter.`)};
+}

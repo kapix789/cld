@@ -491,5 +491,23 @@ x - y + 2z = 5
 </ul>
 ⟧</div>
 
+<div class="thm">⟦
+<div class="thm-h">Wzory · jądro i obraz, Gram–Schmidt, wartości i wektory własne</div>
+<ul class="rules">
+<li><b>Twierdzenie o rzędzie (macierz <i>m</i>×<i>n</i>):</b> <span class="f">dim im <i>A</i> = rz <i>A</i></span>, <span class="f">dim ker <i>A</i> = <i>n</i> − rz <i>A</i></span>, czyli <span class="f">dim im <i>A</i> + dim ker <i>A</i> = <i>n</i></span>. Bazą im <i>A</i> są kolumny bazowe oryginalnej macierzy <i>A</i>; ker <i>A</i> to zbiór rozwiązań <span class="f"><i>Ax</i> = 0</span>.</li>
+<li><b>Ortogonalizacja Grama–Schmidta:</b> <span class="f"><i>u</i><sub>1</sub> = <i>v</i><sub>1</sub></span>, <span class="f"><i>u</i><sub>2</sub> = <i>v</i><sub>2</sub> − (⟨<i>v</i><sub>2</sub>, <i>u</i><sub>1</sub>⟩ / ⟨<i>u</i><sub>1</sub>, <i>u</i><sub>1</sub>⟩) · <i>u</i><sub>1</sub></span>. Sprawdzenie: <span class="f">⟨<i>u</i><sub>1</sub>, <i>u</i><sub>2</sub>⟩ = 0</span>.</li>
+<li><b>Wartości własne:</b> pierwiastki równania <span class="f">det(<i>A</i> − <i>λI</i>) = 0</span>. Dla macierzy 2×2: <span class="f"><i>λ</i><sup>2</sup> − (tr <i>A</i>)<i>λ</i> + det <i>A</i> = 0</span> (oraz <span class="f"><i>λ</i><sub>1</sub> + <i>λ</i><sub>2</sub> = tr <i>A</i></span>, <span class="f"><i>λ</i><sub>1</sub><i>λ</i><sub>2</sub> = det <i>A</i></span>).</li>
+<li><b>Wektor własny dla <i>λ</i>:</b> dowolny <b>niezerowy</b> wektor <i>v</i> spełniający <span class="f">(<i>A</i> − <i>λI</i>)<i>v</i> = 0</span>, czyli <span class="f"><i>Av</i> = <i>λv</i></span>.</li>
+</ul>
+⫽
+<div class="thm-h">Formulas · kernel and image, Gram–Schmidt, eigenvalues and eigenvectors</div>
+<ul class="rules">
+<li><b>Rank–nullity (<i>m</i>×<i>n</i> matrix):</b> <span class="f">dim im <i>A</i> = rank <i>A</i></span>, <span class="f">dim ker <i>A</i> = <i>n</i> − rank <i>A</i></span>, so <span class="f">dim im <i>A</i> + dim ker <i>A</i> = <i>n</i></span>. Pivot columns of the original matrix <i>A</i> form a basis of im <i>A</i>; ker <i>A</i> is the solution set of <span class="f"><i>Ax</i> = 0</span>.</li>
+<li><b>Gram–Schmidt orthogonalization:</b> <span class="f"><i>u</i><sub>1</sub> = <i>v</i><sub>1</sub></span>, <span class="f"><i>u</i><sub>2</sub> = <i>v</i><sub>2</sub> − (⟨<i>v</i><sub>2</sub>, <i>u</i><sub>1</sub>⟩ / ⟨<i>u</i><sub>1</sub>, <i>u</i><sub>1</sub>⟩) · <i>u</i><sub>1</sub></span>. Check: <span class="f">⟨<i>u</i><sub>1</sub>, <i>u</i><sub>2</sub>⟩ = 0</span>.</li>
+<li><b>Eigenvalues:</b> roots of <span class="f">det(<i>A</i> − <i>λI</i>) = 0</span>. For a 2×2 matrix: <span class="f"><i>λ</i><sup>2</sup> − (tr <i>A</i>)<i>λ</i> + det <i>A</i> = 0</span> (with <span class="f"><i>λ</i><sub>1</sub> + <i>λ</i><sub>2</sub> = tr <i>A</i></span>, <span class="f"><i>λ</i><sub>1</sub><i>λ</i><sub>2</sub> = det <i>A</i></span>).</li>
+<li><b>Eigenvector for <i>λ</i>:</b> any <b>nonzero</b> vector <i>v</i> solving <span class="f">(<i>A</i> − <i>λI</i>)<i>v</i> = 0</span>, i.e. <span class="f"><i>Av</i> = <i>λv</i></span>.</li>
+</ul>
+⟧</div>
+
 </div>
 </section>
