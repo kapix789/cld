@@ -184,8 +184,26 @@ $('#sysBtn').onclick=runSys;
 function fillCheat(){
   const {Ab,names}=parseSystem('2x + y - z = 3\nx - y + 2z = 5\n3x + 2y + z = 10'),nv=names.length;
   $('#chSys').innerHTML=`${sysHtml(abRows(Ab,nv),names)} &nbsp;⇔&nbsp; <span class="m">${matH(Ab.map(r=>r.slice(0,nv)))} · ${colH(names)} = ${matH(Ab.map(r=>[r[nv]]))}</span>`;
+  const sarA=M.ints([[-2,2,1],[3,-4,-1],[-4,3,3]]),sarH=detLines(sarA);
+  if($('#lecSarrus'))$('#lecSarrus').innerHTML=sarH;
+  if($('#lecSarrusEn'))$('#lecSarrusEn').innerHTML=sarH;
 }
+if($('#lecNav'))$('#lecNav').addEventListener('click',e=>{
+  const b=e.target.closest('[data-lec]');if(!b)return;
+  const v=b.dataset.lec;
+  $$('#lecNav [data-lec]').forEach(c=>{const on=c===b;c.classList.toggle('on',on);c.setAttribute('aria-pressed',on)});
+  $$('[data-view="wyklad"] [data-ch]').forEach(ch=>{ch.hidden=v!=='all'&&ch.dataset.ch!==v});
+});
+const LEC_DEMOS={
+  mul:()=>play(()=>mulFrames(M.ints([[1,2],[3,4]]),M.ints([[2,0],[1,5]]),{a:'<i>A</i>',b:'<i>B</i>',c:'<i>AB</i>'}).frames,$t('Mnożenie macierzy A·B','Matrix multiplication A·B')),
+  sarrus:()=>play(()=>{const p=OPT.det;OPT.det='sarrus';try{return detFrames(M.ints([[-2,2,1],[3,-4,-1],[-4,3,3]]),'det <i>A</i>',$t('Metoda Sarrusa','Sarrus’ rule'),true)}finally{OPT.det=p}},$t('Wyznacznik 3×3 (Sarrus)','3×3 determinant (Sarrus)')),
+  laplace:()=>play(()=>laplaceFrames(M.ints([[2,0,1],[3,4,0],[1,0,5]]),'det <i>A</i>',$t('Rozwinięcie Laplace’a','Laplace expansion')),$t('Wyznacznik 3×3 (Laplace)','3×3 determinant (Laplace)')),
+  inv:()=>play(()=>invFrames(M.ints([[2,1],[5,3]]),'<i>A</i>','<i>A</i><sup>−1</sup>',$t('Macierz odwrotna','Inverse matrix')).frames,$t('Macierz odwrotna [A | I]','Inverse matrix [A | I]'),null,{noFrac:true}),
+  gauss:()=>play(()=>sysGaussFrames(M.ints([[1,2,-1,3],[2,5,-1,8],[-1,-1,3,1]]),['x','y','z']),$t('Metoda Gaussa','Gaussian elimination'),null,{noFrac:true}),
+  rref:()=>play(()=>gaussFrames(M.ints([[1,2,1],[2,4,2],[1,3,2]]),3,{mode:'rref',lab:'<i>A</i>',sec:$t('Jądro i obraz','Kernel and image')}).frames,$t('RREF i rząd macierzy','RREF and matrix rank'),null,{noFrac:true})
+};
 document.addEventListener('click',e=>{
+  const d=e.target.closest&&e.target.closest('[data-demo]');if(d&&LEC_DEMOS[d.dataset.demo]){LEC_DEMOS[d.dataset.demo]();return}
   const b=e.target.closest&&e.target.closest('[data-gst]');if(!b)return;
   const box=b.closest('[data-gst-box]');box.querySelectorAll('[data-gst]').forEach(c=>c.classList.toggle('on',c===b));
   sysMode(box.dataset.gstBox,b.dataset.gst);

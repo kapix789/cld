@@ -24,6 +24,7 @@ const R={subj:null,view:null};
 const BASE_VIEWS=[{id:'cwiczenia',name:'Ćwiczenia',en:'Practice'},{id:'sprawdzian',name:'Sprawdzian',en:'Test'},{id:'postep',name:'Postęp',en:'Progress'}];
 function viewsOf(S){
   const v=S.topics.length?BASE_VIEWS.slice():[];
+  if(S.lecture)v.push({id:'wyklad',name:S.lecture.name,en:S.lecture.en});
   if(S.sheet)v.push({id:'sciaga',name:S.sheet.name,en:S.sheet.en});
   return v.concat(S.tools.map(t=>({...t,tool:true})));
 }

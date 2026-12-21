@@ -259,6 +259,18 @@ sup{font-size:.68em;line-height:0}
 .mat .hl{color:var(--pen);font-weight:600}
 .mat>.mk-bad{background:var(--red-soft);color:var(--red);font-weight:700}
 .mat>.mk-ok{color:var(--green)}
+.sar-block{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin:8px 0}
+.sar-wrap{position:relative;display:inline-block;font-family:var(--f-math);font-size:16px;font-variant-numeric:tabular-nums;max-width:100%;overflow-x:auto}
+.sar-grid{position:relative;display:grid;grid-template-columns:repeat(5,minmax(2.4em,1fr));grid-template-rows:repeat(3,1fr);align-items:center;justify-items:center;padding:3px 4px}
+.sar-grid>span{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;min-height:2.05em;padding:1px 6px;text-shadow:0 0 4px var(--paper),0 0 8px var(--paper)}
+.sar-grid>.sar-cp{color:var(--ink-2);opacity:.78}
+.sar-svg{position:absolute;inset:3px 4px;width:calc(100% - 8px);height:calc(100% - 6px);pointer-events:none;overflow:visible}
+.sar-bar{stroke:var(--ink);stroke-width:1.5;vector-effect:non-scaling-stroke}
+.sar-lp{stroke:var(--green);stroke-width:1.8;stroke-opacity:.42;fill:none;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.sar-ln{stroke:var(--red);stroke-width:1.8;stroke-opacity:.42;stroke-dasharray:4 3;fill:none;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.sar-p{color:var(--green);font-weight:600}
+.sar-n{color:var(--red);font-weight:600}
+.sar-note{flex:1 1 220px;font-size:13.5px;color:var(--ink-2);line-height:1.45}
 .fr{display:inline-flex;flex-direction:column;vertical-align:middle;font-size:.78em;line-height:1.1;text-align:center}
 .fr>span:first-child{border-bottom:1px solid currentColor;padding:0 2px}
 .given{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:center;margin:4px 0}
@@ -635,6 +647,28 @@ button.nb-pn:hover,button.nb-pn[aria-expanded="true"]{border-color:var(--rule);b
 .nb-taskpop{max-height:34vh;overflow:auto;padding:10px 16px;background:var(--side);border-bottom:1px solid var(--rule)}
 .nb-taskpop .task-q{font-size:15.5px;margin-bottom:6px}
 .nb-taskpop .sheet{margin:6px 0 0;padding:10px}
+.lec-nav{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 20px}
+.lec-nav button{padding:6px 11px;border:1px solid var(--rule);border-radius:3px;background:var(--paper);color:var(--ink-2);font:500 13.5px var(--f-ui);cursor:pointer}
+.lec-nav button:hover{border-color:var(--ink-3);color:var(--ink)}
+.lec-nav button.on{border-color:var(--pen);background:var(--pen-soft);color:var(--pen);font-weight:600}
+.lec-ch{border:1px solid var(--rule);border-radius:4px;background:var(--paper);padding:20px 22px;margin:0 0 18px}
+.lec-ch h2{font-size:20px;margin:2px 0 10px}
+.lec-ch h3{font-size:13.5px;margin:18px 0 8px;color:var(--ink-2);text-transform:uppercase;letter-spacing:.05em}
+.lec-ch p{margin:0 0 10px}
+.lec-gloss{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin:12px 0 14px}
+.lec-term{padding:11px 13px;border:1px solid var(--rule);border-radius:3px;background:var(--side)}
+.lec-term b{display:block;margin-bottom:3px;color:var(--ink);font-size:15px}
+.lec-term p{margin:0;font-size:14px;color:var(--ink-2);line-height:1.45}
+.lec-ex{margin:12px 0 14px;padding:14px 16px;border:1px solid var(--rule);border-left:3px solid var(--pen);border-radius:3px;background-color:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px}
+.lec-ex-h{font-size:12.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--pen);margin-bottom:8px}
+.lec-ex .line{margin:5px 0}
+.lec-tip{margin:12px 0;padding:11px 14px;border-radius:3px;background:var(--pen-soft);border-left:3px solid var(--pen);font-size:14.5px}
+.lec-warn{margin:12px 0;padding:11px 14px;border-radius:3px;background:var(--amber-soft);border-left:3px solid var(--amber);font-size:14.5px}
+.lec-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin:10px 0 14px}
+.lec-card{padding:10px 12px;border:1px solid var(--rule);border-radius:3px;background:var(--side);font-size:14px}
+.lec-card b{display:block;margin-bottom:3px}
+.lec-act{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--grid)}
+@media (max-width:639px){.lec-ch{padding:14px}.lec-ex{padding:11px 12px}}
 </style>
 </head>
 <body>
@@ -1317,6 +1351,353 @@ x - y + 2z = 5
 </div></div>
 
 </div>
+</section>
+
+<section data-view="wyklad" data-subj="algebra" hidden>
+<div class="vh">
+<div class="eyebrow"><span data-ln="pl">Algebra liniowa · wykład od zera</span><span data-ln="en">Linear algebra · lessons from scratch</span></div>
+<h1><span data-ln="pl">Wykład: jak to działa i jak rozwiązywać zadania</span><span data-ln="en">Lessons: how it works and how to solve tasks</span></h1>
+<p class="lead"><span data-ln="pl">Wyjaśnienia po ludzku, bez zbędnego żargonu: co znaczą symbole (wektor, skalar, ℝ, ℤ), jak liczyć krok po kroku i na co uważać na kolokwium. Z każdego rozdziału możesz od razu uruchomić animację albo przejść do ćwiczeń.</span><span data-ln="en">Plain-language explanations without heavy jargon: what the symbols mean (vector, scalar, ℝ, ℤ), how to compute step by step, and what to watch out for on exams. From every chapter you can launch an animation or jump straight into practice.</span></p>
+</div>
+
+<div class="lec-nav" id="lecNav" role="tablist" aria-label="Rozdziały wykładu" data-al-pl="Rozdziały wykładu" data-al-en="Lesson chapters">
+<button type="button" data-lec="all" class="on" aria-pressed="true"><span data-ln="pl">Wszystkie rozdziały</span><span data-ln="en">All chapters</span></button>
+<button type="button" data-lec="1" aria-pressed="false"><span data-ln="pl">1. Słowniczek od zera</span><span data-ln="en">1. Glossary from scratch</span></button>
+<button type="button" data-lec="2" aria-pressed="false"><span data-ln="pl">2. Macierze i mnożenie</span><span data-ln="en">2. Matrices &amp; multiplication</span></button>
+<button type="button" data-lec="3" aria-pressed="false"><span data-ln="pl">3. Wyznaczniki i Sarrus</span><span data-ln="en">3. Determinants &amp; Sarrus</span></button>
+<button type="button" data-lec="4" aria-pressed="false"><span data-ln="pl">4. Odwrotna i równania</span><span data-ln="en">4. Inverse &amp; equations</span></button>
+<button type="button" data-lec="5" aria-pressed="false"><span data-ln="pl">5. Układy i Gauss</span><span data-ln="en">5. Systems &amp; Gauss</span></button>
+<button type="button" data-lec="6" aria-pressed="false"><span data-ln="pl">6. Przestrzenie wektorowe</span><span data-ln="en">6. Vector spaces</span></button>
+<button type="button" data-lec="7" aria-pressed="false"><span data-ln="pl">7. Iloczyn, jądro i własne</span><span data-ln="en">7. Dot, ker/im &amp; eigen</span></button>
+</div>
+
+<article class="lec-ch" data-ch="1">
+<div class="eyebrow"><span data-ln="pl">Rozdział 1</span><span data-ln="en">Chapter 1</span></div>
+<h2><span data-ln="pl">Słowniczek od zera — co w ogóle znaczą te słowa?</span><span data-ln="en">Glossary from scratch — what do these words even mean?</span></h2>
+<div data-ln="pl">
+<p>Na wykładzie z algebry często od razu padają słowa „skalar”, „zamkniętość” albo „przestrzeń ℝ<sup>3</sup>”, choć stoją za nimi bardzo proste rzeczy:</p>
+<div class="lec-gloss">
+<div class="lec-term"><b>Wektor</b><p>Po prostu uporządkowana lista liczb (współrzędnych), np. <span class="f">(1, −2, 3)</span>. Zapis <span class="f"><i>v</i> ∈ ℝ<sup>3</sup></span> znaczy tyle co: „<i>v</i> to trójka zwykłych liczb”.</p></div>
+<div class="lec-term"><b>Skalar</b><p>Zwykła <b>liczba</b> (dowolna rzeczywista z ℝ: np. 2, −1, 0, 1/2, π). Nazwa bierze się ze „skalowania” wektora — mnożysz przez nią każdą współrzędną: <span class="f">2 · (1, 3, 0) = (2, 6, 0)</span>.</p></div>
+<div class="lec-term"><b>ℝ kontra ℤ</b><p><b>ℝ</b> to wszystkie liczby rzeczywiste (całkowite, ułamki, ujemne, pierwiastki). <b>ℤ</b> to tylko liczby <b>całkowite</b> (…, −2, −1, 0, 1, 2, … — bez ułamków!).</p></div>
+<div class="lec-term"><b>Macierz <i>m</i>×<i>n</i></b><p>Prostokątna tabelka liczb: najpierw podajemy liczbę <b>wierszy</b> (<i>m</i>), potem <b>kolumn</b> (<i>n</i>). Np. 2×3 to 2 wiersze i 3 kolumny.</p></div>
+<div class="lec-term"><b>„Zamknięty na działanie”</b><p>Znaczy: <b>wynik nie ucieka ze zbioru</b>. Jeśli dodasz dwa wektory ze zbioru <i>W</i> (albo pomnożysz wektor z <i>W</i> przez skalar), wynik nadal musi spełniać warunek z definicji <i>W</i>.</p></div>
+<div class="lec-term"><b>„Dla każdego” vs kontrprzykład</b><p>Żeby odpowiedź brzmiała <b>TAK</b>, warunek musi działać <b>zawsze</b>. Żeby odpowiedź brzmiała <b>NIE</b>, wystarczy znaleźć <b>jeden</b> konkretny przykład (kontrprzykład), który go psuje.</p></div>
+</div>
+<div class="lec-warn"><b>Najczęstsza pułapka początkujących:</b> jeśli sprawdzasz zbiór liczb całkowitych <span class="f"><i>x, y, z</i> ∈ ℤ</span> i pomnożysz wektor <span class="f">(2, 0, 0)</span> przez <span class="f">1/2</span>, wyjdzie <span class="f">(1, 0, 0)</span> — tu akurat „się udało”. Ale dla tego samego wektora skalar <span class="f">1/3</span> daje <span class="f">(2/3, 0, 0) ∉ ℤ</span>. Jedna porażka wystarcza, żeby odpowiedzieć <b>NIE</b>!</div>
+</div><div data-ln="en">
+<p>Linear algebra lectures often jump straight into words like “scalar”, “closure”, or “ℝ<sup>3</sup>”, even though the ideas behind them are very simple:</p>
+<div class="lec-gloss">
+<div class="lec-term"><b>Vector</b><p>Simply an ordered list of numbers (coordinates), e.g. <span class="f">(1, −2, 3)</span>. Writing <span class="f"><i>v</i> ∈ ℝ<sup>3</sup></span> just means “<i>v</i> is a triple of real numbers”.</p></div>
+<div class="lec-term"><b>Scalar</b><p>Just an ordinary <b>number</b> (any real number from ℝ: e.g. 2, −1, 0, 1/2, π). The name comes from “scaling” a vector — multiply every coordinate by it: <span class="f">2 · (1, 3, 0) = (2, 6, 0)</span>.</p></div>
+<div class="lec-term"><b>ℝ vs ℤ</b><p><b>ℝ</b> is all real numbers (integers, fractions, negatives, roots). <b>ℤ</b> is only <b>integers</b> (…, −2, −1, 0, 1, 2, … — no fractions!).</p></div>
+<div class="lec-term"><b><i>m</i>×<i>n</i> matrix</b><p>A rectangular table of numbers: <b>rows</b> (<i>m</i>) first, <b>columns</b> (<i>n</i>) second. For example, 2×3 means 2 rows and 3 columns.</p></div>
+<div class="lec-term"><b>“Closed under an operation”</b><p>Means: <b>the result never leaves the set</b>. If you add two vectors from <i>W</i> (or multiply a vector from <i>W</i> by a scalar), the result must still satisfy the rule of <i>W</i>.</p></div>
+<div class="lec-term"><b>“For every” vs counterexample</b><p>For the answer to be <b>YES</b>, the rule must hold <b>always</b>. For the answer to be <b>NO</b>, a <b>single</b> concrete counterexample that breaks it is enough.</p></div>
+</div>
+<div class="lec-warn"><b>Most common beginner trap:</b> when checking integers <span class="f"><i>x, y, z</i> ∈ ℤ</span>, multiplying <span class="f">(2, 0, 0)</span> by <span class="f">1/2</span> gives <span class="f">(1, 0, 0)</span> — it worked by luck. Yet for the very same vector, the scalar <span class="f">1/3</span> gives <span class="f">(2/3, 0, 0) ∉ ℤ</span>. One failure is enough for the answer to be <b>NO</b>!</div>
+</div>
+</article>
+
+<article class="lec-ch" data-ch="2">
+<div class="eyebrow"><span data-ln="pl">Rozdział 2</span><span data-ln="en">Chapter 2</span></div>
+<h2><span data-ln="pl">Macierze i mnożenie „wiersz razy kolumna”</span><span data-ln="en">Matrices and “row times column” multiplication</span></h2>
+<div data-ln="pl">
+<p>Dodawanie i odejmowanie macierzy robi się po prostu element po elemencie (tylko dla takich samych wymiarów). <b>Transpozycja</b> <span class="f"><i>A</i><sup>T</sup></span> zamienia wiersze z kolumnami. Natomiast <b>mnożenie macierzy</b> <span class="f"><i>A</i>·<i>B</i></span> ma swoją regułę:</p>
+<ul class="rules">
+<li><b>Kiedy wolno mnożyć?</b> Liczba <b>kolumn</b> pierwszej macierzy musi być równa liczbie <b>wierszy</b> drugiej: <span class="f">(<i>m</i>×<b><i>n</i></b>) · (<b><i>n</i></b>×<i>p</i>) = <i>m</i>×<i>p</i></span>.</li>
+<li><b>Jak liczyć element <span class="f"><i>c</i><sub><i>ij</i></sub></span>?</b> Bierzesz <b><i>i</i>-ty wiersz</b> z <i>A</i> i <b><i>j</i>-tą kolumnę</b> z <i>B</i>, mnożysz parami i dodajesz.</li>
+<li><b>Kolejność ma znaczenie:</b> zazwyczaj <span class="f"><i>AB</i> ≠ <i>BA</i></span>!</li>
+</ul>
+<div class="lec-ex">
+<div class="lec-ex-h">Przykład krok po kroku</div>
+<div class="line"><i>A</i> = <span class="mat" style="grid-template-columns:repeat(2,auto)"><span>1</span><span>2</span><span>3</span><span>4</span></span>, &nbsp; <i>B</i> = <span class="mat" style="grid-template-columns:repeat(2,auto)"><span>2</span><span>0</span><span>1</span><span>5</span></span></div>
+<div class="line"><i>c</i><sub>11</sub> (wiersz 1 · kolumna 1) = 1·2 + 2·1 = 2 + 2 = <b>4</b></div>
+<div class="line"><i>c</i><sub>12</sub> (wiersz 1 · kolumna 2) = 1·0 + 2·5 = 0 + 10 = <b>10</b></div>
+<div class="line"><i>c</i><sub>21</sub> (wiersz 2 · kolumna 1) = 3·2 + 4·1 = 6 + 4 = <b>10</b></div>
+<div class="line"><i>c</i><sub>22</sub> (wiersz 2 · kolumna 2) = 3·0 + 4·5 = 0 + 20 = <b>20</b></div>
+<div class="line res"><i>AB</i> = <span class="mat" style="grid-template-columns:repeat(2,auto)"><span>4</span><span>10</span><span>10</span><span>20</span></span></div>
+</div>
+</div><div data-ln="en">
+<p>Adding and subtracting matrices is done entry by entry (only for identical sizes). <b>Transpose</b> <span class="f"><i>A</i><sup>T</sup></span> swaps rows and columns. <b>Matrix multiplication</b> <span class="f"><i>A</i>·<i>B</i></span> follows a specific rule:</p>
+<ul class="rules">
+<li><b>When can you multiply?</b> The number of <b>columns</b> of the first matrix must equal the number of <b>rows</b> of the second: <span class="f">(<i>m</i>×<b><i>n</i></b>) · (<b><i>n</i></b>×<i>p</i>) = <i>m</i>×<i>p</i></span>.</li>
+<li><b>How to compute entry <span class="f"><i>c</i><sub><i>ij</i></sub></span>?</b> Take <b>row <i>i</i></b> of <i>A</i> and <b>column <i>j</i></b> of <i>B</i>, multiply pairwise, and add.</li>
+<li><b>Order matters:</b> in general <span class="f"><i>AB</i> ≠ <i>BA</i></span>!</li>
+</ul>
+<div class="lec-ex">
+<div class="lec-ex-h">Step-by-step example</div>
+<div class="line"><i>A</i> = <span class="mat" style="grid-template-columns:repeat(2,auto)"><span>1</span><span>2</span><span>3</span><span>4</span></span>, &nbsp; <i>B</i> = <span class="mat" style="grid-template-columns:repeat(2,auto)"><span>2</span><span>0</span><span>1</span><span>5</span></span></div>
+<div class="line"><i>c</i><sub>11</sub> (row 1 · col 1) = 1·2 + 2·1 = 2 + 2 = <b>4</b></div>
+<div class="line"><i>c</i><sub>12</sub> (row 1 · col 2) = 1·0 + 2·5 = 0 + 10 = <b>10</b></div>
+<div class="line"><i>c</i><sub>21</sub> (row 2 · col 1) = 3·2 + 4·1 = 6 + 4 = <b>10</b></div>
+<div class="line"><i>c</i><sub>22</sub> (row 2 · col 2) = 3·0 + 4·5 = 0 + 20 = <b>20</b></div>
+<div class="line res"><i>AB</i> = <span class="mat" style="grid-template-columns:repeat(2,auto)"><span>4</span><span>10</span><span>10</span><span>20</span></span></div>
+</div>
+</div>
+<div class="lec-act">
+<button type="button" class="btn ghost small play" data-demo="mul"><span data-ln="pl">Zobacz animację mnożenia</span><span data-ln="en">Watch multiplication animation</span></button>
+<a class="btn small" href="#algebra-cwiczenia-mul"><span data-ln="pl">Ćwicz mnożenie →</span><span data-ln="en">Practise multiplication →</span></a>
+<a class="btn ghost small" href="#algebra-cwiczenia-add"><span data-ln="pl">Ćwicz αA + βB →</span><span data-ln="en">Practise αA + βB →</span></a>
+</div>
+</article>
+
+<article class="lec-ch" data-ch="3">
+<div class="eyebrow"><span data-ln="pl">Rozdział 3</span><span data-ln="en">Chapter 3</span></div>
+<h2><span data-ln="pl">Wyznaczniki: 2×2, Sarrus z dopisanymi kolumnami i Laplace</span><span data-ln="en">Determinants: 2×2, Sarrus with copied columns, and Laplace</span></h2>
+<div data-ln="pl">
+<p>Wyznacznik (<span class="f">det <i>A</i></span>) to <b>jedna liczba</b>, którą liczy się tylko z macierzy kwadratowej. Mówi m.in. czy macierz ma odwrotną (<span class="f">det ≠ 0</span>) i czy wektory są liniowo niezależne (<span class="f">det ≠ 0</span>).</p>
+<h3>1. Macierz 2×2 — mnożymy „na krzyż”</h3>
+<div class="lec-ex">
+<div class="line"><span class="mat det" style="grid-template-columns:repeat(2,auto)"><span>3</span><span>2</span><span>1</span><span>5</span></span> = <span class="sar-p">3·5</span> − <span class="sar-n">2·1</span> = 15 − 2 = <b>13</b></div>
+</div>
+<h3>2. Macierz 3×3 — metoda Sarrusa (na kartce!)</h3>
+<p>Żeby nie pomylić przekątnych, <b>dopisujemy z prawej strony dwie pierwsze kolumny</b>. Wtedy każda przekątna to po prostu 3 liczby w linii prostej:</p>
+<div class="lec-ex">
+<div class="lec-ex-h">Przykład metody Sarrusa</div>
+<div id="lecSarrus"></div>
+</div>
+<h3>3. Rozwinięcie Laplace’a — szybsze, gdy w macierzy są zera</h3>
+<p>Wybierasz wiersz lub kolumnę z <b>największą liczbą zer</b>. Zera od razu pomijasz! Dla każdej niezerowej liczby bierzesz znak z szachownicy (<span class="f">+ − + / − + − / + − +</span>), mnożysz przez tę liczbę i przez mniejszy wyznacznik 2×2 po skreśleniu jej wiersza i kolumny.</p>
+<div class="lec-ex">
+<div class="lec-ex-h">Przykład Laplace’a (kolumna 2 ma dwa zera!)</div>
+<div class="line">det <i>A</i> = <span class="mat det" style="grid-template-columns:repeat(3,auto)"><span>2</span><span class="hl">0</span><span>1</span><span>3</span><span class="hl">4</span><span>0</span><span>1</span><span class="hl">0</span><span>5</span></span> = (−1)<sup>2+2</sup> · 4 · <span class="mat det" style="grid-template-columns:repeat(2,auto)"><span>2</span><span>1</span><span>1</span><span>5</span></span> = +4 · (10 − 1) = <b>36</b></div>
+</div>
+<div class="lec-tip"><b>A macierz 4×4?</b> Sarrus <b>nie działa</b> dla 4×4! Zrób jedynkę w rogu (zamiana wierszy albo odejmowanie), wyzeruj liczby pod nią i zostaje jeden wyznacznik 3×3.</div>
+</div><div data-ln="en">
+<p>The determinant (<span class="f">det <i>A</i></span>) is a <b>single number</b> computed from a square matrix. It tells you whether the matrix is invertible (<span class="f">det ≠ 0</span>) and whether vectors are linearly independent (<span class="f">det ≠ 0</span>).</p>
+<h3>1. 2×2 matrix — multiply across</h3>
+<div class="lec-ex">
+<div class="line"><span class="mat det" style="grid-template-columns:repeat(2,auto)"><span>3</span><span>2</span><span>1</span><span>5</span></span> = <span class="sar-p">3·5</span> − <span class="sar-n">2·1</span> = 15 − 2 = <b>13</b></div>
+</div>
+<h3>2. 3×3 matrix — Sarrus’ rule (as on paper!)</h3>
+<p>To avoid mixing up diagonals, <b>copy the first two columns on the right</b>. Then every diagonal is simply 3 numbers in a straight line:</p>
+<div class="lec-ex">
+<div class="lec-ex-h">Sarrus’ rule example</div>
+<div id="lecSarrusEn"></div>
+</div>
+<h3>3. Laplace expansion — faster when zeros appear</h3>
+<p>Pick the row or column with the <b>most zeros</b>. Zeros vanish immediately! For each nonzero entry, take its checkerboard sign (<span class="f">+ − + / − + − / + − +</span>), multiply by the entry and by the 2×2 determinant left after crossing out its row and column.</p>
+<div class="lec-ex">
+<div class="lec-ex-h">Laplace example (column 2 has two zeros!)</div>
+<div class="line">det <i>A</i> = <span class="mat det" style="grid-template-columns:repeat(3,auto)"><span>2</span><span class="hl">0</span><span>1</span><span>3</span><span class="hl">4</span><span>0</span><span>1</span><span class="hl">0</span><span>5</span></span> = (−1)<sup>2+2</sup> · 4 · <span class="mat det" style="grid-template-columns:repeat(2,auto)"><span>2</span><span>1</span><span>1</span><span>5</span></span> = +4 · (10 − 1) = <b>36</b></div>
+</div>
+<div class="lec-tip"><b>What about 4×4?</b> Sarrus <b>does not work</b> for 4×4! Make a 1 in the corner (row swap or subtraction), clear the entries below it, and only one 3×3 determinant remains.</div>
+</div>
+<div class="lec-act">
+<button type="button" class="btn ghost small play" data-demo="sarrus"><span data-ln="pl">Animacja Sarrusa</span><span data-ln="en">Sarrus animation</span></button>
+<button type="button" class="btn ghost small play" data-demo="laplace"><span data-ln="pl">Animacja Laplace’a</span><span data-ln="en">Laplace animation</span></button>
+<a class="btn small" href="#algebra-cwiczenia-det3"><span data-ln="pl">Ćwicz det 3×3 →</span><span data-ln="en">Practise det 3×3 →</span></a>
+<a class="btn ghost small" href="#algebra-cwiczenia-det4"><span data-ln="pl">Ćwicz det 4×4 →</span><span data-ln="en">Practise det 4×4 →</span></a>
+</div>
+</article>
+
+<article class="lec-ch" data-ch="4">
+<div class="eyebrow"><span data-ln="pl">Rozdział 4</span><span data-ln="en">Chapter 4</span></div>
+<h2><span data-ln="pl">Macierz odwrotna i równania macierzowe</span><span data-ln="en">Inverse matrix and matrix equations</span></h2>
+<div data-ln="pl">
+<p>W zwykłych liczbach równanie <span class="f">5<i>x</i> = 10</span> dzielisz przez 5. <b>Macierzy nie wolno dzielić</b> — zamiast tego mnożysz obie strony przez <b>macierz odwrotną</b> <span class="f"><i>A</i><sup>−1</sup></span>, bo <span class="f"><i>A</i><sup>−1</sup>·<i>A</i> = <i>I</i></span> (a macierz jednostkowa <i>I</i> działa jak liczba 1).</p>
+<h3>Jak policzyć <span class="f"><i>A</i><sup>−1</sup></span> metodą Gaussa?</h3>
+<p>Dopisujesz obok <i>A</i> macierz jednostkową: <span class="f">[<i>A</i> | <i>I</i>]</span>. Operacjami na całych wierszach zamieniasz lewą stronę w <i>I</i> — wtedy prawa strona automatycznie staje się <span class="f"><i>A</i><sup>−1</sup></span>.</p>
+<div class="lec-ex">
+<div class="lec-ex-h">Przykład 2×2 i równanie macierzowe</div>
+<div class="line"><i>A</i> = <span class="mat" style="grid-template-columns:repeat(2,auto)"><span>2</span><span>1</span><span>5</span><span>3</span></span> &nbsp;⇒&nbsp; <i>A</i><sup>−1</sup> = <span class="mat" style="grid-template-columns:repeat(2,auto)"><span>3</span><span>−1</span><span>−5</span><span>2</span></span> &nbsp; <span class="mute">(sprawdzenie: <i>A</i>·<i>A</i><sup>−1</sup> = <i>I</i>)</span></div>
+<div class="line">Gdy <i>A</i> stoi <b>przed</b> <i>X</i>: &nbsp; <i>AX</i> = <i>B</i> &nbsp;⇒&nbsp; mnożymy <b>z lewej</b>: &nbsp; <i>X</i> = <b><i>A</i><sup>−1</sup></b><i>B</i></div>
+<div class="line">Gdy <i>A</i> stoi <b>za</b> <i>X</i>: &nbsp; <i>XA</i> = <i>B</i> &nbsp;⇒&nbsp; mnożymy <b>z prawej</b>: &nbsp; <i>X</i> = <i>B</i><b><i>A</i><sup>−1</sup></b></div>
+<div class="line">Gdy <i>X</i> jest dwa razy: &nbsp; <i>AX</i> + <i>X</i> = <i>B</i> &nbsp;⇒&nbsp; (<i>A</i> + <b><i>I</i></b>)<i>X</i> = <i>B</i> &nbsp;⇒&nbsp; <i>X</i> = (<i>A</i> + <i>I</i>)<sup>−1</sup><i>B</i></div>
+</div>
+<div class="lec-warn"><b>Uwaga:</b> <span class="f">(<i>AB</i>)<sup>−1</sup> = <i>B</i><sup>−1</sup><i>A</i><sup>−1</sup></span> — kolejność przy odwracaniu (i transpozycji!) się odwraca. Jak ze skarpetkami i butami: zdejmujesz w odwrotnej kolejności.</div>
+</div><div data-ln="en">
+<p>With ordinary numbers you solve <span class="f">5<i>x</i> = 10</span> by dividing by 5. <b>You cannot divide by a matrix</b> — instead you multiply both sides by the <b>inverse matrix</b> <span class="f"><i>A</i><sup>−1</sup></span>, because <span class="f"><i>A</i><sup>−1</sup>·<i>A</i> = <i>I</i></span> (and the identity matrix <i>I</i> acts like the number 1).</p>
+<h3>How to compute <span class="f"><i>A</i><sup>−1</sup></span> by Gaussian elimination?</h3>
+<p>Write the identity matrix next to <i>A</i>: <span class="f">[<i>A</i> | <i>I</i>]</span>. Use row operations on whole rows to turn the left side into <i>I</i> — then the right side automatically becomes <span class="f"><i>A</i><sup>−1</sup></span>.</p>
+<div class="lec-ex">
+<div class="lec-ex-h">2×2 example and matrix equations</div>
+<div class="line"><i>A</i> = <span class="mat" style="grid-template-columns:repeat(2,auto)"><span>2</span><span>1</span><span>5</span><span>3</span></span> &nbsp;⇒&nbsp; <i>A</i><sup>−1</sup> = <span class="mat" style="grid-template-columns:repeat(2,auto)"><span>3</span><span>−1</span><span>−5</span><span>2</span></span> &nbsp; <span class="mute">(check: <i>A</i>·<i>A</i><sup>−1</sup> = <i>I</i>)</span></div>
+<div class="line">When <i>A</i> is <b>in front of</b> <i>X</i>: &nbsp; <i>AX</i> = <i>B</i> &nbsp;⇒&nbsp; multiply <b>on the left</b>: &nbsp; <i>X</i> = <b><i>A</i><sup>−1</sup></b><i>B</i></div>
+<div class="line">When <i>A</i> is <b>after</b> <i>X</i>: &nbsp; <i>XA</i> = <i>B</i> &nbsp;⇒&nbsp; multiply <b>on the right</b>: &nbsp; <i>X</i> = <i>B</i><b><i>A</i><sup>−1</sup></b></div>
+<div class="line">When <i>X</i> appears twice: &nbsp; <i>AX</i> + <i>X</i> = <i>B</i> &nbsp;⇒&nbsp; (<i>A</i> + <b><i>I</i></b>)<i>X</i> = <i>B</i> &nbsp;⇒&nbsp; <i>X</i> = (<i>A</i> + <i>I</i>)<sup>−1</sup><i>B</i></div>
+</div>
+<div class="lec-warn"><b>Watch out:</b> <span class="f">(<i>AB</i>)<sup>−1</sup> = <i>B</i><sup>−1</sup><i>A</i><sup>−1</sup></span> — the order reverses for both inverse and transpose. Just like socks and shoes: you take them off in reverse order.</div>
+</div>
+<div class="lec-act">
+<button type="button" class="btn ghost small play" data-demo="inv"><span data-ln="pl">Animacja A⁻¹ metodą Gaussa</span><span data-ln="en">Inverse [A | I] animation</span></button>
+<a class="btn small" href="#algebra-cwiczenia-inv2"><span data-ln="pl">Ćwicz A⁻¹ 2×2 →</span><span data-ln="en">Practise A⁻¹ 2×2 →</span></a>
+<a class="btn ghost small" href="#algebra-cwiczenia-xsym"><span data-ln="pl">Ćwicz X na literach →</span><span data-ln="en">Practise X symbolically →</span></a>
+</div>
+</article>
+
+<article class="lec-ch" data-ch="5">
+<div class="eyebrow"><span data-ln="pl">Rozdział 5</span><span data-ln="en">Chapter 5</span></div>
+<h2><span data-ln="pl">Układy równań, metoda Gaussa i rząd macierzy</span><span data-ln="en">Linear systems, Gaussian elimination, and rank</span></h2>
+<div data-ln="pl">
+<p>Metoda Gaussa polega na zapisaniu samych liczb z układu w macierzy rozszerzonej <span class="f">[<i>A</i> | <i>B</i>]</span> i robieniu „schodków” (jedynek na przekątnej i zer pod nimi oraz nad nimi) trzema bezpiecznymi ruchami: <b>zamiana wierszy</b>, <b>mnożenie wiersza przez liczbę ≠ 0</b> oraz <b>dodanie wielokrotności jednego wiersza do drugiego</b>.</p>
+<div class="lec-ex">
+<div class="lec-ex-h">Jak odczytać wynik po eliminacji Gaussa?</div>
+<div class="lec-grid">
+<div class="lec-card"><b>1. Jedno rozwiązanie</b>Każda kolumna ma swój schodek (rz <i>A</i> = rz [<i>A</i>|<i>B</i>] = <i>n</i>). Wiersze mówią wprost: <span class="f"><i>x</i> = 5, <i>y</i> = 0, <i>z</i> = 2</span>.</div>
+<div class="lec-card"><b>2. Nieskończenie wiele</b>Pojawia się wiersz zerowy <span class="f">[0 0 0 | 0]</span> (czyli 0 = 0). Niewiadome bez schodka są <b>parametrami</b> (dowolnymi liczbami z ℝ), resztę wyrażasz przez nie.</div>
+<div class="lec-card"><b>3. Układ sprzeczny (brak)</b>Pojawia się wiersz <span class="f">[0 0 0 | 5]</span> — to równanie <span class="f">0 = 5</span>, czyli fałsz! (rz <i>A</i> &lt; rz [<i>A</i>|<i>B</i>]).</div>
+</div>
+</div>
+<div class="lec-tip"><b>Co to jest rząd macierzy (<span class="f">rz <i>A</i></span>)?</b> Sprowadź macierz do postaci schodkowej (zera pod schodkami) i policz, ile zostało <b>niezerowych wierszy</b>. Tyle dokładnie wynosi rząd!</div>
+</div><div data-ln="en">
+<p>Gaussian elimination writes just the numbers of a system in an augmented matrix <span class="f">[<i>A</i> | <i>B</i>]</span> and creates “stairs” (ones on pivots with zeros below and above them) using three safe row moves: <b>swap rows</b>, <b>scale a row by a nonzero number</b>, and <b>add a multiple of one row to another</b>.</p>
+<div class="lec-ex">
+<div class="lec-ex-h">How to read the result after Gaussian elimination?</div>
+<div class="lec-grid">
+<div class="lec-card"><b>1. Exactly one solution</b>Every unknown column has a pivot (rank <i>A</i> = rank [<i>A</i>|<i>B</i>] = <i>n</i>). Each row directly gives a value: <span class="f"><i>x</i> = 5, <i>y</i> = 0, <i>z</i> = 2</span>.</div>
+<div class="lec-card"><b>2. Infinitely many</b>A zero row <span class="f">[0 0 0 | 0]</span> (0 = 0) appears. Columns without a pivot become <b>free parameters</b> in ℝ; express the other unknowns using them.</div>
+<div class="lec-card"><b>3. Inconsistent (none)</b>A row <span class="f">[0 0 0 | 5]</span> appears — that says <span class="f">0 = 5</span>, which is false! (rank <i>A</i> &lt; rank [<i>A</i>|<i>B</i>]).</div>
+</div>
+</div>
+<div class="lec-tip"><b>What is the rank of a matrix (<span class="f">rank <i>A</i></span>)?</b> Reduce the matrix to row echelon form (zeros below pivots) and count the <b>nonzero rows</b>. That count is the rank!</div>
+</div>
+<div class="lec-act">
+<button type="button" class="btn ghost small play" data-demo="gauss"><span data-ln="pl">Animacja metody Gaussa</span><span data-ln="en">Gaussian elimination animation</span></button>
+<a class="btn small" href="#algebra-cwiczenia-sys3"><span data-ln="pl">Ćwicz Gauss 3×3 →</span><span data-ln="en">Practise Gauss 3×3 →</span></a>
+<a class="btn ghost small" href="#algebra-cwiczenia-rank"><span data-ln="pl">Ćwicz rząd macierzy →</span><span data-ln="en">Practise rank →</span></a>
+</div>
+</article>
+
+<article class="lec-ch" data-ch="6">
+<div class="eyebrow"><span data-ln="pl">Rozdział 6</span><span data-ln="en">Chapter 6</span></div>
+<h2><span data-ln="pl">Przestrzenie wektorowe od zera: podprzestrzeń, niezależność, baza i współrzędne</span><span data-ln="en">Vector spaces from scratch: subspaces, independence, basis, and coordinates</span></h2>
+<div data-ln="pl">
+<h3>1. Czy zbiór <i>W</i> jest podprzestrzenią? — 3 szybkie testy</h3>
+<ol>
+<li><b>Test zera:</b> wstaw <span class="f">(0, 0, 0)</span>. Jeśli nie spełnia warunku (np. <span class="f"><i>x</i> + <i>y</i> = 5</span>) → od razu <b>NIE (brak wektora zerowego)</b>.</li>
+<li><b>Test skalara:</b> weź prosty wektor z <i>W</i> i pomnóż przez <b>−1</b> lub <b>1/2</b>. Jeśli wynik wypada z <i>W</i> (np. przy <span class="f"><i>x</i> ≥ 0</span> albo <span class="f"><i>x, y, z</i> ∈ ℤ</span>) → <b>NIE (niezamknięty na mnożenie przez skalar)</b>.</li>
+<li><b>Test dodawania:</b> dodaj dwa proste wektory z <i>W</i> (np. <span class="f">(1, 0, 0) + (0, 1, 0) = (1, 1, 0)</span>). Jeśli suma psuje warunek (np. przy <span class="f"><i>xy</i> = 0</span> lub <span class="f"><i>x</i><sup>2</sup> = <i>y</i><sup>2</sup></span>) → <b>NIE (niezamknięty na dodawanie)</b>.</li>
+</ol>
+<div class="lec-grid">
+<div class="lec-card"><b><span class="f">2<i>x</i> − <i>y</i> + 3<i>z</i> = 0</span></b>Zawsze <b>TAK</b> (równanie liniowe z zerem po prawej).</div>
+<div class="lec-card"><b><span class="f">2<i>x</i> − <i>y</i> + 3<i>z</i> = 5</span></b><b>NIE</b> — brak zera (<span class="f">0 ≠ 5</span>).</div>
+<div class="lec-card"><b><span class="f"><i>x</i> ≥ 0</span> lub <span class="f"><i>x, y, z</i> ∈ ℤ</span></b><b>NIE</b> — psuje skalar <span class="f">−1</span> lub <span class="f">1/2</span>.</div>
+<div class="lec-card"><b><span class="f"><i>xy</i> = 0</span> lub <span class="f"><i>x</i><sup>2</sup> = <i>y</i><sup>2</sup></span></b><b>NIE</b> — psuje dodawanie dwóch wektorów.</div>
+</div>
+
+<h3>2. Liniowa niezależność, baza i wymiar</h3>
+<p>Wektory są <b>liniowo niezależne</b>, gdy żadnego z nich nie da się „ulepić” jako kombinacji pozostałych. Jak to sprawdzić?</p>
+<ul class="rules">
+<li>Dla <i>n</i> wektorów w ℝ<sup><i>n</i></sup> (np. 3 wektory w ℝ<sup>3</sup>): wpisz je do macierzy kwadratowej i policz <b>wyznacznik</b>. Gdy <span class="f">det <i>A</i> ≠ 0</span> → <b>niezależne i tworzą bazę ℝ<sup><i>n</i></sup></b>! Gdy <span class="f">det <i>A</i> = 0</span> → zależne.</li>
+<li>Gdy wektorów jest inna liczba niż wymiar (np. 3 wektory w ℝ<sup>4</sup>): wpisz je jako wiersze i policz <b>rząd macierzy</b>. Niezależne ⇔ <span class="f">rz <i>A</i> = liczba wektorów</span>.</li>
+<li>Więcej niż <i>n</i> wektorów w ℝ<sup><i>n</i></sup> (np. 4 wektory w ℝ<sup>3</sup>) jest <b>zawsze zależnych</b> — bez żadnego liczenia!</li>
+<li><b>Wymiar podprzestrzeni:</b> z generatorów (powłoki <span class="f">lin{…}</span>) to <span class="f">dim <i>W</i> = rz <i>A</i></span>; z jednorodnych równań w ℝ<sup><i>n</i></sup> to <span class="f">dim <i>W</i> = <i>n</i> − rz <i>A</i></span>.</li>
+</ul>
+
+<h3>3. Współrzędne w bazie <span class="f">[<i>v</i>]<sub><i>B</i></sub></span> i macierz przejścia</h3>
+<div class="lec-ex">
+<div class="lec-ex-h">Przykład: znajdź współrzędne <span class="f"><i>v</i> = (5, 7)</span> w bazie <span class="f"><i>B</i> = ((1, 1), (1, 2))</span></div>
+<div class="line">Szukamy liczb <i>c</i><sub>1</sub>, <i>c</i><sub>2</sub> takich, że <i>c</i><sub>1</sub>·(1, 1) + <i>c</i><sub>2</sub>·(1, 2) = (5, 7).</div>
+<div class="line">Wektory bazy wpisujemy jako <b>kolumny</b>: <span class="mat aug" style="grid-template-columns:repeat(3,auto)"><span>1</span><span>1</span><span class="bl">5</span><span>1</span><span>2</span><span class="bl">7</span></span> → (w<sub>2</sub> − w<sub>1</sub>) → <span class="mat aug" style="grid-template-columns:repeat(3,auto)"><span>1</span><span>1</span><span class="bl">5</span><span>0</span><span>1</span><span class="bl">2</span></span></div>
+<div class="line res">Odczytujemy: <i>c</i><sub>2</sub> = 2, <i>c</i><sub>1</sub> = 3, czyli [<i>v</i>]<sub><i>B</i></sub> = <b>(3, 2)</b>.</div>
+<p class="mute">A macierz przejścia <span class="f"><i>P</i><sub><i>B</i>→<i>B</i>′</sub></span> liczy się identycznie dla wszystkich wektorów nowej bazy naraz: <span class="f">[<i>B</i> | <i>B</i>′] → [<i>I</i> | <i>P</i><sub><i>B</i>→<i>B</i>′</sub>]</span> (oba zbiory wektorów w kolumnach).</p>
+</div>
+</div><div data-ln="en">
+<h3>1. Is a set <i>W</i> a subspace? — 3 quick tests</h3>
+<ol>
+<li><b>Zero test:</b> plug in <span class="f">(0, 0, 0)</span>. If it fails (e.g. <span class="f"><i>x</i> + <i>y</i> = 5</span>) → immediately <b>NO (missing zero vector)</b>.</li>
+<li><b>Scalar test:</b> take a simple vector in <i>W</i> and multiply by <b>−1</b> or <b>1/2</b>. If it leaves <i>W</i> (e.g. <span class="f"><i>x</i> ≥ 0</span> or <span class="f"><i>x, y, z</i> ∈ ℤ</span>) → <b>NO (not closed under scalar multiplication)</b>.</li>
+<li><b>Addition test:</b> add two simple vectors from <i>W</i> (e.g. <span class="f">(1, 0, 0) + (0, 1, 0) = (1, 1, 0)</span>). If the sum breaks the rule (e.g. <span class="f"><i>xy</i> = 0</span> or <span class="f"><i>x</i><sup>2</sup> = <i>y</i><sup>2</sup></span>) → <b>NO (not closed under addition)</b>.</li>
+</ol>
+<div class="lec-grid">
+<div class="lec-card"><b><span class="f">2<i>x</i> − <i>y</i> + 3<i>z</i> = 0</span></b>Always <b>YES</b> (linear equation with 0 on the right).</div>
+<div class="lec-card"><b><span class="f">2<i>x</i> − <i>y</i> + 3<i>z</i> = 5</span></b><b>NO</b> — misses zero (<span class="f">0 ≠ 5</span>).</div>
+<div class="lec-card"><b><span class="f"><i>x</i> ≥ 0</span> or <span class="f"><i>x, y, z</i> ∈ ℤ</span></b><b>NO</b> — broken by scalar <span class="f">−1</span> or <span class="f">1/2</span>.</div>
+<div class="lec-card"><b><span class="f"><i>xy</i> = 0</span> or <span class="f"><i>x</i><sup>2</sup> = <i>y</i><sup>2</sup></span></b><b>NO</b> — broken by adding two vectors.</div>
+</div>
+
+<h3>2. Linear independence, basis, and dimension</h3>
+<p>Vectors are <b>linearly independent</b> when none of them can be built as a combination of the others. How to check?</p>
+<ul class="rules">
+<li>For <i>n</i> vectors in ℝ<sup><i>n</i></sup> (e.g. 3 vectors in ℝ<sup>3</sup>): put them into a square matrix and compute the <b>determinant</b>. If <span class="f">det <i>A</i> ≠ 0</span> → <b>independent and they form a basis of ℝ<sup><i>n</i></sup></b>! If <span class="f">det <i>A</i> = 0</span> → dependent.</li>
+<li>When the count differs from the space dimension (e.g. 3 vectors in ℝ<sup>4</sup>): put them as rows and compute the <b>rank</b>. Independent ⇔ <span class="f">rank <i>A</i> = number of vectors</span>.</li>
+<li>More than <i>n</i> vectors in ℝ<sup><i>n</i></sup> (e.g. 4 vectors in ℝ<sup>3</sup>) are <b>always dependent</b> — no calculation needed!</li>
+<li><b>Subspace dimension:</b> from a span <span class="f">span{…}</span> it is <span class="f">dim <i>W</i> = rank <i>A</i></span>; from homogeneous equations in ℝ<sup><i>n</i></sup> it is <span class="f">dim <i>W</i> = <i>n</i> − rank <i>A</i></span>.</li>
+</ul>
+
+<h3>3. Coordinates <span class="f">[<i>v</i>]<sub><i>B</i></sub></span> and change-of-basis matrix</h3>
+<div class="lec-ex">
+<div class="lec-ex-h">Example: find coordinates of <span class="f"><i>v</i> = (5, 7)</span> in basis <span class="f"><i>B</i> = ((1, 1), (1, 2))</span></div>
+<div class="line">We want numbers <i>c</i><sub>1</sub>, <i>c</i><sub>2</sub> so that <i>c</i><sub>1</sub>·(1, 1) + <i>c</i><sub>2</sub>·(1, 2) = (5, 7).</div>
+<div class="line">Put basis vectors as <b>columns</b>: <span class="mat aug" style="grid-template-columns:repeat(3,auto)"><span>1</span><span>1</span><span class="bl">5</span><span>1</span><span>2</span><span class="bl">7</span></span> → (R<sub>2</sub> − R<sub>1</sub>) → <span class="mat aug" style="grid-template-columns:repeat(3,auto)"><span>1</span><span>1</span><span class="bl">5</span><span>0</span><span>1</span><span class="bl">2</span></span></div>
+<div class="line res">Reading off: <i>c</i><sub>2</sub> = 2, <i>c</i><sub>1</sub> = 3, so [<i>v</i>]<sub><i>B</i></sub> = <b>(3, 2)</b>.</div>
+<p class="mute">The change-of-basis matrix <span class="f"><i>P</i><sub><i>B</i>→<i>B</i>′</sub></span> works the exact same way for all vectors of the new basis at once: <span class="f">[<i>B</i> | <i>B</i>′] → [<i>I</i> | <i>P</i><sub><i>B</i>→<i>B</i>′</sub>]</span> (both bases as columns).</p>
+</div>
+</div>
+<div class="lec-act">
+<a class="btn small" href="#algebra-cwiczenia-vecsub"><span data-ln="pl">Ćwicz podprzestrzenie →</span><span data-ln="en">Practise subspaces →</span></a>
+<a class="btn ghost small" href="#algebra-cwiczenia-veclin"><span data-ln="pl">Ćwicz niezależność →</span><span data-ln="en">Practise independence →</span></a>
+<a class="btn ghost small" href="#algebra-cwiczenia-vecbasis"><span data-ln="pl">Ćwicz bazy →</span><span data-ln="en">Practise bases →</span></a>
+<a class="btn ghost small" href="#algebra-cwiczenia-veccoord"><span data-ln="pl">Ćwicz współrzędne →</span><span data-ln="en">Practise coordinates →</span></a>
+</div>
+</article>
+
+<article class="lec-ch" data-ch="7">
+<div class="eyebrow"><span data-ln="pl">Rozdział 7</span><span data-ln="en">Chapter 7</span></div>
+<h2><span data-ln="pl">Iloczyn skalarny, Gram–Schmidt, jądro/obraz i wartości własne</span><span data-ln="en">Dot product, Gram–Schmidt, kernel/image, and eigenvalues</span></h2>
+<div data-ln="pl">
+<h3>1. Iloczyn skalarny i Gram–Schmidt (robienie kąta prostego)</h3>
+<p>Iloczyn skalarny <span class="f">⟨<i>u</i>, <i>v</i>⟩ = <i>u</i><sub>1</sub><i>v</i><sub>1</sub> + <i>u</i><sub>2</sub><i>v</i><sub>2</sub> + …</span> to jedna liczba. Gdy wynosi <b>0</b>, wektory są prostopadłe (ortogonalne). W procesie <b>Grama–Schmidta</b> przerabiamy dwa zwykłe wektory na prostopadłe: zostawiamy <span class="f"><i>u</i><sub>1</sub> = <i>v</i><sub>1</sub></span>, a od <span class="f"><i>v</i><sub>2</sub></span> odejmujemy jego „cień” (rzut) na <span class="f"><i>u</i><sub>1</sub></span>.</p>
+<div class="lec-ex">
+<div class="lec-ex-h">Przykład Grama–Schmidta: <span class="f"><i>v</i><sub>1</sub> = (1, 1, 0), <i>v</i><sub>2</sub> = (2, 0, 3)</span></div>
+<div class="line"><i>u</i><sub>1</sub> = (1, 1, 0), &nbsp; ⟨<i>v</i><sub>2</sub>, <i>u</i><sub>1</sub>⟩ = 2·1 + 0·1 + 3·0 = <b>2</b>, &nbsp; ⟨<i>u</i><sub>1</sub>, <i>u</i><sub>1</sub>⟩ = 1<sup>2</sup> + 1<sup>2</sup> + 0<sup>2</sup> = <b>2</b></div>
+<div class="line res"><i>u</i><sub>2</sub> = <i>v</i><sub>2</sub> − (2/2)·<i>u</i><sub>1</sub> = (2, 0, 3) − (1, 1, 0) = <b>(1, −1, 3)</b> &nbsp; <span class="mute">(sprawdzenie: ⟨<i>u</i><sub>1</sub>, <i>u</i><sub>2</sub>⟩ = 1 − 1 + 0 = 0 ✓)</span></div>
+</div>
+
+<h3>2. Jądro (ker <i>A</i>) i obraz (im <i>A</i>) macierzy</h3>
+<p>Traktuj macierz <i>A</i> (wymiaru <i>m</i>×<i>n</i>) jak maszynę, która zamienia wektor <i>x</i> w <i>Ax</i>:</p>
+<ul class="rules">
+<li><b>Obraz (im <i>A</i>)</b> — wszystkie wyniki, które da się otrzymać. Jego wymiar to po prostu <b>rząd macierzy</b>: <span class="f">dim im <i>A</i> = rz <i>A</i></span>.</li>
+<li><b>Jądro (ker <i>A</i>)</b> — wszystkie wektory, które maszyna zeruje (<span class="f"><i>Ax</i> = 0</span>). Jego wymiar to liczba parametrów swobodnych: <span class="f">dim ker <i>A</i> = <i>n</i> − rz <i>A</i></span>.</li>
+<li><b>Twierdzenie o rzędzie:</b> <span class="f">dim im <i>A</i> + dim ker <i>A</i> = <i>n</i></span> (zawsze sumują się do liczby kolumn!).</li>
+</ul>
+
+<h3>3. Wartości i wektory własne 2×2 — co to jest?</h3>
+<p>Zwykle mnożenie przez macierz <i>A</i> obraca wektor w inną stronę. <b>Wektor własny</b> <span class="f"><i>v</i> ≠ 0</span> to wyjątkowy kierunek, którego macierz <b>nie obraca</b>, tylko rozciąga lub skraca o czynnik <i>λ</i> (wartość własną): <span class="f"><i>Av</i> = <i>λv</i></span>.</p>
+<div class="lec-ex">
+<div class="lec-ex-h">Przykład 2×2: <span class="f"><i>A</i> = <span class="mat" style="grid-template-columns:repeat(2,auto)"><span>4</span><span>1</span><span>2</span><span>3</span></span></span></div>
+<div class="line"><b>Krok 1 (wartości własne):</b> odejmujemy <i>λ</i> od przekątnej i liczymy det = 0:</div>
+<div class="line"><span class="mat det" style="grid-template-columns:repeat(2,auto)"><span>4 − <i>λ</i></span><span>1</span><span>2</span><span>3 − <i>λ</i></span></span> = (4 − <i>λ</i>)(3 − <i>λ</i>) − 2 = <i>λ</i><sup>2</sup> − 7<i>λ</i> + 10 = (<i>λ</i> − 2)(<i>λ</i> − 5) = 0 &nbsp;⇒&nbsp; <b><i>λ</i><sub>1</sub> = 2, <i>λ</i><sub>2</sub> = 5</b></div>
+<div class="line"><b>Krok 2 (wektor własny dla <i>λ</i> = 5):</b> rozwiązujemy <span class="f">(<i>A</i> − 5<i>I</i>)<i>v</i> = 0</span>:</div>
+<div class="line"><span class="mat" style="grid-template-columns:repeat(2,auto)"><span>−1</span><span>1</span><span>2</span><span>−2</span></span> · <span class="mat" style="grid-template-columns:repeat(1,auto)"><span><i>v</i><sub>1</sub></span><span><i>v</i><sub>2</sub></span></span> = 0 &nbsp;⇒&nbsp; −<i>v</i><sub>1</sub> + <i>v</i><sub>2</sub> = 0 &nbsp;⇒&nbsp; <i>v</i><sub>2</sub> = <i>v</i><sub>1</sub> &nbsp;⇒&nbsp; np. <b><i>v</i> = (1, 1)</b> <span class="mute">(bo <i>Av</i> = (5, 5) = 5<i>v</i> ✓)</span></div>
+</div>
+</div><div data-ln="en">
+<h3>1. Dot product and Gram–Schmidt (making right angles)</h3>
+<p>The dot product <span class="f">⟨<i>u</i>, <i>v</i>⟩ = <i>u</i><sub>1</sub><i>v</i><sub>1</sub> + <i>u</i><sub>2</sub><i>v</i><sub>2</sub> + …</span> gives one number. When it is <b>0</b>, the vectors are perpendicular (orthogonal). <b>Gram–Schmidt</b> turns two ordinary vectors into perpendicular ones: keep <span class="f"><i>u</i><sub>1</sub> = <i>v</i><sub>1</sub></span>, and subtract from <span class="f"><i>v</i><sub>2</sub></span> its “shadow” (projection) along <span class="f"><i>u</i><sub>1</sub></span>.</p>
+<div class="lec-ex">
+<div class="lec-ex-h">Gram–Schmidt example: <span class="f"><i>v</i><sub>1</sub> = (1, 1, 0), <i>v</i><sub>2</sub> = (2, 0, 3)</span></div>
+<div class="line"><i>u</i><sub>1</sub> = (1, 1, 0), &nbsp; ⟨<i>v</i><sub>2</sub>, <i>u</i><sub>1</sub>⟩ = 2·1 + 0·1 + 3·0 = <b>2</b>, &nbsp; ⟨<i>u</i><sub>1</sub>, <i>u</i><sub>1</sub>⟩ = 1<sup>2</sup> + 1<sup>2</sup> + 0<sup>2</sup> = <b>2</b></div>
+<div class="line res"><i>u</i><sub>2</sub> = <i>v</i><sub>2</sub> − (2/2)·<i>u</i><sub>1</sub> = (2, 0, 3) − (1, 1, 0) = <b>(1, −1, 3)</b> &nbsp; <span class="mute">(check: ⟨<i>u</i><sub>1</sub>, <i>u</i><sub>2</sub>⟩ = 1 − 1 + 0 = 0 ✓)</span></div>
+</div>
+
+<h3>2. Kernel (ker <i>A</i>) and image (im <i>A</i>)</h3>
+<p>Think of an <i>m</i>×<i>n</i> matrix <i>A</i> as a machine turning a vector <i>x</i> into <i>Ax</i>:</p>
+<ul class="rules">
+<li><b>Image (im <i>A</i>)</b> — all outputs the machine can produce. Its dimension is simply the <b>rank</b>: <span class="f">dim im <i>A</i> = rank <i>A</i></span>.</li>
+<li><b>Kernel (ker <i>A</i>)</b> — all inputs sent to zero (<span class="f"><i>Ax</i> = 0</span>). Its dimension is the number of free parameters: <span class="f">dim ker <i>A</i> = <i>n</i> − rank <i>A</i></span>.</li>
+<li><b>Rank–nullity theorem:</b> <span class="f">dim im <i>A</i> + dim ker <i>A</i> = <i>n</i></span> (they always add up to the number of columns!).</li>
+</ul>
+
+<h3>3. Eigenvalues and eigenvectors 2×2 — what are they?</h3>
+<p>Usually multiplying by a matrix <i>A</i> rotates a vector to a new direction. An <b>eigenvector</b> <span class="f"><i>v</i> ≠ 0</span> is a special direction that <i>A</i> <b>does not rotate</b> — it only stretches or shrinks it by a factor <i>λ</i> (the eigenvalue): <span class="f"><i>Av</i> = <i>λv</i></span>.</p>
+<div class="lec-ex">
+<div class="lec-ex-h">2×2 example: <span class="f"><i>A</i> = <span class="mat" style="grid-template-columns:repeat(2,auto)"><span>4</span><span>1</span><span>2</span><span>3</span></span></span></div>
+<div class="line"><b>Step 1 (eigenvalues):</b> subtract <i>λ</i> from the diagonal and solve det = 0:</div>
+<div class="line"><span class="mat det" style="grid-template-columns:repeat(2,auto)"><span>4 − <i>λ</i></span><span>1</span><span>2</span><span>3 − <i>λ</i></span></span> = (4 − <i>λ</i>)(3 − <i>λ</i>) − 2 = <i>λ</i><sup>2</sup> − 7<i>λ</i> + 10 = (<i>λ</i> − 2)(<i>λ</i> − 5) = 0 &nbsp;⇒&nbsp; <b><i>λ</i><sub>1</sub> = 2, <i>λ</i><sub>2</sub> = 5</b></div>
+<div class="line"><b>Step 2 (eigenvector for <i>λ</i> = 5):</b> solve <span class="f">(<i>A</i> − 5<i>I</i>)<i>v</i> = 0</span>:</div>
+<div class="line"><span class="mat" style="grid-template-columns:repeat(2,auto)"><span>−1</span><span>1</span><span>2</span><span>−2</span></span> · <span class="mat" style="grid-template-columns:repeat(1,auto)"><span><i>v</i><sub>1</sub></span><span><i>v</i><sub>2</sub></span></span> = 0 &nbsp;⇒&nbsp; −<i>v</i><sub>1</sub> + <i>v</i><sub>2</sub> = 0 &nbsp;⇒&nbsp; <i>v</i><sub>2</sub> = <i>v</i><sub>1</sub> &nbsp;⇒&nbsp; e.g. <b><i>v</i> = (1, 1)</b> <span class="mute">(since <i>Av</i> = (5, 5) = 5<i>v</i> ✓)</span></div>
+</div>
+</div>
+<div class="lec-act">
+<button type="button" class="btn ghost small play" data-demo="rref"><span data-ln="pl">Animacja RREF (rząd)</span><span data-ln="en">RREF (rank) animation</span></button>
+<a class="btn small" href="#algebra-cwiczenia-vecgs"><span data-ln="pl">Ćwicz Gram–Schmidt →</span><span data-ln="en">Practise Gram–Schmidt →</span></a>
+<a class="btn ghost small" href="#algebra-cwiczenia-veckim"><span data-ln="pl">Ćwicz jądro i obraz →</span><span data-ln="en">Practise ker &amp; im →</span></a>
+<a class="btn ghost small" href="#algebra-cwiczenia-veceig"><span data-ln="pl">Ćwicz wartości własne →</span><span data-ln="en">Practise eigenvalues →</span></a>
+<a class="btn ghost small" href="#algebra-cwiczenia-veceigv"><span data-ln="pl">Ćwicz wektor własny →</span><span data-ln="en">Practise eigenvector →</span></a>
+</div>
+</article>
 </section>
 
 <section data-view="sciaga" data-subj="fizyka" hidden>
@@ -2295,13 +2676,27 @@ function detF(A){
   }
   return d;
 }
+function sarrusDiagH(A){
+  const E=A.map(r=>[...r,r[0],r[1]]);
+  const svg='<svg class="sar-svg" viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true">'
+    +'<line class="sar-bar" x1="0.8" y1="1" x2="0.8" y2="59"/><line class="sar-bar" x1="60" y1="1" x2="60" y2="59"/>'
+    +'<path class="sar-lp" d="M10 10L50 50M30 10L70 50M50 10L90 50"/>'
+    +'<path class="sar-ln" d="M50 10L10 50M70 10L30 50M90 10L50 50"/>'
+    +'</svg>';
+  const cells=E.flat().map((x,k)=>`<span${k%5>=3?' class="sar-cp"':''}>${typeof x==='string'?x:x.html()}</span>`).join('');
+  return `<div class="sar-wrap"><div class="sar-grid">${svg}${cells}</div></div>`;
+}
 function detLines(A){
   const n=A.length,v=detF(A),e=(i,j)=>fmt(A[i][j]);
   if(n===1)return `<div class="line">= <b>${v.html()}</b></div>`;
   if(n===2){const p=A[0][0].mul(A[1][1]),q=A[0][1].mul(A[1][0]);return `<div class="line">= ${e(0,0)}·${e(1,1)} − ${e(0,1)}·${e(1,0)} = ${fmt(p)} − ${fmt(q)} = <b>${v.html()}</b></div>`}
   const P=[[[0,0],[1,1],[2,2]],[[0,1],[1,2],[2,0]],[[0,2],[1,0],[2,1]]],N=[[[0,2],[1,1],[2,0]],[[0,0],[1,2],[2,1]],[[0,1],[1,0],[2,2]]];
   const tx=t=>t.map(([i,j])=>e(i,j)).join('·'),tv=t=>t.reduce((s,[i,j])=>s.mul(A[i][j]),F(1));
-  return `<div class="line">= ${P.map(tx).join(' + ')} − ${N.map(tx).join(' − ')}</div><div class="line">= ${P.map(t=>fmt(tv(t))).join(' + ')} − ${N.map(t=>fmt(tv(t))).join(' − ')} = <b>${v.html()}</b></div>`;
+  const pv=P.map(tv),nv=N.map(tv),sp=pv.reduce((a,b)=>a.add(b),F(0)),sn=nv.reduce((a,b)=>a.add(b),F(0));
+  return `<div class="sar-block">${sarrusDiagH(A)}<div class="sar-note">${$t('Dopisujemy 2 pierwsze kolumny po prawej. Trzy przekątne <span class="sar-p">↘ w prawo w dół (+)</span> dodajemy, trzy <span class="sar-n">↙ w lewo w dół (−)</span> odejmujemy:','Copy the first 2 columns on the right. Add the three <span class="sar-p">↘ down-right (+)</span> diagonals, subtract the three <span class="sar-n">↙ down-left (−)</span> diagonals:')}</div></div>`
+    +`<div class="line"><span class="sar-p">↘ (+)</span>: ${P.map(tx).join(' + ')} = ${pv.map(fmt).join(' + ')} = <b>${sp.html()}</b></div>`
+    +`<div class="line"><span class="sar-n">↙ (−)</span>: ${N.map(tx).join(' + ')} = ${nv.map(fmt).join(' + ')} = <b>${sn.html()}</b></div>`
+    +`<div class="line">= <span class="sar-p">${fmt(sp)}</span> − <span class="sar-n">${fmt(sn)}</span> = <b>${v.html()}</b></div>`;
 }
 
 function sysMethodHtml(Ab,names,method){
@@ -2789,7 +3184,7 @@ function detFrames(A,lab,sec,detailed){
   const val=d=>d.reduce((s,[i,j])=>s.mul(E[i][j]),F(1)),txt=d=>d.map(([i,j])=>fmt(E[i][j])).join(' · ');
   const dg=[...P.map(d=>['pos',d]),...N.map(d=>['neg',d])],lines=dg.map(([c,d])=>`${c==='pos'?'+':'−'} ${txt(d)} = ${fmt(val(d))}`);
   const fin={h:`${lab} = ${P.map(d=>fmt(val(d))).join(' + ')} − ${N.map(d=>fmt(val(d))).join(' − ')} = <b>${v.html()}</b>`,full:true};
-  const base=hl=>bd(E,{det:true,lab,dimCols:[3,4],hl});
+  const base=hl=>bd(E,{det:true,lab,bar:3,dimCols:[3,4],hl});
   if(detailed){
     const fr=[{sec,t:$t(`${lab} metodą Sarrusa`,`Computing ${lab} by Sarrus’ rule`),x:(OPT.det==='mix'?$t('Nie ma ani dwóch zer w jednej linii, ani wygodnej jedynki, więc liczymy Sarrusem. ','There are neither two zeros in a line nor a handy 1, so we use Sarrus’ rule. '):'')+$t('Obok dopisujemy dwie pierwsze kolumny (wyszarzone). Potem mnożymy trzy liczby na każdej przekątnej: trzy przekątne w prawo w dół bierzemy z plusem, trzy w lewo w dół z minusem.','Copy the first two columns next to the matrix (greyed out). Then multiply the three numbers on each diagonal: the three diagonals going down to the right get a plus, the three going down to the left a minus.'),B:[base()]}];
     dg.forEach(([c,d],k)=>fr.push({sec,t:$t(`${c==='pos'?'Przekątna z plusem':'Przekątna z minusem'} ${k%3+1} z 3`,`${c==='pos'?'Plus diagonal':'Minus diagonal'} ${k%3+1} of 3`),x:c==='pos'?$t('Mnożymy trzy liczby na przekątnej w prawo w dół; ten iloczyn <b>dodajemy</b>.','Multiply the three numbers on the diagonal going down to the right; this product is <b>added</b>.'):$t('Mnożymy trzy liczby na przekątnej w lewo w dół; ten iloczyn <b>odejmujemy</b>.','Multiply the three numbers on the diagonal going down to the left; this product is <b>subtracted</b>.'),
@@ -5592,6 +5987,7 @@ const SECTIONS=[...new Set(TOPICS.map(t=>t.sec))];
 addSubject({
   id:'algebra',name:'Algebra liniowa',en:'Linear algebra',topics:TOPICS,start:'sys3',prKey:'algebra-postep-v1',
   secEn:{'Działania':'Operations','Macierz odwrotna':'Inverse matrix','Równania macierzowe':'Matrix equations','Układy równań':'Systems of equations','Wyznaczniki':'Determinants','Rząd macierzy':'Rank','Przestrzenie wektorowe':'Vector spaces'},
+  lecture:{name:'Wykład',en:'Lessons'},
   sheet:{name:'Ściąga',en:'Cheat sheet'},
   tools:[{id:'liczby',name:'<i>X</i> na liczbach',en:'<i>X</i> with numbers'},{id:'rownania',name:'<i>X</i> na literach',en:'<i>X</i> symbolically'},{id:'uklady',name:'Układy równań',en:'Systems of equations'},{id:'blad',name:'Znajdź błąd',en:'Find my mistake'}],
   opts:t=>(t&&t.noFrac?`<label class="chk" for="nfCw"><input type="checkbox" id="nfCw" data-nofrac${OPT.noFrac?' checked':''}> <span>${$t('Rozwiązania bez ułamków, jeśli się da','Solutions without fractions where possible')}</span></label>`:'')+(t&&t.det?`<span class="lbl" id="detL">${$t('Wyznacznik 3×3','3×3 determinant')}</span><div class="seg small" role="group" aria-labelledby="detL">${[['sarrus','Sarrus'],['laplace','Laplace'],['mix','Mix']].map(([k,n])=>`<button type="button" data-det="${k}"${OPT.det===k?' class="on" aria-pressed="true"':' aria-pressed="false"'}>${n}</button>`).join('')}</div>`:'')
@@ -7197,6 +7593,7 @@ const R={subj:null,view:null};
 const BASE_VIEWS=[{id:'cwiczenia',name:'Ćwiczenia',en:'Practice'},{id:'sprawdzian',name:'Sprawdzian',en:'Test'},{id:'postep',name:'Postęp',en:'Progress'}];
 function viewsOf(S){
   const v=S.topics.length?BASE_VIEWS.slice():[];
+  if(S.lecture)v.push({id:'wyklad',name:S.lecture.name,en:S.lecture.en});
   if(S.sheet)v.push({id:'sciaga',name:S.sheet.name,en:S.sheet.en});
   return v.concat(S.tools.map(t=>({...t,tool:true})));
 }
@@ -8822,8 +9219,26 @@ $('#sysBtn').onclick=runSys;
 function fillCheat(){
   const {Ab,names}=parseSystem('2x + y - z = 3\nx - y + 2z = 5\n3x + 2y + z = 10'),nv=names.length;
   $('#chSys').innerHTML=`${sysHtml(abRows(Ab,nv),names)} &nbsp;⇔&nbsp; <span class="m">${matH(Ab.map(r=>r.slice(0,nv)))} · ${colH(names)} = ${matH(Ab.map(r=>[r[nv]]))}</span>`;
+  const sarA=M.ints([[-2,2,1],[3,-4,-1],[-4,3,3]]),sarH=detLines(sarA);
+  if($('#lecSarrus'))$('#lecSarrus').innerHTML=sarH;
+  if($('#lecSarrusEn'))$('#lecSarrusEn').innerHTML=sarH;
 }
+if($('#lecNav'))$('#lecNav').addEventListener('click',e=>{
+  const b=e.target.closest('[data-lec]');if(!b)return;
+  const v=b.dataset.lec;
+  $$('#lecNav [data-lec]').forEach(c=>{const on=c===b;c.classList.toggle('on',on);c.setAttribute('aria-pressed',on)});
+  $$('[data-view="wyklad"] [data-ch]').forEach(ch=>{ch.hidden=v!=='all'&&ch.dataset.ch!==v});
+});
+const LEC_DEMOS={
+  mul:()=>play(()=>mulFrames(M.ints([[1,2],[3,4]]),M.ints([[2,0],[1,5]]),{a:'<i>A</i>',b:'<i>B</i>',c:'<i>AB</i>'}).frames,$t('Mnożenie macierzy A·B','Matrix multiplication A·B')),
+  sarrus:()=>play(()=>{const p=OPT.det;OPT.det='sarrus';try{return detFrames(M.ints([[-2,2,1],[3,-4,-1],[-4,3,3]]),'det <i>A</i>',$t('Metoda Sarrusa','Sarrus’ rule'),true)}finally{OPT.det=p}},$t('Wyznacznik 3×3 (Sarrus)','3×3 determinant (Sarrus)')),
+  laplace:()=>play(()=>laplaceFrames(M.ints([[2,0,1],[3,4,0],[1,0,5]]),'det <i>A</i>',$t('Rozwinięcie Laplace’a','Laplace expansion')),$t('Wyznacznik 3×3 (Laplace)','3×3 determinant (Laplace)')),
+  inv:()=>play(()=>invFrames(M.ints([[2,1],[5,3]]),'<i>A</i>','<i>A</i><sup>−1</sup>',$t('Macierz odwrotna','Inverse matrix')).frames,$t('Macierz odwrotna [A | I]','Inverse matrix [A | I]'),null,{noFrac:true}),
+  gauss:()=>play(()=>sysGaussFrames(M.ints([[1,2,-1,3],[2,5,-1,8],[-1,-1,3,1]]),['x','y','z']),$t('Metoda Gaussa','Gaussian elimination'),null,{noFrac:true}),
+  rref:()=>play(()=>gaussFrames(M.ints([[1,2,1],[2,4,2],[1,3,2]]),3,{mode:'rref',lab:'<i>A</i>',sec:$t('Jądro i obraz','Kernel and image')}).frames,$t('RREF i rząd macierzy','RREF and matrix rank'),null,{noFrac:true})
+};
 document.addEventListener('click',e=>{
+  const d=e.target.closest&&e.target.closest('[data-demo]');if(d&&LEC_DEMOS[d.dataset.demo]){LEC_DEMOS[d.dataset.demo]();return}
   const b=e.target.closest&&e.target.closest('[data-gst]');if(!b)return;
   const box=b.closest('[data-gst-box]');box.querySelectorAll('[data-gst]').forEach(c=>c.classList.toggle('on',c===b));
   sysMode(box.dataset.gstBox,b.dataset.gst);

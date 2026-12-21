@@ -594,13 +594,27 @@ function detF(A){
   }
   return d;
 }
+function sarrusDiagH(A){
+  const E=A.map(r=>[...r,r[0],r[1]]);
+  const svg='<svg class="sar-svg" viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true">'
+    +'<line class="sar-bar" x1="0.8" y1="1" x2="0.8" y2="59"/><line class="sar-bar" x1="60" y1="1" x2="60" y2="59"/>'
+    +'<path class="sar-lp" d="M10 10L50 50M30 10L70 50M50 10L90 50"/>'
+    +'<path class="sar-ln" d="M50 10L10 50M70 10L30 50M90 10L50 50"/>'
+    +'</svg>';
+  const cells=E.flat().map((x,k)=>`<span${k%5>=3?' class="sar-cp"':''}>${typeof x==='string'?x:x.html()}</span>`).join('');
+  return `<div class="sar-wrap"><div class="sar-grid">${svg}${cells}</div></div>`;
+}
 function detLines(A){
   const n=A.length,v=detF(A),e=(i,j)=>fmt(A[i][j]);
   if(n===1)return `<div class="line">= <b>${v.html()}</b></div>`;
   if(n===2){const p=A[0][0].mul(A[1][1]),q=A[0][1].mul(A[1][0]);return `<div class="line">= ${e(0,0)}·${e(1,1)} − ${e(0,1)}·${e(1,0)} = ${fmt(p)} − ${fmt(q)} = <b>${v.html()}</b></div>`}
   const P=[[[0,0],[1,1],[2,2]],[[0,1],[1,2],[2,0]],[[0,2],[1,0],[2,1]]],N=[[[0,2],[1,1],[2,0]],[[0,0],[1,2],[2,1]],[[0,1],[1,0],[2,2]]];
   const tx=t=>t.map(([i,j])=>e(i,j)).join('·'),tv=t=>t.reduce((s,[i,j])=>s.mul(A[i][j]),F(1));
-  return `<div class="line">= ${P.map(tx).join(' + ')} − ${N.map(tx).join(' − ')}</div><div class="line">= ${P.map(t=>fmt(tv(t))).join(' + ')} − ${N.map(t=>fmt(tv(t))).join(' − ')} = <b>${v.html()}</b></div>`;
+  const pv=P.map(tv),nv=N.map(tv),sp=pv.reduce((a,b)=>a.add(b),F(0)),sn=nv.reduce((a,b)=>a.add(b),F(0));
+  return `<div class="sar-block">${sarrusDiagH(A)}<div class="sar-note">${$t('Dopisujemy 2 pierwsze kolumny po prawej. Trzy przekątne <span class="sar-p">↘ w prawo w dół (+)</span> dodajemy, trzy <span class="sar-n">↙ w lewo w dół (−)</span> odejmujemy:','Copy the first 2 columns on the right. Add the three <span class="sar-p">↘ down-right (+)</span> diagonals, subtract the three <span class="sar-n">↙ down-left (−)</span> diagonals:')}</div></div>`
+    +`<div class="line"><span class="sar-p">↘ (+)</span>: ${P.map(tx).join(' + ')} = ${pv.map(fmt).join(' + ')} = <b>${sp.html()}</b></div>`
+    +`<div class="line"><span class="sar-n">↙ (−)</span>: ${N.map(tx).join(' + ')} = ${nv.map(fmt).join(' + ')} = <b>${sn.html()}</b></div>`
+    +`<div class="line">= <span class="sar-p">${fmt(sp)}</span> − <span class="sar-n">${fmt(sn)}</span> = <b>${v.html()}</b></div>`;
 }
 
 function sysMethodHtml(Ab,names,method){
@@ -1088,7 +1102,7 @@ function detFrames(A,lab,sec,detailed){
   const val=d=>d.reduce((s,[i,j])=>s.mul(E[i][j]),F(1)),txt=d=>d.map(([i,j])=>fmt(E[i][j])).join(' · ');
   const dg=[...P.map(d=>['pos',d]),...N.map(d=>['neg',d])],lines=dg.map(([c,d])=>`${c==='pos'?'+':'−'} ${txt(d)} = ${fmt(val(d))}`);
   const fin={h:`${lab} = ${P.map(d=>fmt(val(d))).join(' + ')} − ${N.map(d=>fmt(val(d))).join(' − ')} = <b>${v.html()}</b>`,full:true};
-  const base=hl=>bd(E,{det:true,lab,dimCols:[3,4],hl});
+  const base=hl=>bd(E,{det:true,lab,bar:3,dimCols:[3,4],hl});
   if(detailed){
     const fr=[{sec,t:$t(`${lab} metodą Sarrusa`,`Computing ${lab} by Sarrus’ rule`),x:(OPT.det==='mix'?$t('Nie ma ani dwóch zer w jednej linii, ani wygodnej jedynki, więc liczymy Sarrusem. ','There are neither two zeros in a line nor a handy 1, so we use Sarrus’ rule. '):'')+$t('Obok dopisujemy dwie pierwsze kolumny (wyszarzone). Potem mnożymy trzy liczby na każdej przekątnej: trzy przekątne w prawo w dół bierzemy z plusem, trzy w lewo w dół z minusem.','Copy the first two columns next to the matrix (greyed out). Then multiply the three numbers on each diagonal: the three diagonals going down to the right get a plus, the three going down to the left a minus.'),B:[base()]}];
     dg.forEach(([c,d],k)=>fr.push({sec,t:$t(`${c==='pos'?'Przekątna z plusem':'Przekątna z minusem'} ${k%3+1} z 3`,`${c==='pos'?'Plus diagonal':'Minus diagonal'} ${k%3+1} of 3`),x:c==='pos'?$t('Mnożymy trzy liczby na przekątnej w prawo w dół; ten iloczyn <b>dodajemy</b>.','Multiply the three numbers on the diagonal going down to the right; this product is <b>added</b>.'):$t('Mnożymy trzy liczby na przekątnej w lewo w dół; ten iloczyn <b>odejmujemy</b>.','Multiply the three numbers on the diagonal going down to the left; this product is <b>subtracted</b>.'),
