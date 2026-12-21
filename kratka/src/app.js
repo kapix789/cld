@@ -5,12 +5,13 @@ const store={
   set(k,v){try{localStorage.setItem(k,String(v))}catch(e){}}
 };
 {const v=store.get('kratka-lang',store.get('algebra-lang'));if(v==='pl'||v==='en')LANG.cur=v}
+{const th=store.get('kratka-theme');if(th==='light'||th==='dark')document.documentElement.dataset.theme=th}
 if(store.get('kratka-bez-ulamkow',store.get('algebra-bez-ulamkow'))==='0')OPT.noFrac=false;
 if(store.get('kratka-g')==='10')OPT.g=10;
 {const d=store.get('kratka-wyznacznik');if(['sarrus','laplace','mix'].includes(d))OPT.det=d}
 document.documentElement.dataset.lang=LANG.cur;document.documentElement.lang=LANG.cur;
 
-const HOOKS={start:[],lang:[],noFrac:[],g:[],view:[]};
+const HOOKS={start:[],lang:[],noFrac:[],g:[],view:[],theme:[]};
 const show=(el,cls,html)=>{if(!el)return;el.className='msg '+cls;el.innerHTML=html};
 const bi=(pl,en)=>`<span data-ln="pl">${pl}</span><span data-ln="en">${en}</span>`;
 const plain=h=>String(h).replace(/<[^>]+>/g,'');
@@ -23,6 +24,7 @@ const R={subj:null,view:null};
 const BASE_VIEWS=[{id:'cwiczenia',name:'Ćwiczenia',en:'Practice'},{id:'sprawdzian',name:'Sprawdzian',en:'Test'},{id:'postep',name:'Postęp',en:'Progress'}];
 function viewsOf(S){
   const v=S.topics.length?BASE_VIEWS.slice():[];
+  if(S.lecture)v.push({id:'wyklad',name:S.lecture.name,en:S.lecture.en});
   if(S.sheet)v.push({id:'sciaga',name:S.sheet.name,en:S.sheet.en});
   return v.concat(S.tools.map(t=>({...t,tool:true})));
 }
@@ -447,12 +449,29 @@ $('#exRes').addEventListener('click',e=>{
   const s=e.target.closest('[data-exs2]');if(s)$('#exSol'+s.dataset.exs2).classList.toggle('on');
 });
 
+function isDarkTheme(){
+  const t=document.documentElement.dataset.theme;
+  if(t==='dark')return true;if(t==='light')return false;
+  return !!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);
+}
+function syncTheme(){
+  const b=$('#themeBtn');if(!b)return;
+  const d=isDarkTheme(),lbl=d?$t('Przełącz na jasny motyw','Switch to light theme'):$t('Przełącz na ciemny motyw','Switch to dark theme');
+  b.setAttribute('aria-label',lbl);b.title=lbl;
+}
+function setTheme(th){
+  document.documentElement.dataset.theme=th;store.set('kratka-theme',th);syncTheme();
+  HOOKS.theme.forEach(f=>f(th));
+}
+if($('#themeBtn'))$('#themeBtn').addEventListener('click',()=>setTheme(isDarkTheme()?'light':'dark'));
+
 function setLang(l,rerender){
   LANG.cur=l==='en'?'en':'pl';
   const h=document.documentElement;h.dataset.lang=LANG.cur;h.lang=LANG.cur;store.set('kratka-lang',LANG.cur);
   $$('.lang [data-lang]').forEach(b=>{b.classList.toggle('on',b.dataset.lang===LANG.cur);b.setAttribute('aria-pressed',b.dataset.lang===LANG.cur)});
   $('#plClose').setAttribute('aria-label',$t('Zamknij','Close'));
   $$('[data-al-en]').forEach(el=>el.setAttribute('aria-label',LANG.cur==='en'?el.dataset.alEn:el.dataset.alPl));
+  syncTheme();
   plSetPlay(false);
   if(!rerender)return;
   if(!$('#pl').hidden)plClose();
@@ -489,6 +508,6 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 
 function kratkaStart(){
   HOOKS.start.forEach(f=>f());
-  setLang(LANG.cur,false);syncNoFrac();syncDet();
+  setLang(LANG.cur,false);syncNoFrac();syncDet();syncTheme();
   route();
 }

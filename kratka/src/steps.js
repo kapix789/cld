@@ -2,7 +2,7 @@ const stLit=(v,o={})=>({t:'lit',v,...o});
 const stName=s=>{const m=s.match(/^(\D+?)_?(\d*)$/);return m?`<i>${escH(m[1])}</i>${m[2]?`<sub>${m[2]}</sub>`:''}`:`<i>${escH(s)}</i>`};
 const stFrac=(p,q)=>q===1?cInt(p):`${p<0?'−':''}<span class="fr"><span>${Math.abs(p)}</span><span>${q}</span></span>`;
 const stIsFrM=v=>isMat(v)&&v.mat.every(r=>r.every(isFr));
-const stEq=v=>isMat(v)||isFr(v)||cNum(v).ex?'=':'≈';
+const stEq=v=>isMat(v)||isSys(v)||isFr(v)||cNum(v).ex?'=':'≈';
 function stNum(v,dec){
   if(isFr(v)){
     if(v.d===1)return cInt(v.n,false);
@@ -11,7 +11,7 @@ function stNum(v,dec){
   }
   return cNum(v).s;
 }
-const stMatH=(v,dec)=>`<span class="mat" style="grid-template-columns:repeat(${v.mat[0].length},auto)">${v.mat.flat().map(x=>`<span>${stNum(x,dec)}</span>`).join('')}</span>`;
+const stMatH=(v,dec)=>{const b=v.bar>0&&v.bar<v.mat[0].length?v.bar:-1;return `<span class="mat${b>0?' aug':''}" style="grid-template-columns:repeat(${v.mat[0].length},auto)">${v.mat.map(r=>r.map((x,j)=>`<span${j===b?' class="bl"':''}>${stNum(x,dec)}</span>`).join('')).join('')}</span>`};
 
 function stFrom(n,X){
   switch(n.t){
@@ -21,7 +21,7 @@ function stFrom(n,X){
       return stLit(v,{txt:cDec(n.v.replace(/^\./,'0.'))});
     }
     case 'var':{
-      if(X.env.has(n.n)){const v=X.env.get(n.n);if(isMat(v))return stLit(v,{lab:stName(n.n)});X.subs.set(n.n,v);return stLit(v,{name:n.n})}
+      if(X.env.has(n.n)){const v=X.env.get(n.n);if(isMat(v)||isSys(v))return stLit(v,{lab:stName(n.n)});X.subs.set(n.n,v);return stLit(v,{name:n.n})}
       if(n.n==='pi'||n.n==='π')return stLit(Math.PI,{txt:'π',pi:true});
       if(n.n==='e')return stLit(Math.E,{txt:'e'});
       throw Object.assign(new CalcErr('var'),{name:n.n});
@@ -33,7 +33,7 @@ function stFrom(n,X){
     }
     case 'neg':{
       const a=stFrom(n.a,X);
-      if(a.t==='lit'&&!isMat(a.v)&&(a.txt&&!a.pi||a.frac))return stLit(cNeg(a.v),a.txt?{txt:'−'+a.txt}:{frac:true});
+      if(a.t==='lit'&&!isMat(a.v)&&!isSys(a.v)&&(a.txt&&!a.pi||a.frac))return stLit(cNeg(a.v),a.txt?{txt:'−'+a.txt}:{frac:true});
       return {t:'neg',a};
     }
     case 'pow':return {t:'pow',a:stFrom(n.a,X),b:stFrom(n.b,X)};
@@ -41,28 +41,29 @@ function stFrom(n,X){
     case 'call':return n.b?{t:'call',f:n.f,a:stFrom(n.a,X),b:stFrom(n.b,X)}:{t:'call',f:n.f,a:stFrom(n.a,X)};
     case 'mat':{
       const rows=n.rows.map(r=>r.map(c=>stFrom(c,X)));
-      if(rows.every(r=>r.every(c=>c.t==='lit'&&!isMat(c.v))))return stLit({mat:rows.map(r=>r.map(c=>c.v))});
-      return {t:'mat',rows};
+      if(rows.every(r=>r.every(c=>c.t==='lit'&&!isMat(c.v)&&!isSys(c.v))))return stLit(n.bar?{mat:rows.map(r=>r.map(c=>c.v)),bar:n.bar}:{mat:rows.map(r=>r.map(c=>c.v))});
+      return n.bar?{t:'mat',rows,bar:n.bar}:{t:'mat',rows};
     }
   }
   throw new CalcErr('?');
 }
 const stKids=n=>n.t==='bin'||n.t==='pow'||(n.t==='call'&&n.b)?[n.a,n.b]:n.t==='mat'?n.rows.flat():n.t==='lit'?[]:[n.a];
-const stNeg=n=>n.t==='neg'||n.t==='lit'&&!isMat(n.v)&&!n.name&&toNum(n.v)<0;
-const stAtom=n=>n.t==='lit'&&(isMat(n.v)||n.lab||!stNeg(n)&&(!isFr(n.v)||n.v.d===1||n.txt))||n.t==='call';
-const ST_FN={sqrt:'√',sin:'sin',cos:'cos',tg:'tg',tan:'tg',ctg:'ctg',cot:'ctg',arcsin:'arcsin',asin:'arcsin',arccos:'arccos',acos:'arccos',arctg:'arctg',arctan:'arctg',atan:'arctg',ln:'ln',log:'log',lg:'log',log2:'log<sub>2</sub>',exp:'exp',det:'det',rz:'rz',rank:'rz',tr:'tr',rref:'rref',dot:'dot',norm:'norm',cross:'cross',proj:'proj',angle:'angle'};
+const stNeg=n=>n.t==='neg'||n.t==='lit'&&!isMat(n.v)&&!isSys(n.v)&&!n.name&&toNum(n.v)<0;
+const stAtom=n=>n.t==='lit'&&(isMat(n.v)||isSys(n.v)||n.lab||!stNeg(n)&&(!isFr(n.v)||n.v.d===1||n.txt))||n.t==='call';
+const ST_FN={sqrt:'√',sin:'sin',cos:'cos',tg:'tg',tan:'tg',ctg:'ctg',cot:'ctg',arcsin:'arcsin',asin:'arcsin',arccos:'arccos',acos:'arccos',arctg:'arctg',arctan:'arctg',atan:'arctg',ln:'ln',log:'log',lg:'log',log2:'log<sub>2</sub>',exp:'exp',det:'det',rz:'rz',rank:'rz',tr:'tr',rref:'rref',solve:'solve',dot:'dot',norm:'norm',cross:'cross',proj:'proj',angle:'angle'};
 function stH(n,mk,o){
   const prec=x=>x.t==='bin'?(x.o==='+'||x.o==='-'?1:2):stNeg(x)?3:x.t==='pow'?4:x.t==='post'?5:9;
   const sub=(c,need)=>{const h=stH(c,mk,o);return need?`(${h})`:h};
   let h;
   if(n.t==='lit'){
     if(n.lab)h=n.lab;
+    else if(isSys(n.v))h=cSysShow(n.v.sys);
     else if(isMat(n.v))h=stMatH(n.v,o.dec);
     else if(o.names&&n.name)h=stName(n.name);
     else if(n.txt)h=escH(n.txt);
     else h=stNum(n.v,o.dec);
   }else if(n.t==='bin'){
-    const frq=x=>x.t==='lit'&&!isMat(x.v)&&isFr(x.v)&&x.v.d!==1&&!o.dec||x.t==='bin'&&x.o==='/'||x.t==='lit'&&isMat(x.v);
+    const frq=x=>x.t==='lit'&&!isMat(x.v)&&!isSys(x.v)&&isFr(x.v)&&x.v.d!==1&&!o.dec||x.t==='bin'&&x.o==='/'||x.t==='lit'&&(isMat(x.v)||isSys(x.v));
     if(n.o==='/'&&!frq(n.a)&&!frq(n.b))h=`<span class="fr"><span>${stH(n.a,mk,o)}</span><span>${stH(n.b,mk,o)}</span></span>`;
     else{
       const p=n.o==='+'||n.o==='-'?1:2;
@@ -84,7 +85,7 @@ function stH(n,mk,o){
     else if(n.f==='sqrt'||n.f==='√')h='√'+(stAtom(n.a)?a:`(${a})`);
     else if(['det','rz','rank','tr'].includes(n.f))h=`${ST_FN[n.f]} ${stAtom(n.a)?a:`(${a})`}`;
     else h=`${ST_FN[n.f]||n.f}(${a})`;
-  }else if(n.t==='mat')h=`<span class="mat" style="grid-template-columns:repeat(${n.rows[0].length},auto)">${n.rows.flat().map(c=>`<span>${stH(c,mk,o)}</span>`).join('')}</span>`;
+  }else if(n.t==='mat'){const b=n.bar>0&&n.bar<n.rows[0].length?n.bar:-1;h=`<span class="mat${b>0?' aug':''}" style="grid-template-columns:repeat(${n.rows[0].length},auto)">${n.rows.map(r=>r.map((c,j)=>`<span${j===b?' class="bl"':''}>${stH(c,mk,o)}</span>`).join('')).join('')}</span>`}
   const c=mk&&mk.get(n);
   return c?`<span class="${c}">${h}</span>`:h;
 }
@@ -236,9 +237,13 @@ function stMatOp(n,r,X){
   if(n.t==='call'&&n.f==='rref'){
     const lab=`rref(${la})`;
     if(!ok)return fallback(lab);
-    const g=gaussFrames(A.mat,A.mat[0].length,{mode:'rref',lab:la,sec});
-    g.frames.push({sec,t:`${lab}`,x:$t('Gotowa postać schodkowa zredukowana (RREF).','Reduced row echelon form (RREF) is ready.'),B:[bd(g.A,{lab})]});
+    const hasBar=A.bar>0&&A.bar<A.mat[0].length,nv=hasBar?A.bar:A.mat[0].length;
+    const g=gaussFrames(A.mat,nv,{mode:'rref',lab:la,sec});
+    g.frames.push({sec,t:`${lab}`,x:$t('Gotowa postać schodkowa zredukowana (RREF).','Reduced row echelon form (RREF) is ready.'),B:[bd(g.A,{lab,bar:hasBar?A.bar:-1})]});
     return done(g.frames,lab);
+  }
+  if(n.t==='call'&&n.f==='solve'&&isSys(r)){
+    return {frames:sysGaussFrames(r.sys.Ab,r.sys.names,$t('Układ równań','System of equations'),true),scalar:true};
   }
   if(n.t==='call'&&n.f==='norm'){
     const u=A.mat.flat(),vsec=$t('Wektory','Vectors'),N=x=>stNum(x,X.dec),P=x=>toNum(x)<0?`(${N(x)})`:N(x);
@@ -350,7 +355,7 @@ function stExpr(src,X,sec){
   X.bases.forEach(b=>fr.push(stBaseIn(b.raw,b.v)));
   for(let guard=0;tree.t!=='lit'&&guard<200;guard++){
     const ready=stReady(tree),first=ready[0];
-    const isM=x=>stKids(x).some(c=>isMat(c.v))||(x.t==='call'&&['det','rz','rank','tr','inv','rref','dot','norm','cross','proj','angle'].includes(x.f));
+    const isM=x=>stKids(x).some(c=>isMat(c.v))||(x.t==='call'&&['det','rz','rank','tr','inv','rref','solve','dot','norm','cross','proj','angle'].includes(x.f));
     if(isM(first)){
       const r=calcEval(first,X.env,X.o),m=stMatOp(first,r,X);
       const lit=isMat(r)?stLit(r,{lab:m&&m.lab}):stLit(r);
@@ -383,12 +388,31 @@ function calcSteps(rec,src){
   stM=0;
   const X={env:rec.env||new Map(),o:{deg:rec.deg!==false},dec:!!rec.dec};
   const sec=$t('Rozpisanie','Working');
-  const res=(v,dec)=>isMat(v)?stMatH(v,dec):`${isFr(v)?'':'≈ '}${stNum(v,dec)}`.replace(/^≈ /,'≈ ');
-  const eqTxt=v=>isMat(v)?`= ${stMatH(v,X.dec)}`:(isFr(v)?'= ':'≈ ')+stNum(v,X.dec)+(isFr(v)&&v.d!==1&&!X.dec?` ≈ ${cNum(v.n/v.d).s}`:'');
+  const res=(v,dec)=>isSys(v)?cSysShow(v.sys):isMat(v)?stMatH(v,dec):`${isFr(v)?'':'≈ '}${stNum(v,dec)}`.replace(/^≈ /,'≈ ');
+  const eqTxt=v=>isSys(v)?`= ${cSysShow(v.sys)}`:isMat(v)?`= ${stMatH(v,X.dec)}`:(isFr(v)?'= ':'≈ ')+stNum(v,X.dec)+(isFr(v)&&v.d!==1&&!X.dec?` ≈ ${cNum(v.n/v.d).s}`:'');
   if(src!==undefined){
     const e=stExpr(src,X,sec);
     e.frames.push({sec,t:$t('Wynik','Result'),S:`<div class="eq">${stH(stFrom(calcParse(calcTokens(cNorm(src),x=>X.env.has(x)),x=>X.env.has(x)),{...X,subs:new Map(),bases:[]}),null,{dec:X.dec,names:true})} ${eqTxt(e.v)}</div>`});
     return e.frames;
+  }
+  if(rec.gaussStep){
+    const {prev,cur,bar,st}=rec.gaussStep,b=bar>0&&bar<cur[0].length?bar:-1,bp=bar>0&&bar<prev[0].length?bar:-1;
+    const secG=$t('Sprawdzenie kroku Gaussa','Gaussian step check');
+    if(st.ok)return [{sec:secG,t:$t('Poprawny krok','Valid step'),x:$t('Każdy wiersz nowej macierzy jest kombinacją liniową wierszy poprzedniej, a rząd nie spadł — operacja zachowuje zbiór rozwiązań.','Every row of the new matrix is a linear combination of the previous rows and the rank did not drop — the step preserves the solution set.'),B:[bd(prev,{bar:bp,lab:$t('przed','before')}),bd(cur,{bar:b,lab:$t('po','after'),hl:{rows:Object.fromEntries(cur.map((_,i)=>[i,'res']))}})],J:['→']}];
+    if(st.dims)return [{sec:secG,t:$t('Inny wymiar macierzy','Different matrix size'),x:$t(`Poprzednia macierz ma wymiar ${prev.length}×${prev[0].length}, a nowa ${cur.length}×${cur[0].length}. Operacje na wierszach nie zmieniają rozmiaru macierzy.`,`The previous matrix is ${prev.length}×${prev[0].length}, while the new one is ${cur.length}×${cur[0].length}. Row operations do not change the matrix size.`),B:[bd(prev,{bar:bp,lab:$t('przed','before')}),bd(cur,{bar:b,lab:$t('po','after')})],J:['→']}];
+    if(st.lost)return [{sec:secG,t:$t('Rząd macierzy spadł','Matrix rank dropped'),x:$t('Każdy wiersz nowej macierzy da się ułożyć z poprzednich, ale zgubiłeś informację (rząd jest mniejszy — np. dwa wiersze są zależne albo wiersz został wyzerowany).','Every new row comes from the previous ones, but information was lost (the rank dropped — e.g. two rows became dependent or a row was zeroed out).'),B:[bd(prev,{bar:bp,lab:$t('przed','before')}),bd(cur,{bar:b,lab:$t('po','after'),hl:{rows:Object.fromEntries(cur.map((_,i)=>[i,'bad']))}})],J:['→']}];
+    const hl={rows:{},cells:{}},C=[];
+    for(const o of st.bad){
+      if(o.g){
+        const wq=[];
+        o.g.ok.forEach((v,q)=>{hl.cells[o.i+','+q]=v?'res':'bad';if(!v)wq.push($t(`kolumna ${q+1}: wpisano <b>${cur[o.i][q].html()}</b>, powinno być <b>${o.g.exp[q].html()}</b>`,`column ${q+1}: got <b>${cur[o.i][q].html()}</b>, expected <b>${o.g.exp[q].html()}</b>`))});
+        C.push({h:`${rw(o.i)} (${opText(o.g.d)}): ${wq.join('; ')}`,full:true});
+      }else{
+        hl.rows[o.i]='bad';
+        C.push({h:$t(`${rw(o.i)} nie wynika z poprzednich wierszy.`,`${rw(o.i)} does not follow from the previous rows.`),full:true});
+      }
+    }
+    return [{sec:secG,t:$t('Błąd w kroku Gaussa','Mistake in Gaussian step'),x:$t('Czerwone pola nie zgadzają się z operacją na wierszach poprzedniej macierzy.','Red entries do not match a valid row operation on the previous matrix.'),B:[bd(prev,{bar:bp,lab:$t('przed','before')}),bd(cur,{bar:b,lab:$t('po','after'),hl})],J:['→'],C}];
   }
   if(rec.kind==='check'){
     const L=stExpr(rec.sides[0],X,$t('Lewa strona','Left side'));

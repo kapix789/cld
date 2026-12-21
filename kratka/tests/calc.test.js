@@ -98,10 +98,11 @@ for(let t=0;t<500;t++){
   ok(/^bad: /.test(run(`${A} + ${B} = ${s.add(K.F(1,7)).str()}`)[0]),'zły wynik uznany: '+`${A} + ${B} = ${s.add(K.F(1,7)).str()}`);
 }
 {
-  const squash=s=>s.replace(/[\s\[\];]/g,'');
+  const squash=s=>s.replace(/[\s\[\];|]/g,'');
   const plainH=h=>String(h||'').replace(/<span class="fr"><span>(.*?)<\/span><span>(.*?)<\/span><\/span>/g,'$1/$2').replace(/<sup>(.*?)<\/sup>/g,'^$1').replace(/<sub>(.*?)<\/sub>/g,'_$1').replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ').replace(/\u202f/g,' ');
   const page=['1/2 + 1/3','2 + 3·4','(1+2)·(3+4) - 2^3','2/3 : 4/5','v0 = 72/3,6','s = v0^2/(2·4)','sin(30) + √16','10/3 = 3,33','2/3 + 1/4 = 10/12','hex(255)','0b1101 + 1','bin(5,75)','0b0.101 + 1',
     'A = [2 1','5 3]','det(A)','A^-1','B = [1 2; 3 4]','A*B + 2B','A^T','A^3','rz(A)','rref(B)','tr(A)','u = [1 2 2]','v = [2 -1 0]','dot(u, v)','norm(u)','cross(u, v)','proj(u, [1 0 0])','angle(u, v)',
+    'M = [3 -6 -1 | -34; -1 4 6 | 42; 1 -3 -3 | -26]','rref(M)','solve(M)','-> [1 -3 -3 | -26; -1 4 6 | 42; 3 -6 -1 | -34]','-> [1 -3 -3 | -26; 0 1 3 | 17; 0 3 8 | 44]',
     'C = [1 0 2 0; 3 1 0 1; 0 2 1 0; 1 0 0 3]','det(C)','5!','20%·50','log2(1024)','ln(e)','arcsin(1/2)','2^0,5','x = -3','x^2 - 2x','|x|','B/2','-A','√2·√2'].join('\n');
   for(const lang of ['pl','en']){
     K.LANG.cur=lang;
@@ -118,6 +119,23 @@ for(let t=0;t<500;t++){
     });
   }
   K.LANG.cur='pl';
+  {
+    const aug='M = [3 -6 -1|-34\n-1 4 6|42\n1 -3 -3|-26]\nrref(M)\nsolve(M)\nsolve([2 1; 1 -1], [5; 1])\nsolve([1 1 | 2; 1 1 | 3])\nsolve([1 1 | 2; 2 2 | 4])';
+    const rs=K.calcLines(aug);
+    ok(rs[2]&&rs[2].kind==='note'&&rs[2].bar===3&&rs[2].rhs===1&&/3×3\|1/.test(rs[2].html),'macierz rozszerzona 3×3|1');
+    ok(rs[3]&&rs[3].html==='= [1 0 0 | −2; 0 1 0 | 4; 0 0 1 | 4]','rref zachowuje kreskę: '+(rs[3]&&rs[3].html));
+    ok(rs[4]&&/x.*= −2.*y.*= 4.*z.*= 4/.test(rs[4].html),'solve(M) z 3×3|1: '+(rs[4]&&rs[4].html));
+    ok(rs[5]&&/x.*= 2.*y.*= 1/.test(rs[5].html),'solve(A, b): '+(rs[5]&&rs[5].html));
+    ok(rs[6]&&/sprzeczny/.test(rs[6].html),'solve sprzeczny: '+(rs[6]&&rs[6].html));
+    ok(rs[7]&&/∈ ℝ/.test(rs[7].html),'solve nieoznaczony: '+(rs[7]&&rs[7].html));
+    const gs=K.calcLines('[1 2 | 5; 2 5 | 12]\n-> [1 2 | 5; 0 1 | 2]\n-> [1 2 | 5; 0 1 | 9]\n-> [1 2 | 5; 2 4 | 10]\n-> [1 2; 0 1]');
+    ok(gs[1]&&gs[1].kind==='check'&&gs[1].ok,'poprawny krok Gaussa ->');
+    ok(gs[2]&&gs[2].kind==='check'&&!gs[2].ok&&/kol\. 3 → 2/.test(gs[2].html),'błąd w kroku Gaussa z kolumną: '+(gs[2]&&gs[2].html));
+    ok(gs[3]&&gs[3].kind==='check'&&!gs[3].ok&&/rząd spadł/.test(gs[3].html),'spadek rzędu w kroku Gaussa: '+(gs[3]&&gs[3].html));
+    ok(gs[4]&&gs[4].kind==='check'&&!gs[4].ok&&/inny wymiar/.test(gs[4].html),'inny wymiar w kroku Gaussa: '+(gs[4]&&gs[4].html));
+    const ml=K.calcLines('[1 2 | 5; 2 5 | 12]\n->\n[1 2 | 5\n0 1 | 2]');
+    ok(ml[3]&&ml[3].kind==='check'&&ml[3].ok,'wieloliniowy krok Gaussa po ->');
+  }
   const ops=['+','-','·',':'];
   for(let t=0;t<300;t++){
     let e=String(K.rnd(1,9));for(let k=0;k<K.rnd(1,4);k++){const v=K.rnd(0,3)===0?`${K.rnd(1,9)}/${K.rnd(2,9)}`:String(K.rnd(1,12));e+=` ${ops[K.rnd(0,3)]} ${K.rnd(0,4)===0?'('+v+' + '+K.rnd(1,5)+')':v}`}

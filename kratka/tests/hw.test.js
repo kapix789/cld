@@ -144,6 +144,21 @@ ok(good / tot >= .85, `działania czytane za słabo: ${good} z ${tot}`);
   }
   ok(oneOk >= 9, `jedynka z długim daszkiem czytana jako 1: ${oneOk} z 10`);
   ok(sevenOk >= 9, `przekreślona siódemka czytana jako 7: ${sevenOk} z 10`);
+  let augOk = 0;
+  for (let k = 0; k < 8; k++) {
+    const S = [
+      poly([[90, 50], [72, 50], [72, 180], [90, 180]]),
+      ...write('2', 110, 62, 34), ...write('1', 175, 62, 34),
+      ...write('1', 110, 126, 34), ...write('3', 175, 126, 34),
+      poly([[235, 52], [236, 178]]),
+      ...write('5', 260, 62, 34), ...write('5', 260, 126, 34),
+      poly([[310, 50], [328, 50], [328, 180], [310, 180]])
+    ];
+    const r = read(S);
+    if (r.length === 1 && r[0] === '[2 1 | 5; 1 3 | 5]') augOk++;
+    else if (!k) console.log('  odczyt macierzy rozszerzonej →', JSON.stringify(r));
+  }
+  ok(augOk >= 6, `macierz rozszerzona z kreską [2 1 | 5; 1 3 | 5]: dobrze ${augOk} z 8`);
 }
 console.log(fails ? `BŁĘDY: ${fails} z ${checks}` : `pismo: wszystko w porządku (${checks} sprawdzeń)`);
 process.exit(fails ? 1 : 0);

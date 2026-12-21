@@ -594,13 +594,27 @@ function detF(A){
   }
   return d;
 }
+function sarrusDiagH(A){
+  const E=A.map(r=>[...r,r[0],r[1]]);
+  const svg='<svg class="sar-svg" viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true">'
+    +'<line class="sar-bar" x1="0.8" y1="1" x2="0.8" y2="59"/><line class="sar-bar" x1="60" y1="1" x2="60" y2="59"/>'
+    +'<path class="sar-lp" d="M10 10L50 50M30 10L70 50M50 10L90 50"/>'
+    +'<path class="sar-ln" d="M50 10L10 50M70 10L30 50M90 10L50 50"/>'
+    +'</svg>';
+  const cells=E.flat().map((x,k)=>`<span${k%5>=3?' class="sar-cp"':''}>${typeof x==='string'?x:x.html()}</span>`).join('');
+  return `<div class="sar-wrap"><div class="sar-grid">${svg}${cells}</div></div>`;
+}
 function detLines(A){
   const n=A.length,v=detF(A),e=(i,j)=>fmt(A[i][j]);
   if(n===1)return `<div class="line">= <b>${v.html()}</b></div>`;
   if(n===2){const p=A[0][0].mul(A[1][1]),q=A[0][1].mul(A[1][0]);return `<div class="line">= ${e(0,0)}·${e(1,1)} − ${e(0,1)}·${e(1,0)} = ${fmt(p)} − ${fmt(q)} = <b>${v.html()}</b></div>`}
   const P=[[[0,0],[1,1],[2,2]],[[0,1],[1,2],[2,0]],[[0,2],[1,0],[2,1]]],N=[[[0,2],[1,1],[2,0]],[[0,0],[1,2],[2,1]],[[0,1],[1,0],[2,2]]];
   const tx=t=>t.map(([i,j])=>e(i,j)).join('·'),tv=t=>t.reduce((s,[i,j])=>s.mul(A[i][j]),F(1));
-  return `<div class="line">= ${P.map(tx).join(' + ')} − ${N.map(tx).join(' − ')}</div><div class="line">= ${P.map(t=>fmt(tv(t))).join(' + ')} − ${N.map(t=>fmt(tv(t))).join(' − ')} = <b>${v.html()}</b></div>`;
+  const pv=P.map(tv),nv=N.map(tv),sp=pv.reduce((a,b)=>a.add(b),F(0)),sn=nv.reduce((a,b)=>a.add(b),F(0));
+  return `<div class="sar-block">${sarrusDiagH(A)}<div class="sar-note">${$t('Dopisujemy 2 pierwsze kolumny po prawej. Trzy przekątne <span class="sar-p">↘ w prawo w dół (+)</span> dodajemy, trzy <span class="sar-n">↙ w lewo w dół (−)</span> odejmujemy:','Copy the first 2 columns on the right. Add the three <span class="sar-p">↘ down-right (+)</span> diagonals, subtract the three <span class="sar-n">↙ down-left (−)</span> diagonals:')}</div></div>`
+    +`<div class="line"><span class="sar-p">↘ (+)</span>: ${P.map(tx).join(' + ')} = ${pv.map(fmt).join(' + ')} = <b>${sp.html()}</b></div>`
+    +`<div class="line"><span class="sar-n">↙ (−)</span>: ${N.map(tx).join(' + ')} = ${nv.map(fmt).join(' + ')} = <b>${sn.html()}</b></div>`
+    +`<div class="line">= <span class="sar-p">${fmt(sp)}</span> − <span class="sar-n">${fmt(sn)}</span> = <b>${v.html()}</b></div>`;
 }
 
 function sysMethodHtml(Ab,names,method){
@@ -1088,7 +1102,7 @@ function detFrames(A,lab,sec,detailed){
   const val=d=>d.reduce((s,[i,j])=>s.mul(E[i][j]),F(1)),txt=d=>d.map(([i,j])=>fmt(E[i][j])).join(' · ');
   const dg=[...P.map(d=>['pos',d]),...N.map(d=>['neg',d])],lines=dg.map(([c,d])=>`${c==='pos'?'+':'−'} ${txt(d)} = ${fmt(val(d))}`);
   const fin={h:`${lab} = ${P.map(d=>fmt(val(d))).join(' + ')} − ${N.map(d=>fmt(val(d))).join(' − ')} = <b>${v.html()}</b>`,full:true};
-  const base=hl=>bd(E,{det:true,lab,dimCols:[3,4],hl});
+  const base=hl=>bd(E,{det:true,lab,bar:3,dimCols:[3,4],hl});
   if(detailed){
     const fr=[{sec,t:$t(`${lab} metodą Sarrusa`,`Computing ${lab} by Sarrus’ rule`),x:(OPT.det==='mix'?$t('Nie ma ani dwóch zer w jednej linii, ani wygodnej jedynki, więc liczymy Sarrusem. ','There are neither two zeros in a line nor a handy 1, so we use Sarrus’ rule. '):'')+$t('Obok dopisujemy dwie pierwsze kolumny (wyszarzone). Potem mnożymy trzy liczby na każdej przekątnej: trzy przekątne w prawo w dół bierzemy z plusem, trzy w lewo w dół z minusem.','Copy the first two columns next to the matrix (greyed out). Then multiply the three numbers on each diagonal: the three diagonals going down to the right get a plus, the three going down to the left a minus.'),B:[base()]}];
     dg.forEach(([c,d],k)=>fr.push({sec,t:$t(`${c==='pos'?'Przekątna z plusem':'Przekątna z minusem'} ${k%3+1} z 3`,`${c==='pos'?'Plus diagonal':'Minus diagonal'} ${k%3+1} of 3`),x:c==='pos'?$t('Mnożymy trzy liczby na przekątnej w prawo w dół; ten iloczyn <b>dodajemy</b>.','Multiply the three numbers on the diagonal going down to the right; this product is <b>added</b>.'):$t('Mnożymy trzy liczby na przekątnej w lewo w dół; ten iloczyn <b>odejmujemy</b>.','Multiply the three numbers on the diagonal going down to the left; this product is <b>subtracted</b>.'),
@@ -1221,4 +1235,38 @@ function numbersSolve(src,env){
   const L=linSolve(src,env);
   return {html:(why?$t(`<div class="tip">${why} Liczymy <b>przez niewiadome</b>; ta metoda działa zawsze.</div>`,`<div class="tip">${why} We compute <b>using unknowns</b>; this method always works.</div>`):'')+L.html,X:L.X,
     fr:()=>(why?[{sec:$t('Dlaczego nie wzorem?','Why not a formula?'),t:$t('Wzór tu nie zadziała','The formula will not work here'),x:why+$t(' Dlatego liczymy <b>przez niewiadome</b>; ta metoda działa zawsze.',' So we compute <b>using unknowns</b>; this method always works.')}]:[]).concat(linFrames(L))};
+}
+const rankOf=A=>rref(A.map(r=>[...r,F(0)]),A[0].length).rank;
+const rrefKey=A=>JSON.stringify(rref(A.map(r=>[...r,F(0)]),A[0].length).A.map(r=>r.slice(0,A[0].length).map(x=>x.str())));
+function opText(d){
+  if(d.t==='copy')return $t(`przepisany ${rw(d.i)}`,`${rw(d.i)} copied`);
+  if(d.t==='scale'){const c=d.c;return c.n===1&&c.d!==1?`${rw(d.i)} : ${c.d}`:c.n===-1&&c.d!==1?`${rw(d.i)} : (−${c.d})`:`${rw(d.i)} · ${fmt(c)}`}
+  const a=d.c.abs();return `${rw(d.i)} ${d.c.n<0?'−':'+'} ${a.one?'':a.d===1?a.str():'('+a.str()+')'}${rw(d.j)}`;
+}
+function guessRow(old,R){
+  const m=old.length,w=R.length;let best=null;
+  const consider=(exp,d,cost)=>{const ok=exp.map((x,q)=>x.eq(R[q])),n=ok.filter(Boolean).length;if(!best||n>best.n||(n===best.n&&cost<best.cost))best={n,exp,ok,d,cost}};
+  for(let i=0;i<m;i++){
+    consider(old[i],{t:'copy',i},0);
+    for(let j=0;j<m;j++){
+      if(j===i)continue;const cs=new Map();
+      for(let q=0;q<w;q++)if(!old[j][q].z){const c=R[q].sub(old[i][q]).div(old[j][q]);if(!c.z)cs.set(c.str(),c)}
+      for(const c of cs.values())consider(old[i].map((x,q)=>x.add(c.mul(old[j][q]))),{t:'comb',i,j,c},1+Math.abs(c.n)/10+(c.d!==1?.5:0));
+    }
+    const ss=new Map();for(let q=0;q<w;q++)if(!old[i][q].z){const c=R[q].div(old[i][q]);if(!c.z&&!c.one)ss.set(c.str(),c)}
+    for(const c of ss.values())consider(old[i].map(x=>x.mul(c)),{t:'scale',i,c},1.2);
+  }
+  return best&&best.n>=Math.ceil(w/2)&&best.n<w?best:null;
+}
+function checkChain(mats){
+  const steps=[];
+  for(let k=1;k<mats.length;k++){
+    const A=mats[k-1],B=mats[k];
+    if(A.length!==B.length||A[0].length!==B[0].length){steps.push({k,ok:false,dims:true});continue}
+    if(rrefKey(A)===rrefKey(B)){steps.push({k,ok:true});continue}
+    const rA=rankOf(A),bad=[];
+    B.forEach((R,i)=>{if(rankOf([...A,R])>rA)bad.push({i,g:guessRow(A,R)})});
+    steps.push({k,ok:false,bad,lost:!bad.length});
+  }
+  return steps;
 }

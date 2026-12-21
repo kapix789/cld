@@ -40,7 +40,6 @@ function genDetProp(){
     fr:()=>[{sec:$t('Własności wyznacznika','Properties of the determinant'),t:$t(`Oblicz ${T.e}`,`Compute ${T.e}`),x:$t('Niczego nie trzeba wymnażać, wystarczą własności wyznacznika.','Nothing needs multiplying out; the properties of the determinant are enough.'),S:data,C:[...T.w.map(h=>({h,full:true})),{h:`<b>${T.e} = ${T.v.html()}</b>`,full:true}],U:[...T.w.map((_,k)=>({t:.6+k*1.3,line:k})),{t:.6+T.w.length*1.3,line:T.w.length}]}]};
 }
 
-const rankOf=A=>rref(A.map(r=>[...r,F(0)]),A[0].length).rank;
 function genRank(){
   let best=null;
   for(let at=0;at<60;at++){
@@ -162,39 +161,6 @@ function paramFrames(P){
   return fr;
 }
 
-const rrefKey=A=>JSON.stringify(rref(A.map(r=>[...r,F(0)]),A[0].length).A.map(r=>r.slice(0,A[0].length).map(x=>x.str())));
-function opText(d){
-  if(d.t==='copy')return $t(`przepisany ${rw(d.i)}`,`${rw(d.i)} copied`);
-  if(d.t==='scale'){const c=d.c;return c.n===1&&c.d!==1?`${rw(d.i)} : ${c.d}`:c.n===-1&&c.d!==1?`${rw(d.i)} : (−${c.d})`:`${rw(d.i)} · ${fmt(c)}`}
-  const a=d.c.abs();return `${rw(d.i)} ${d.c.n<0?'−':'+'} ${a.one?'':a.d===1?a.str():'('+a.str()+')'}${rw(d.j)}`;
-}
-function guessRow(old,R){
-  const m=old.length,w=R.length;let best=null;
-  const consider=(exp,d,cost)=>{const ok=exp.map((x,q)=>x.eq(R[q])),n=ok.filter(Boolean).length;if(!best||n>best.n||(n===best.n&&cost<best.cost))best={n,exp,ok,d,cost}};
-  for(let i=0;i<m;i++){
-    consider(old[i],{t:'copy',i},0);
-    for(let j=0;j<m;j++){
-      if(j===i)continue;const cs=new Map();
-      for(let q=0;q<w;q++)if(!old[j][q].z){const c=R[q].sub(old[i][q]).div(old[j][q]);if(!c.z)cs.set(c.str(),c)}
-      for(const c of cs.values())consider(old[i].map((x,q)=>x.add(c.mul(old[j][q]))),{t:'comb',i,j,c},1+Math.abs(c.n)/10+(c.d!==1?.5:0));
-    }
-    const ss=new Map();for(let q=0;q<w;q++)if(!old[i][q].z){const c=R[q].div(old[i][q]);if(!c.z&&!c.one)ss.set(c.str(),c)}
-    for(const c of ss.values())consider(old[i].map(x=>x.mul(c)),{t:'scale',i,c},1.2);
-  }
-  return best&&best.n>=Math.ceil(w/2)&&best.n<w?best:null;
-}
-function checkChain(mats){
-  const steps=[];
-  for(let k=1;k<mats.length;k++){
-    const A=mats[k-1],B=mats[k];
-    if(A.length!==B.length||A[0].length!==B[0].length){steps.push({k,ok:false,dims:true});continue}
-    if(rrefKey(A)===rrefKey(B)){steps.push({k,ok:true});continue}
-    const rA=rankOf(A),bad=[];
-    B.forEach((R,i)=>{if(rankOf([...A,R])>rA)bad.push({i,g:guessRow(A,R)})});
-    steps.push({k,ok:false,bad,lost:!bad.length});
-  }
-  return steps;
-}
 function parseChain(text){
   const blocks=text.replace(/[−–]/g,'-').split(/\n\s*\n/).map(b=>b.trim()).filter(Boolean);
   if(blocks.length<2)throw new Error($t('Wpisz co najmniej dwie macierze (początkową i po pierwszym kroku), oddzielone pustą linią.','Type at least two matrices (the starting one and the one after the first step), separated by an empty line.'));
@@ -284,18 +250,37 @@ KINDS.num={
   inp:(a,inp)=>inpT(inp[0])
 };
 KINDS.vec={
-  note:FRAC_NOTE,
+  note:a=>FRAC_NOTE()+(a&&a.unordered?$t(' Kolejność nie ma znaczenia.',' Order does not matter.'):a&&a.collinear?$t(' Wystarczy dowolny niezerowy wektor własny.',' Any nonzero eigenvector is accepted.'):''),
   fields:a=>a.v.map((_,k)=>k),
   html(a,id){
     if(a.tuple)return `<span class="gv vec-in"><span>${a.lab} = (</span>${a.v.map((_,k)=>`${k?', ':''}<input id="${id}-${k}" ${INPA} aria-label="${$t('współrzędna','coordinate')} ${k+1}">`).join('')}<span>)</span></span>`;
     return `<div class="nums">${a.v.map((_,k)=>`<label class="ans-in" for="${id}-${k}"><span>${a.labs[k]} =</span><input id="${id}-${k}" ${INPA}></label>`).join('')}</div>`;
   },
   check(a,inp){
+    if(a.unordered){
+      const marks={},used=new Set();let good=0,empty=0;
+      inp.forEach((s,k)=>{
+        if(!String(s).trim()){empty++;marks[k]=false;return}
+        const v=parseFr(s),hi=v?a.v.findIndex((e,i)=>!used.has(i)&&v.eq(e)):-1;
+        if(hi>=0){used.add(hi);marks[k]=true;good++}else marks[k]=false;
+      });
+      return {score:good/a.v.length,empty:empty===a.v.length,partEmpty:empty,marks,msg:good===a.v.length?'':$t(`Poprawnych wartości: ${good} z ${a.v.length}.`,`Correct values: ${good} of ${a.v.length}.`)};
+    }
+    if(a.collinear){
+      const vals=[];let empty=0,bad=false;
+      inp.forEach(s=>{if(!String(s).trim())empty++;const v=parseFr(s);if(!v)bad=true;vals.push(v)});
+      if(empty===a.v.length)return {score:0,empty:true,partEmpty:empty,marks:Object.fromEntries(a.v.map((_,k)=>[k,false])),msg:''};
+      if(bad)return {score:0,empty:false,partEmpty:empty,marks:Object.fromEntries(vals.map((v,k)=>[k,!!v])),msg:$t('Wpisz liczby we wszystkie pola (ułamki jako 1/2).','Type numbers into all fields (fractions as 1/2).')};
+      if(vals.every(v=>v.z))return {score:0,empty:false,partEmpty:0,marks:Object.fromEntries(vals.map((_,k)=>[k,false])),msg:$t('Wektor własny musi być niezerowy (nie może być równy zeru).','An eigenvector must be nonzero (it cannot be the zero vector).')};
+      let ok=true;
+      for(let i=0;i<a.v.length&&ok;i++)for(let j=i+1;j<a.v.length&&ok;j++)if(!vals[i].mul(a.v[j]).eq(vals[j].mul(a.v[i])))ok=false;
+      return {score:ok?1:0,empty:false,partEmpty:0,marks:Object.fromEntries(vals.map((_,k)=>[k,ok])),msg:ok?'':$t('Ten wektor nie jest równoległy do wektora własnego (sprawdź, czy <i>Av</i> = <i>λv</i>).','This vector is not parallel to an eigenvector (check whether <i>Av</i> = <i>λv</i>).')};
+    }
     const marks={};let good=0,empty=0;
     inp.forEach((s,k)=>{if(!String(s).trim())empty++;const v=parseFr(s),ok=!!(v&&v.eq(a.v[k]));marks[k]=ok;if(ok)good++});
     return {score:good/a.v.length,empty:empty===a.v.length,partEmpty:empty,marks,msg:good===a.v.length?'':$t(`Poprawnych współrzędnych: ${good} z ${a.v.length}.`,`Correct coordinates: ${good} of ${a.v.length}.`)};
   },
-  show:a=>a.tuple?`${a.lab} = ${vecH(a.v)}`:a.labs.map((l,k)=>`${l} = ${a.v[k].html()}`).join(', '),
+  show:a=>a.tuple?`${a.lab} = ${vecH(a.v)}`+(a.collinear?$t(' (lub dowolna niezerowa wielokrotność)',' (or any nonzero multiple)'):''):a.labs.map((l,k)=>`${l} = ${a.v[k].html()}`).join(', '),
   inp:(a,inp)=>a.tuple?`${a.lab} = (${inp.map(inpT).join(', ')})`:a.labs.map((l,k)=>`${l} = ${inpT(inp[k])}`).join(', ')
 };
 KINDS.formula={
@@ -623,12 +608,17 @@ const TOPICS=[
   {id:'veccoord',en:'Coordinates in a basis',sec:'Przestrzenie wektorowe',name:'Współrzędne w bazie',gen:vecCoordTopic,noFrac:true},
   {id:'vecchange',en:'Change-of-basis matrix',sec:'Przestrzenie wektorowe',name:'Macierz przejścia',gen:vecChangeTopic,noFrac:true},
   {id:'vecort',en:'Dot product and orthogonality',sec:'Przestrzenie wektorowe',name:'Iloczyn skalarny i ortogonalność',gen:vecOrtTopic},
+  {id:'veckim',en:'Kernel and image of a matrix',sec:'Przestrzenie wektorowe',name:'Jądro i obraz macierzy',gen:vecKerImTopic,noFrac:true},
+  {id:'vecgs',en:'Gram–Schmidt orthogonalization',sec:'Przestrzenie wektorowe',name:'Ortogonalizacja Grama–Schmidta',gen:vecGsTopic},
+  {id:'veceig',en:'Eigenvalues 2×2',sec:'Przestrzenie wektorowe',name:'Wartości własne 2×2',gen:vecEigTopic},
+  {id:'veceigv',en:'Eigenvector 2×2',sec:'Przestrzenie wektorowe',name:'Wektor własny 2×2',gen:vecEigVecTopic,noFrac:true},
 ];
 TOPICS.forEach(t=>{if(['Macierz odwrotna','Równania macierzowe','Układy równań','Rząd macierzy'].includes(t.sec))t.noFrac=true});
 const SECTIONS=[...new Set(TOPICS.map(t=>t.sec))];
 addSubject({
   id:'algebra',name:'Algebra liniowa',en:'Linear algebra',topics:TOPICS,start:'sys3',prKey:'algebra-postep-v1',
   secEn:{'Działania':'Operations','Macierz odwrotna':'Inverse matrix','Równania macierzowe':'Matrix equations','Układy równań':'Systems of equations','Wyznaczniki':'Determinants','Rząd macierzy':'Rank','Przestrzenie wektorowe':'Vector spaces'},
+  lecture:{name:'Wykład',en:'Lessons'},
   sheet:{name:'Ściąga',en:'Cheat sheet'},
   tools:[{id:'liczby',name:'<i>X</i> na liczbach',en:'<i>X</i> with numbers'},{id:'rownania',name:'<i>X</i> na literach',en:'<i>X</i> symbolically'},{id:'uklady',name:'Układy równań',en:'Systems of equations'},{id:'blad',name:'Znajdź błąd',en:'Find my mistake'}],
   opts:t=>(t&&t.noFrac?`<label class="chk" for="nfCw"><input type="checkbox" id="nfCw" data-nofrac${OPT.noFrac?' checked':''}> <span>${$t('Rozwiązania bez ułamków, jeśli się da','Solutions without fractions where possible')}</span></label>`:'')+(t&&t.det?`<span class="lbl" id="detL">${$t('Wyznacznik 3×3','3×3 determinant')}</span><div class="seg small" role="group" aria-labelledby="detL">${[['sarrus','Sarrus'],['laplace','Laplace'],['mix','Mix']].map(([k,n])=>`<button type="button" data-det="${k}"${OPT.det===k?' class="on" aria-pressed="true"':' aria-pressed="false"'}>${n}</button>`).join('')}</div>`:'')
